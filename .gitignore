@@ -1,0 +1,6 @@
+target/
+!.mvn/wrapper/maven-wrapper.jar
+./application.yaml
+!**/src/main/**/target/
+!**/src/test/**/target/
+.idea/

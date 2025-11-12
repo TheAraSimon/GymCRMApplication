@@ -1,15 +1,9 @@
 package com.example.gymyou.service;
 
 import com.example.gymyou.exception.TrainerNotFoundException;
-import com.example.gymyou.exception.TrainingTypeNotFoundException;
-import com.example.gymyou.exception.UserNotFoundException;
-import com.example.gymyou.model.User;
 import com.example.gymyou.model.Trainer;
-import com.example.gymyou.model.TrainingType;
 import com.example.gymyou.model.TrainingTypeName;
 import com.example.gymyou.repository.TrainerRepository;
-import com.example.gymyou.repository.TrainingTypeRepository;
-import com.example.gymyou.repository.UserRepository;
 import com.example.gymyou.service.impl.TrainerServiceImpl;
 import com.example.gymyou.util.UsernamePasswordService;
 import org.junit.jupiter.api.BeforeEach;
@@ -22,68 +16,43 @@ import static org.mockito.Mockito.*;
 
 public class TrainerServiceImplTest {
     private TrainerRepository trainerRepository;
-    private UserRepository userRepository;
-    private TrainingTypeRepository trainingTypeRepository;
     private UsernamePasswordService usernamePasswordService;
-
     private TrainerServiceImpl service;
 
     @BeforeEach
     void setUp() {
         trainerRepository = mock(TrainerRepository.class);
-        userRepository = mock(UserRepository.class);
-        trainingTypeRepository = mock(TrainingTypeRepository.class);
         usernamePasswordService = mock(UsernamePasswordService.class);
-
-        service = new TrainerServiceImpl(
-                trainerRepository,
-                userRepository,
-                trainingTypeRepository,
-                usernamePasswordService
+        service = new TrainerServiceImpl(trainerRepository, usernamePasswordService
         );
     }
 
-    private static User user(Long id, String username, boolean active, String firstName, String lastName) {
-        User user = new User();
-        user.setId(id);
-        user.setUsername(username);
-        user.setActive(active);
-        user.setFirstName(firstName);
-        user.setLastName(lastName);
-        return user;
-    }
-
-    private static Trainer trainer(Long id, Long userId, Long specializationTypeId) {
+    private Trainer trainer(Long id,
+                            String username,
+                            String firstName,
+                            String lastName,
+                            boolean active,
+                            TrainingTypeName specialization,
+                            String password) {
         Trainer trainer = new Trainer();
         trainer.setId(id);
-        trainer.setUserId(userId);
-        trainer.setSpecializationTypeId(specializationTypeId);
+        trainer.setUsername(username);
+        trainer.setFirstName(firstName);
+        trainer.setLastName(lastName);
+        trainer.setActive(active);
+        trainer.setSpecialization(specialization);
+        trainer.setPassword(password);
         return trainer;
     }
 
-    private static TrainingType type(Long id, TrainingTypeName name) {
-        TrainingType trainingType = new TrainingType();
-        trainingType.setId(id);
-        trainingType.setTrainingTypeName(name);
-        return trainingType;
-    }
-    
     @Test
-    void create_createsUserAndTrainer_usesTrainingType_returnsSavedTrainer() {
-        String first = "Alex";
-        String last = "Ronaldo";
-        TrainingTypeName trainingTypeName = TrainingTypeName.RESISTANCE;
+    void givenValidInput_whenCreate_thenTrainerSavedAndReturned() {
+        String firstName = "Alex";
+        String lastName = "Ronaldo";
+        TrainingTypeName specialization = TrainingTypeName.RESISTANCE;
 
-        when(usernamePasswordService.generateUsername(first, last)).thenReturn("Alex.Ronaldo");
+        when(usernamePasswordService.generateUsername(firstName, lastName)).thenReturn("Alex.Ronaldo");
         when(usernamePasswordService.generatePassword()).thenReturn("pwd1234567");
-        
-        when(userRepository.save(any(User.class))).thenAnswer(invocation -> {
-            User user = invocation.getArgument(0);
-            user.setId(50L);
-            return user;
-        });
-
-        when(trainingTypeRepository.findByName(trainingTypeName)).thenReturn(Optional.of(type(7L, trainingTypeName)));
 
         when(trainerRepository.save(any(Trainer.class))).thenAnswer(invocation -> {
             Trainer trainer = invocation.getArgument(0);
@@ -91,183 +60,81 @@ public class TrainerServiceImplTest {
             return trainer;
         });
 
-        Trainer result = service.create(first, last, trainingTypeName);
+        Trainer result = service.create(firstName, lastName, specialization);
 
-        verify(usernamePasswordService).generateUsername(first, last);
+        verify(usernamePasswordService).generateUsername(firstName, lastName);
         verify(usernamePasswordService).generatePassword();
 
-        verify(userRepository).save(argThat(user -> {
-            assertEquals(first, user.getFirstName());
-            assertEquals(last, user.getLastName());
-            assertEquals("Alex.Ronaldo", user.getUsername());
-            assertEquals("pwd1234567", user.getPassword());
-            assertTrue(user.isActive());
-            assertEquals(50L, user.getId());
-            return true;
-        }));
-
-        verify(trainingTypeRepository).findByName(trainingTypeName);
-
         verify(trainerRepository).save(argThat(trainer -> {
-            assertEquals(50L, trainer.getUserId());
-            assertEquals(7L, trainer.getSpecializationTypeId());
+            assertEquals(firstName, trainer.getFirstName());
+            assertEquals(lastName, trainer.getLastName());
+            assertEquals("Alex.Ronaldo", trainer.getUsername());
+            assertEquals("pwd1234567", trainer.getPassword());
+            assertTrue(trainer.isActive());
+            assertEquals(specialization, trainer.getSpecialization());
             return true;
         }));
 
         assertNotNull(result);
         assertEquals(300L, result.getId());
-        assertEquals(50L, result.getUserId());
-        assertEquals(7L, result.getSpecializationTypeId());
+        assertEquals("Alex.Ronaldo", result.getUsername());
+        assertEquals(TrainingTypeName.RESISTANCE, result.getSpecialization());
+        assertTrue(result.isActive());
     }
 
     @Test
-    void create_throwsTrainingTypeNotFound_whenTypeMissing() {
-        String first = "Alex";
-        String last = "Ronaldo";
-        TrainingTypeName trainingTypeName = TrainingTypeName.ZUMBA;
-
-        when(usernamePasswordService.generateUsername(first, last)).thenReturn("Alex.Ronaldo");
-        when(usernamePasswordService.generatePassword()).thenReturn("pwd1234567");
-        when(userRepository.save(any(User.class))).thenAnswer(invocation -> {
-            User user = invocation.getArgument(0);
-            user.setId(77L);
-            return user;
-        });
-        when(trainingTypeRepository.findByName(trainingTypeName)).thenReturn(Optional.empty());
-
-        assertThrows(TrainingTypeNotFoundException.class,
-                () -> service.create(first, last, trainingTypeName));
-
-        verify(trainerRepository, never()).save(any());
-    }
-    
-    @Test
-    void update_updatesActiveAndSpecialization_returnsUpdatedTrainer() {
+    void givenExistingTrainer_whenUpdate_thenOnlyAllowedFieldsUpdated() {
         String username = "Alex.Ronaldo";
+        TrainingTypeName newSpecialization = TrainingTypeName.FITNESS;
         boolean newActive = false;
-        TrainingTypeName newTrainingTypeName = TrainingTypeName.FITNESS;
 
-        User existingUser = user(5L, username, true, "Alex", "Ronaldo");
-        Trainer existingTrainer = trainer(10L, 5L, 1L);
+        Trainer existingTrainer = trainer(10L, username, "Alex", "Ronaldo", true, TrainingTypeName.STRETCHING, "pwdOld");
 
-        when(userRepository.findByUsername(username)).thenReturn(Optional.of(existingUser));
-        when(trainerRepository.findByUserId(5L)).thenReturn(Optional.of(existingTrainer));
-        when(trainingTypeRepository.findByName(newTrainingTypeName)).thenReturn(Optional.of(type(77L,
-                newTrainingTypeName)));
+        when(trainerRepository.findByUsername(username)).thenReturn(Optional.of(existingTrainer));
+        when(trainerRepository.update(any(Trainer.class))).thenAnswer(inv -> inv.getArgument(0));
 
-        when(userRepository.update(any(User.class))).thenAnswer(invocation -> invocation.getArgument(0));
-        when(trainerRepository.update(any(Trainer.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        Trainer result = service.update(username, "IGNORED_FN", "IGNORED_LN", newSpecialization, newActive);
 
-        Trainer result = service.update(username, "IgnoredFirstName", "IgnoredLastName",
-                newTrainingTypeName, newActive);
-
-        verify(userRepository).update(argThat(user -> {
-            assertEquals(5L, user.getId());
-            assertEquals("Alex", user.getFirstName());
-            assertEquals("Ronaldo", user.getLastName());
-            assertFalse(user.isActive());
-            return true;
-        }));
-
-        verify(trainerRepository).update(argThat(trainer -> {
-            assertEquals(10L, trainer.getId());
-            assertEquals(5L, trainer.getUserId());
-            assertEquals(77L, trainer.getSpecializationTypeId());
+        verify(trainerRepository).update(argThat(t -> {
+            assertEquals(10L, t.getId());
+            assertEquals(username, t.getUsername());
+            assertEquals("Alex", t.getFirstName());
+            assertEquals("Ronaldo", t.getLastName());
+            assertEquals("pwdOld", t.getPassword());
+            assertFalse(t.isActive());
+            assertEquals(newSpecialization, t.getSpecialization());
             return true;
         }));
 
         assertNotNull(result);
         assertEquals(10L, result.getId());
-        assertEquals(5L, result.getUserId());
-        assertEquals(77L, result.getSpecializationTypeId());
+        assertFalse(result.isActive());
+        assertEquals(newSpecialization, result.getSpecialization());
     }
 
     @Test
-    void update_throwsUserNotFound_whenUsernameMissing() {
-        when(userRepository.findByUsername("NoName")).thenReturn(Optional.empty());
-
-        assertThrows(UserNotFoundException.class,
-                () -> service.update("NoName", "No", "Name",
-                        TrainingTypeName.YOGA, true));
-
-        verify(userRepository, never()).update(any());
-        verify(trainerRepository, never()).findByUserId(anyLong());
-        verify(trainerRepository, never()).update(any());
-        verify(trainingTypeRepository, never()).findByName(any());
-    }
-
-    @Test
-    void update_throwsTrainerNotFound_whenNoTrainerForUser() {
-        String username = "Alex.Ronaldo";
-        User user = user(5L, username, true, "Alex", "Ronaldo");
-        when(userRepository.findByUsername(username)).thenReturn(Optional.of(user));
-        when(trainerRepository.findByUserId(5L)).thenReturn(Optional.empty());
-        when(userRepository.update(any(User.class))).thenAnswer(invocation -> invocation.getArgument(0));
+    void givenMissingTrainer_whenUpdate_thenThrowNotFound() {
+        when(trainerRepository.findByUsername("missing")).thenReturn(Optional.empty());
 
         assertThrows(TrainerNotFoundException.class,
-                () -> service.update(username, "Firstname", "Lastname",
-                        TrainingTypeName.STRETCHING, false));
+                () -> service.update("missing", "fn", "ln", TrainingTypeName.YOGA, true));
 
-        verify(userRepository).update(argThat(updated -> {
-            assertEquals(5L, updated.getId());
-            assertFalse(updated.isActive());
-            assertEquals("Alex", updated.getFirstName());
-            assertEquals("Ronaldo", updated.getLastName());
-            return true;
-        }));
-        verify(trainingTypeRepository, never()).findByName(any());
         verify(trainerRepository, never()).update(any());
     }
 
     @Test
-    void update_throwsTrainingTypeNotFound_whenTypeMissing() {
-        String username = "Alex.Ronaldo";
-        TrainingTypeName newTrainingTypeName = TrainingTypeName.YOGA;
+    void givenExistingTrainer_whenSelectByUsername_thenReturnTrainer() {
+        Trainer trainer = trainer(30L, "user3", "X", "Y", true, TrainingTypeName.FITNESS, "pwd");
+        when(trainerRepository.findByUsername("user3")).thenReturn(Optional.of(trainer));
 
-        User existingUser = user(5L, username, true, "Alex", "Ronaldo");
-        Trainer existingTrainer = trainer(10L, 5L, 1L);
-
-        when(userRepository.findByUsername(username)).thenReturn(Optional.of(existingUser));
-        when(trainerRepository.findByUserId(5L)).thenReturn(Optional.of(existingTrainer));
-        when(userRepository.update(any(User.class))).thenAnswer(invocation -> invocation.getArgument(0));
-        when(trainingTypeRepository.findByName(newTrainingTypeName)).thenReturn(Optional.empty());
-
-        assertThrows(TrainingTypeNotFoundException.class,
-                () -> service.update(username, "Firstname", "Lastname",
-                        newTrainingTypeName, false));
-
-        verify(userRepository).update(any(User.class));
-        verify(trainerRepository, never()).update(any());
-    }
-
-    @Test
-    void select_returnsTrainer_whenUserAndTrainerExist() {
-        String username = "Alex.Ronaldo";
-        User user = user(3L, username, true, "Alex", "Ronaldo");
-        Trainer trainer = trainer(30L, 3L, 7L);
-
-        when(userRepository.findByUsername(username)).thenReturn(Optional.of(user));
-        when(trainerRepository.findByUserId(3L)).thenReturn(Optional.of(trainer));
-
-        Trainer result = service.select(username);
+        Trainer result = service.selectTrainerByUsername("user3");
         assertSame(trainer, result);
     }
 
     @Test
-    void select_throwsUserNotFound_whenUserMissing() {
-        when(userRepository.findByUsername("NoName")).thenReturn(Optional.empty());
+    void givenMissingTrainer_whenSelectByUsername_thenThrowNotFound() {
+        when(trainerRepository.findByUsername("nope")).thenReturn(Optional.empty());
 
-        assertThrows(UserNotFoundException.class, () -> service.select("NoName"));
-        verify(trainerRepository, never()).findByUserId(anyLong());
-    }
-
-    @Test
-    void select_throwsTrainerNotFound_whenTrainerMissing() {
-        String username = "Alex.Ronaldo";
-        User user = user(9L, username, true, "Alex", "Ronaldo");
-        when(userRepository.findByUsername(username)).thenReturn(Optional.of(user));
-        when(trainerRepository.findByUserId(9L)).thenReturn(Optional.empty());
-
-        assertThrows(TrainerNotFoundException.class, () -> service.select(username));
+        assertThrows(TrainerNotFoundException.class, () -> service.selectTrainerByUsername("nope"));
     }
 }

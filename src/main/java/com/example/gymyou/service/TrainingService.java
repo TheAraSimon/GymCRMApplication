@@ -9,5 +9,5 @@ public interface TrainingService {
     Training create(String traineeUsername, String trainerUsername, String trainingName,
                     LocalDate trainingDate, TrainingTypeName trainingType, Integer trainingDurationMinutes);
 
-    Training select(Long id);
+    Training selectTrainingById(Long id);
 }

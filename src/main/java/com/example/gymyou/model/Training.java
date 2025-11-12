@@ -3,17 +3,14 @@ package com.example.gymyou.model;
 import lombok.*;
 
 import java.time.LocalDate;
-@Getter
-@Setter
-@NoArgsConstructor
-@AllArgsConstructor
-@EqualsAndHashCode
+
+@Data
 public class Training {
     private Long id;
     private Long traineeId;
     private Long trainerId;
     private String trainingName;
-    private Long trainingTypeId;
+    private TrainingTypeName trainingType;
     private LocalDate trainingDate;
     private Integer trainingDurationMinutes;
 }

@@ -10,7 +10,9 @@ public interface TraineeRepository {
 
     Optional<Trainee> findById(Long id);
 
-    Optional<Trainee> findByUserId(Long userId);
+    Optional<Trainee> findByUsername(String username);
+
+    List<Trainee> findByFirstNameAndLastName (String firstName, String lastName);
 
     List<Trainee> findAll();
 

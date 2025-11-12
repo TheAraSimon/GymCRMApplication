@@ -1,5 +1,6 @@
 package com.example.gymyou.repository.impl;
 
+import com.example.gymyou.exception.TraineeNotFoundException;
 import com.example.gymyou.model.Trainee;
 import com.example.gymyou.repository.TraineeRepository;
 import lombok.extern.slf4j.Slf4j;
@@ -8,34 +9,29 @@ import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Repository;
 
 import java.util.*;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicLong;
 
 @Repository
 @Slf4j
 public class InMemoryTraineeRepository implements TraineeRepository {
 
-    private Map<Long, Trainee> trainees = new ConcurrentHashMap<>();
+    private final Map<Long, Trainee> trainees;
 
-    private final AtomicLong idSequence = new AtomicLong(0L);
+    private final AtomicLong idSequence;
 
     @Autowired
-    public void setStorage(@Qualifier("traineeStorage") Map<Long, Trainee> trainees) {
+    public InMemoryTraineeRepository(@Qualifier("traineeStorage") Map<Long, Trainee> trainees) {
         this.trainees = trainees;
-        long max = trainees.keySet().stream().mapToLong(Long::longValue).max().orElse(0L);
-        this.idSequence.set(max);
+        long maxId = trainees.isEmpty() ? 0L : Collections.max(trainees.keySet());
+        idSequence = new AtomicLong(maxId);
     }
 
     @Override
     public Trainee save(Trainee trainee) {
-        log.debug("Call save in InMemoryTraineeRepository. Trainee is: {}", trainee);
+        log.info("Call save in InMemoryTraineeRepository. Trainee is: {}", trainee);
         if (trainee.getId() == null) {
             long id = idSequence.incrementAndGet();
-            while (trainees.putIfAbsent(id, trainee) != null) {
-                id = idSequence.incrementAndGet();
-            }
             trainee.setId(id);
-            return trainee;
         }
         trainees.put(trainee.getId(), trainee);
         return trainee;
@@ -43,39 +39,65 @@ public class InMemoryTraineeRepository implements TraineeRepository {
 
     @Override
     public Optional<Trainee> findById(Long id) {
-        log.debug("Call findById in InMemoryTraineeRepository. ID is: {}", id);
+        log.info("Call findById in InMemoryTraineeRepository. ID is: {}", id);
         return Optional.ofNullable(trainees.get(id));
     }
 
     @Override
-    public Optional<Trainee> findByUserId(Long userId) {
-        log.debug("Call findByUserId in InMemoryTraineeRepository. UserID is: {}", userId);
-        return trainees.values().stream().filter(trainee -> userId.equals(trainee.getUserId())).findFirst();
+    public Optional<Trainee> findByUsername(String username) {
+        log.info("Call findByUsername in InMemoryTraineeRepository. Username is: {}", username);
+        return trainees.values().stream()
+                .filter(trainee -> username.equals(trainee.getUsername()))
+                .findFirst();
+    }
+
+    @Override
+    public List<Trainee> findByFirstNameAndLastName(String firstName, String lastName) {
+        log.info("Call findByFirstNameAndLastName in InMemoryTraineeRepository. FirstName is: {}, lastname is {}", firstName, lastName);
+        if (firstName == null || lastName == null) {
+            return Collections.emptyList();
+        }
+        String trimmedFirstName = firstName.trim();
+        String trimmedLastName = lastName.trim();
+        if (trimmedFirstName.isEmpty() || trimmedLastName.isEmpty()) {
+            return Collections.emptyList();
+        }
+        return trainees.values().stream()
+                .filter(user -> user.getFirstName().equalsIgnoreCase(trimmedFirstName)
+                        && user.getLastName().equalsIgnoreCase(trimmedLastName))
+                .toList();
     }
 
     @Override
     public List<Trainee> findAll() {
-        log.debug("Call findAll in InMemoryTraineeRepository.");
+        log.info("Call findAll in InMemoryTraineeRepository.");
         return new ArrayList<>(trainees.values());
     }
 
     @Override
     public void deleteById(Long id) {
-        log.debug("Call deleteById in InMemoryTraineeRepository. ID is: {}", id);
-        Optional<Trainee> traineeToDelete = this.findById(id);
-        traineeToDelete.ifPresent(trainee -> trainees.remove(trainee.getId()));
+        log.info("Call deleteById in InMemoryTraineeRepository. ID is: {}", id);
+        Trainee traineeToDelete = this.findById(id).orElse(null);
+        if (traineeToDelete == null) {
+            log.info("Trainee not found for delete: {}", id);
+            throw new TraineeNotFoundException(String.format("Trainee not found for update: %s", id.toString()));
+        }
+        trainees.remove(id);
     }
 
     @Override
     public Trainee update(Trainee trainee) {
-        log.debug("Call update in InMemoryTraineeRepository. Trainee is: {}", trainee);
+        log.info("Call update in InMemoryTraineeRepository. Trainee is: {}", trainee);
         Trainee existedTrainee = this.findById(trainee.getId()).orElse(null);
-        if (existedTrainee != null) {
-            existedTrainee.setAddress(trainee.getAddress());
-            existedTrainee.setDateOfBirth(trainee.getDateOfBirth());
-            // the other fields should not be updated
-            trainees.put(existedTrainee.getId(), existedTrainee);
+        if (existedTrainee == null) {
+            log.info("Trainee not found for update: {}", trainee.getId());
+            throw new TraineeNotFoundException(String.format("Trainee not found for update: %s", trainee.getId().toString()));
         }
+        existedTrainee.setActive(trainee.isActive());
+        existedTrainee.setAddress(trainee.getAddress());
+        existedTrainee.setDateOfBirth(trainee.getDateOfBirth());
+        // the other fields should not be updated
+        trainees.put(existedTrainee.getId(), existedTrainee);
         return existedTrainee;
     }
 }

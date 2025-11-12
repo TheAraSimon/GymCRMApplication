@@ -1,7 +1,9 @@
 package com.example.gymyou.util;
 
-import com.example.gymyou.model.User;
-import com.example.gymyou.repository.UserRepository;
+import com.example.gymyou.model.Trainee;
+import com.example.gymyou.model.Trainer;
+import com.example.gymyou.repository.TraineeRepository;
+import com.example.gymyou.repository.TrainerRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -14,40 +16,50 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
 public class UsernamePasswordServiceImplTest {
-    private UserRepository userRepository;
+    private TraineeRepository traineeRepository;
+    private TrainerRepository trainerRepository;
     private UsernamePasswordServiceImpl service;
 
     @BeforeEach
     void setUp() {
-        userRepository = mock(UserRepository.class);
-        service = new UsernamePasswordServiceImpl(userRepository);
+        traineeRepository = mock(TraineeRepository.class);
+        trainerRepository = mock(TrainerRepository.class);
+        service = new UsernamePasswordServiceImpl(traineeRepository, trainerRepository);
     }
 
     @Test
-    void generateUsername_formsFromNames_whenNoDuplicates() {
-        when(userRepository.findByFirstNameAndLastName("Peter", "Parker"))
+    void givenNoDuplicates_whenGenerateUsername_thenFormsFromNames() {
+        when(traineeRepository.findByFirstNameAndLastName("Peter", "Parker"))
+                .thenReturn(Collections.emptyList());
+        when(trainerRepository.findByFirstNameAndLastName("Peter", "Parker"))
                 .thenReturn(Collections.emptyList());
 
         String result = service.generateUsername("Peter", "Parker");
 
         assertEquals("Peter.Parker", result);
-        verify(userRepository).findByFirstNameAndLastName("Peter", "Parker");
+        verify(traineeRepository).findByFirstNameAndLastName("Peter", "Parker");
+        verify(trainerRepository).findByFirstNameAndLastName("Peter", "Parker");
     }
 
     @Test
-    void generateUsername_appendsCounter_whenDuplicatesFound() {
-        when(userRepository.findByFirstNameAndLastName("Peter", "Parker"))
-                .thenReturn(List.of(new User(), new User()));
+    void givenDuplicatesAcrossTraineesAndTrainers_whenGenerateUsername_thenAppendsCounter() {
+        when(traineeRepository.findByFirstNameAndLastName("Peter", "Parker"))
+                .thenReturn(List.of(new Trainee()));
+        when(trainerRepository.findByFirstNameAndLastName("Peter", "Parker"))
+                .thenReturn(List.of(new Trainer()));
 
         String result = service.generateUsername("Peter", "Parker");
 
         assertEquals("Peter.Parker3", result);
-        verify(userRepository).findByFirstNameAndLastName("Peter", "Parker");
+        verify(traineeRepository).findByFirstNameAndLastName("Peter", "Parker");
+        verify(trainerRepository).findByFirstNameAndLastName("Peter", "Parker");
     }
 
     @Test
-    void generateUsername_capitalizesAndStrips_nonLetters() {
-        when(userRepository.findByFirstNameAndLastName("  peTER-123  ", "  mCdoNALd "))
+    void givenNamesWithNoise_whenGenerateUsername_thenCapitalizesAndStrips() {
+        when(traineeRepository.findByFirstNameAndLastName("  peTER-123  ", "  mCdoNALd "))
+                .thenReturn(Collections.emptyList());
+        when(trainerRepository.findByFirstNameAndLastName("  peTER-123  ", "  mCdoNALd "))
                 .thenReturn(Collections.emptyList());
 
         String result = service.generateUsername("  peTER-123  ", "  mCdoNALd ");
@@ -56,23 +68,23 @@ public class UsernamePasswordServiceImplTest {
     }
 
     @Test
-    void generateUsername_throws_onBlankParts() {
+    void givenBlankNamePart_whenGenerateUsername_thenThrowsIllegalArgument() {
         IllegalArgumentException e = assertThrows(IllegalArgumentException.class,
                 () -> service.generateUsername("   ", "Parker"));
         assertEquals("Name part must not be blank", e.getMessage());
-        verify(userRepository, never()).findByFirstNameAndLastName(any(), any());
+        verifyNoInteractions(traineeRepository, trainerRepository);
     }
 
     @Test
-    void generateUsername_throws_onOnlyNonLetters() {
+    void givenOnlyNonLetters_whenGenerateUsername_thenThrowsIllegalArgument() {
         IllegalArgumentException e = assertThrows(IllegalArgumentException.class,
                 () -> service.generateUsername("###", "Parker"));
         assertEquals("Name part contains only no valid characters", e.getMessage());
-        verify(userRepository, never()).findByFirstNameAndLastName(any(), any());
+        verifyNoInteractions(traineeRepository, trainerRepository);
     }
 
     @Test
-    void generatePassword_returns10Chars_fromAllowedSet() {
+    void givenRequest_whenGeneratePassword_thenReturns10AllowedChars() {
         String allowed = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
         Set<Character> allowedSet = new HashSet<>();
         for (char c : allowed.toCharArray()) allowedSet.add(c);
@@ -87,7 +99,7 @@ public class UsernamePasswordServiceImplTest {
     }
 
     @Test
-    void generatePassword_multipleCallsLikelyDifferent() {
+    void givenMultipleCalls_whenGeneratePassword_thenLikelyDifferent() {
         Set<String> generated = new HashSet<>();
         for (int i = 0; i < 5; i++) {
             generated.add(service.generatePassword());

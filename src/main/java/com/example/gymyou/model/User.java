@@ -2,11 +2,7 @@ package com.example.gymyou.model;
 
 import lombok.*;
 
-@Getter
-@Setter
-@NoArgsConstructor
-@AllArgsConstructor
-@EqualsAndHashCode
+@Data
 public class User {
     private Long id;
     private String firstName;

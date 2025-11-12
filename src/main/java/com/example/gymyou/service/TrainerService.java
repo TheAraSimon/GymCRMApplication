@@ -9,5 +9,5 @@ public interface TrainerService {
     Trainer update(String username, String firstName, String lastName,
                    TrainingTypeName specialization, Boolean isActive);
 
-    Trainer select(String username);
+    Trainer selectTrainerByUsername(String username);
 }

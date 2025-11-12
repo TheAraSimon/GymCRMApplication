@@ -1,6 +1,7 @@
 package com.example.gymyou.util;
 
-import com.example.gymyou.repository.UserRepository;
+import com.example.gymyou.repository.TraineeRepository;
+import com.example.gymyou.repository.TrainerRepository;
 import lombok.AllArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -9,17 +10,19 @@ import java.security.SecureRandom;
 @AllArgsConstructor
 @Service
 public class UsernamePasswordServiceImpl implements UsernamePasswordService {
-
-    private UserRepository userRepository;
+    private TraineeRepository traineeRepository;
+    private TrainerRepository trainerRepository;
 
     @Override
     public String generateUsername(String firstName, String lastName) {
         String username = String.format("%s.%s", capitalize(firstName), capitalize(lastName));
-        int duplicates = userRepository.findByFirstNameAndLastName(firstName, lastName).size();
-        if (duplicates == 0) {
+        int duplicatesOfTrainees = traineeRepository.findByFirstNameAndLastName(firstName, lastName).size();
+        int duplicatesOfTrainers = trainerRepository.findByFirstNameAndLastName(firstName, lastName).size();
+        int totalDuplicates = duplicatesOfTrainees + duplicatesOfTrainers;
+        if (totalDuplicates == 0) {
             return username;
         }
-        return username + (duplicates + 1);
+        return username + (totalDuplicates + 1);
     }
 
     @Override
@@ -27,7 +30,9 @@ public class UsernamePasswordServiceImpl implements UsernamePasswordService {
         final String possibleChars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
         SecureRandom secureRandom = new SecureRandom();
         StringBuilder password = new StringBuilder(10);
-        for (int i = 0; i < 10; i++) password.append(possibleChars.charAt(secureRandom.nextInt(possibleChars.length())));
+        for (int i = 0; i < 10; i++) {
+            password.append(possibleChars.charAt(secureRandom.nextInt(possibleChars.length())));
+        }
         return password.toString();
     }
 

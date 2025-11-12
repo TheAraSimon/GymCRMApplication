@@ -10,7 +10,9 @@ public interface TrainerRepository {
 
     Optional<Trainer> findById(Long id);
 
-    Optional<Trainer> findByUserId(Long userId);
+    Optional<Trainer> findByUsername(String username);
+
+    List<Trainer> findByFirstNameAndLastName (String firstName, String lastName);
 
     List<Trainer> findAll();
 

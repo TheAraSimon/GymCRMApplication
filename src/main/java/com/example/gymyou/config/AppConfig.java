@@ -10,14 +10,10 @@ import java.util.concurrent.ConcurrentHashMap;
 
 @Configuration
 public class AppConfig {
-    @Bean
-    public static PropertySourcesPlaceholderConfigurer props() {
-        return new PropertySourcesPlaceholderConfigurer();
-    }
 
-    @Bean(name = "userStorage")
-    public Map<Long, User> userStorage() {
-        return new ConcurrentHashMap<>();
+    @Bean
+    public static PropertySourcesPlaceholderConfigurer propertySourcesPlaceholderConfigurer() {
+        return new PropertySourcesPlaceholderConfigurer();
     }
 
     @Bean(name = "traineeStorage")
@@ -32,16 +28,6 @@ public class AppConfig {
 
     @Bean(name = "trainingStorage")
     public Map<Long, Training> trainingStorage() {
-        return new ConcurrentHashMap<>();
-    }
-
-    @Bean(name = "trainingTypeStorage")
-    public Map<Long, TrainingType> trainingTypeStorage() {
-        return new ConcurrentHashMap<>();
-    }
-
-    @Bean(name = "trainee2TrainerStorage")
-    public Map<Long, Trainee2Trainer> trainee2TrainerStorage() {
         return new ConcurrentHashMap<>();
     }
 }

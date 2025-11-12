@@ -11,8 +11,8 @@ public interface TraineeService {
     Trainee update(String username, String firstName, String lastName,
                    LocalDate dateOfBirth, String address, Boolean isActive);
 
-    Trainee select(String username);
+    Trainee selectTraineeByUsername(String username);
 
-    void delete(String username);
+    void deleteTraineeByUsername(String username);
 
 }
