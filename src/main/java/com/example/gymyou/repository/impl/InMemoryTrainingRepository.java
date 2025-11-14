@@ -24,12 +24,6 @@ public class InMemoryTrainingRepository implements TrainingRepository {
         idSequence = new AtomicLong(maxId);
     }
 
-    public void setStorage(@Qualifier("trainingStorage") Map<Long, Training> trainings) {
-        this.trainings = trainings;
-        long max = trainings.keySet().stream().mapToLong(Long::longValue).max().orElse(0L);
-        this.idSequence.set(max);
-    }
-
     @Override
     public Training save(Training training) {
         log.info("Call save in InMemoryTrainingRepository. Training is: {}", training);

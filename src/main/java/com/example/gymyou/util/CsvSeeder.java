@@ -80,8 +80,6 @@ public class CsvSeeder implements BeanPostProcessor {
         return bean;
     }
 
-    // CSV SEEDERS
-
     private void seedTrainees(TraineeService traineeService, String location) {
         List<Map<String, String>> rows = readCsv(location);
         if (rows.isEmpty()) {
@@ -164,8 +162,6 @@ public class CsvSeeder implements BeanPostProcessor {
         }
         log.info("Seeded {} training(s) from {}", numberOfTrainings, location);
     }
-
-    // CSV UTILS
 
     private List<Map<String, String>> readCsv(String location) {
         try {
