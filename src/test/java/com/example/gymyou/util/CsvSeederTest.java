@@ -2,9 +2,10 @@ package com.example.gymyou.util;
 
 import com.example.gymyou.exception.ReadingCSVException;
 import com.example.gymyou.model.TrainingTypeName;
-import com.example.gymyou.service.TraineeService;
-import com.example.gymyou.service.TrainerService;
-import com.example.gymyou.service.TrainingService;
+import com.example.gymyou.service.trainee.TraineeService;
+import com.example.gymyou.service.trainer.TrainerService;
+import com.example.gymyou.service.training.TrainingService;
+import com.example.gymyou.service.training.TrainingServiceWithoutPassword;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.core.io.Resource;
@@ -65,8 +66,6 @@ public class CsvSeederTest {
 
         verifyNoInteractions(resourceLoader, traineeService, trainerService, trainingService);
     }
-
-    // Trainees seeding
 
     @Test
     void givenValidTraineesCsv_whenPostProcess_onTraineeService_thenSeedsAllRows() throws Exception {
@@ -135,8 +134,6 @@ public class CsvSeederTest {
         verifyNoInteractions(traineeService);
     }
 
-    // Trainers seeding
-
     @Test
     void givenValidTrainersCsv_whenPostProcess_onTrainerService_thenSeedsAllRows() throws Exception {
         CsvSeeder csvSeeder = seeder(true, "mem:/");
@@ -190,12 +187,10 @@ public class CsvSeederTest {
         verifyNoInteractions(trainerService);
     }
 
-    // Trainings seeding
-
     @Test
     void givenValidTrainingsCsv_whenPostProcess_onTrainingService_thenSeedsAllRows() throws Exception {
         CsvSeeder csvSeeder = seeder(true, "mem:/");
-        TrainingService trainingService = mock(TrainingService.class);
+        TrainingServiceWithoutPassword trainingServiceWithoutPassword = mock(TrainingServiceWithoutPassword.class);
 
         String trainingsCsv =
                 "traineeUsername,trainerUsername,trainingName,trainingDate,trainingType,trainingDurationMinutes\n" +
@@ -204,14 +199,14 @@ public class CsvSeederTest {
         Resource trainingsRes = csvResource(trainingsCsv);
         when(resourceLoader.getResource("mem:/trainings.csv")).thenReturn(trainingsRes);
 
-        csvSeeder.postProcessAfterInitialization(trainingService, "trainingService");
+        csvSeeder.postProcessAfterInitialization(trainingServiceWithoutPassword, "trainingService");
 
-        verify(trainingService, times(1)).create(
+        verify(trainingServiceWithoutPassword, times(1)).create(
                 eq("Peter.Parker"), eq("Alex.Ronaldo"),
                 eq("Cardio"), eq(LocalDate.of(2025, 11, 15)),
                 eq(TrainingTypeName.RESISTANCE), eq(60)
         );
-        verify(trainingService, times(1)).create(
+        verify(trainingServiceWithoutPassword, times(1)).create(
                 eq("Peter.Parker"), eq("Ann.Lee"),
                 eq("Lift"), eq(LocalDate.of(2025, 11, 25)),
                 eq(TrainingTypeName.FITNESS), eq(50)
@@ -221,21 +216,21 @@ public class CsvSeederTest {
     @Test
     void givenMissingTrainingsCsv_whenPostProcess_onTrainingService_thenThrowReadingCSV() {
         CsvSeeder csvSeeder = seeder(true, "mem:/");
-        TrainingService trainingService = mock(TrainingService.class);
+        TrainingServiceWithoutPassword trainingServiceWithoutPassword = mock(TrainingServiceWithoutPassword.class);
 
         Resource missing = missingResource();
         when(resourceLoader.getResource("mem:/trainings.csv")).thenReturn(missing);
 
         assertThrows(ReadingCSVException.class,
-                () -> csvSeeder.postProcessAfterInitialization(trainingService, "trainingService"));
+                () -> csvSeeder.postProcessAfterInitialization(trainingServiceWithoutPassword, "trainingService"));
 
-        verifyNoInteractions(trainingService);
+        verifyNoInteractions(trainingServiceWithoutPassword);
     }
 
     @Test
     void givenInvalidTrainingRow_whenPostProcess_onTrainingService_thenThrowReadingCSV() throws Exception {
         CsvSeeder csvSeeder = seeder(true, "mem:/");
-        TrainingService trainingService = mock(TrainingService.class);
+        TrainingServiceWithoutPassword trainingServiceWithoutPassword = mock(TrainingServiceWithoutPassword.class);
 
         String trainingsCsv =
                 "traineeUsername,trainerUsername,trainingName,trainingDate,trainingType,trainingDurationMinutes\n" +
@@ -244,12 +239,10 @@ public class CsvSeederTest {
         when(resourceLoader.getResource("mem:/trainings.csv")).thenReturn(trainingsRes);
 
         assertThrows(ReadingCSVException.class,
-                () -> csvSeeder.postProcessAfterInitialization(trainingService, "trainingService"));
+                () -> csvSeeder.postProcessAfterInitialization(trainingServiceWithoutPassword, "trainingService"));
 
-        verifyNoInteractions(trainingService);
+        verifyNoInteractions(trainingServiceWithoutPassword);
     }
-
-    // Non-service bean
 
     @Test
     void givenNonServiceBean_whenPostProcess_thenIgnored() {

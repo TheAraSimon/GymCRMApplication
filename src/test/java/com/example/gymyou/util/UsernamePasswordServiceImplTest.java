@@ -1,11 +1,12 @@
 package com.example.gymyou.util;
 
-import com.example.gymyou.model.Trainee;
-import com.example.gymyou.model.Trainer;
+import com.example.gymyou.entity.TraineeEntity;
+import com.example.gymyou.entity.TrainerEntity;
 import com.example.gymyou.repository.TraineeRepository;
 import com.example.gymyou.repository.TrainerRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.MockitoAnnotations;
 
 import java.util.Collections;
 import java.util.HashSet;
@@ -22,6 +23,7 @@ public class UsernamePasswordServiceImplTest {
 
     @BeforeEach
     void setUp() {
+        MockitoAnnotations.openMocks(this);
         traineeRepository = mock(TraineeRepository.class);
         trainerRepository = mock(TrainerRepository.class);
         service = new UsernamePasswordServiceImpl(traineeRepository, trainerRepository);
@@ -44,13 +46,13 @@ public class UsernamePasswordServiceImplTest {
     @Test
     void givenDuplicatesAcrossTraineesAndTrainers_whenGenerateUsername_thenAppendsCounter() {
         when(traineeRepository.findByFirstNameAndLastName("Peter", "Parker"))
-                .thenReturn(List.of(new Trainee()));
+                .thenReturn(List.of(new TraineeEntity(), new TraineeEntity()));
         when(trainerRepository.findByFirstNameAndLastName("Peter", "Parker"))
-                .thenReturn(List.of(new Trainer()));
+                .thenReturn(List.of(new TrainerEntity()));
 
         String result = service.generateUsername("Peter", "Parker");
 
-        assertEquals("Peter.Parker3", result);
+        assertEquals("Peter.Parker4", result);
         verify(traineeRepository).findByFirstNameAndLastName("Peter", "Parker");
         verify(trainerRepository).findByFirstNameAndLastName("Peter", "Parker");
     }
@@ -65,6 +67,8 @@ public class UsernamePasswordServiceImplTest {
         String result = service.generateUsername("  peTER-123  ", "  mCdoNALd ");
 
         assertEquals("Peter.Mcdonald", result);
+        verify(traineeRepository).findByFirstNameAndLastName("  peTER-123  ", "  mCdoNALd ");
+        verify(trainerRepository).findByFirstNameAndLastName("  peTER-123  ", "  mCdoNALd ");
     }
 
     @Test

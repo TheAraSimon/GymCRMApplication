@@ -2,9 +2,9 @@ package com.example.gymyou.util;
 
 import com.example.gymyou.exception.ReadingCSVException;
 import com.example.gymyou.model.TrainingTypeName;
-import com.example.gymyou.service.TraineeService;
-import com.example.gymyou.service.TrainerService;
-import com.example.gymyou.service.TrainingService;
+import com.example.gymyou.service.trainee.TraineeService;
+import com.example.gymyou.service.trainer.TrainerService;
+import com.example.gymyou.service.training.TrainingServiceWithoutPassword;
 import com.opencsv.CSVReaderHeaderAware;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.BeansException;
@@ -40,7 +40,7 @@ public class CsvSeeder implements BeanPostProcessor {
     @Override
     public Object postProcessAfterInitialization(Object bean, String beanName) throws BeansException {
 
-        if (!(bean instanceof TraineeService || bean instanceof TrainerService || bean instanceof TrainingService)) {
+        if (!(bean instanceof TraineeService || bean instanceof TrainerService || bean instanceof TrainingServiceWithoutPassword)) {
             return bean;
         }
 
@@ -66,9 +66,9 @@ public class CsvSeeder implements BeanPostProcessor {
                     throw new ReadingCSVException(String.format("CSV seeding failed: %s", e.getMessage()));
                 }
             }
-            case TrainingService trainingService -> {
+            case TrainingServiceWithoutPassword trainingServiceWithoutPassword -> {
                 try {
-                    seedTrainings(trainingService, seedBaseDir.concat("trainings.csv"));
+                    seedTrainings(trainingServiceWithoutPassword, seedBaseDir.concat("trainings.csv"));
                 } catch (Exception e) {
                     log.error("CSV seeding failed: {}", e.getMessage());
                     throw new ReadingCSVException(String.format("CSV seeding failed: %s", e.getMessage()));
@@ -79,8 +79,6 @@ public class CsvSeeder implements BeanPostProcessor {
         }
         return bean;
     }
-
-    // CSV SEEDERS
 
     private void seedTrainees(TraineeService traineeService, String location) {
         List<Map<String, String>> rows = readCsv(location);
@@ -130,7 +128,7 @@ public class CsvSeeder implements BeanPostProcessor {
         log.info("Seeded {} trainer(s) from {}", numberOfTrainers, location);
     }
 
-    private void seedTrainings(TrainingService trainingService, String location) {
+    private void seedTrainings(TrainingServiceWithoutPassword trainingServiceWithoutPassword, String location) {
         List<Map<String, String>> rows = readCsv(location);
         if (rows.isEmpty()) {
             log.info("No trainings to seed ({} not found or empty)", location);
@@ -148,7 +146,7 @@ public class CsvSeeder implements BeanPostProcessor {
                 TrainingTypeName trainingType = TrainingTypeName.valueOf(typeRaw);
                 Integer duration = Integer.valueOf(getRequiredColumnTrimmed(row, "trainingDurationMinutes"));
 
-                trainingService.create(
+                trainingServiceWithoutPassword.create(
                         traineeUsername,
                         trainerUsername,
                         trainingName,
@@ -164,8 +162,6 @@ public class CsvSeeder implements BeanPostProcessor {
         }
         log.info("Seeded {} training(s) from {}", numberOfTrainings, location);
     }
-
-    // CSV UTILS
 
     private List<Map<String, String>> readCsv(String location) {
         try {
