@@ -2,7 +2,7 @@ package com.example.gymyou.config;
 
 import com.zaxxer.hikari.HikariDataSource;
 import jakarta.persistence.EntityManagerFactory;
-import org.springframework.beans.factory.annotation.Value;
+import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.*;
 import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
 import org.springframework.orm.jpa.*;
@@ -17,19 +17,17 @@ import java.util.Properties;
 @EnableTransactionManagement
 @EnableJpaRepositories(basePackages = "com.example.gymyou.repository")
 @ComponentScan("com.example.gymyou")
-@PropertySource("classpath:application.properties")
+@RequiredArgsConstructor
 public class JpaConfig {
 
+    private final DbProperties dbProperties;
+
     @Bean
-    public DataSource dataSource(
-            @Value("${db.url}") String url,
-            @Value("${db.username}") String username,
-            @Value("${db.password}") String password
-    ) {
+    public DataSource dataSource() {
         HikariDataSource dataSource = new HikariDataSource();
-        dataSource.setJdbcUrl(url);
-        dataSource.setUsername(username);
-        dataSource.setPassword(password);
+        dataSource.setJdbcUrl(dbProperties.getUrl());
+        dataSource.setUsername(dbProperties.getUsername());
+        dataSource.setPassword(dbProperties.getPassword());
         dataSource.setDriverClassName("org.postgresql.Driver");
         return dataSource;
     }

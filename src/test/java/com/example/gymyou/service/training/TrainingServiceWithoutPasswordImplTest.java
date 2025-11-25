@@ -10,7 +10,7 @@ import com.example.gymyou.model.TrainingTypeName;
 import com.example.gymyou.repository.TraineeRepository;
 import com.example.gymyou.repository.TrainerRepository;
 import com.example.gymyou.repository.TrainingRepository;
-import com.example.gymyou.service.ServiceUtilities;
+import com.example.gymyou.service.Mappers;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.*;
@@ -31,7 +31,7 @@ class TrainingServiceWithoutPasswordImplTest {
     @Mock
     private TrainingRepository trainingRepository;
     @Mock
-    private ServiceUtilities serviceUtilities;
+    private Mappers mappers;
     private TrainingServiceWithoutPasswordImpl service;
 
     @BeforeEach
@@ -41,7 +41,7 @@ class TrainingServiceWithoutPasswordImplTest {
                 traineeRepository,
                 trainerRepository,
                 trainingRepository,
-                serviceUtilities
+                mappers
         );
     }
 
@@ -98,7 +98,7 @@ class TrainingServiceWithoutPasswordImplTest {
         });
 
         Training mappedTraining = new Training();
-        when(serviceUtilities.mapTrainingEntityToTraining(any(TrainingEntity.class)))
+        when(mappers.mapTrainingEntityToTraining(any(TrainingEntity.class)))
                 .thenReturn(mappedTraining);
 
         Training result = service.create(
@@ -113,7 +113,7 @@ class TrainingServiceWithoutPasswordImplTest {
         verify(traineeRepository).findByUsername(traineeUsername);
         verify(trainerRepository).findByUsername(trainerUsername);
         verify(trainingRepository).save(trainingCaptor.capture());
-        verify(serviceUtilities).mapTrainingEntityToTraining(trainingCaptor.getValue());
+        verify(mappers).mapTrainingEntityToTraining(trainingCaptor.getValue());
 
         TrainingEntity saved = trainingCaptor.getValue();
         assertSame(traineeEntity, saved.getTrainee());
@@ -137,7 +137,7 @@ class TrainingServiceWithoutPasswordImplTest {
 
         verify(trainerRepository, never()).findByUsername(anyString());
         verify(trainingRepository, never()).save(any());
-        verify(serviceUtilities, never()).mapTrainingEntityToTraining(any());
+        verify(mappers, never()).mapTrainingEntityToTraining(any());
     }
 
     @Test
@@ -154,7 +154,7 @@ class TrainingServiceWithoutPasswordImplTest {
         );
 
         verify(trainingRepository, never()).save(any());
-        verify(serviceUtilities, never()).mapTrainingEntityToTraining(any());
+        verify(mappers, never()).mapTrainingEntityToTraining(any());
     }
 
     @Test
@@ -169,8 +169,8 @@ class TrainingServiceWithoutPasswordImplTest {
 
         Training t1 = new Training();
         Training t2 = new Training();
-        when(serviceUtilities.mapTrainingEntityToTraining(trainingEntity1)).thenReturn(t1);
-        when(serviceUtilities.mapTrainingEntityToTraining(trainingEntity2)).thenReturn(t2);
+        when(mappers.mapTrainingEntityToTraining(trainingEntity1)).thenReturn(t1);
+        when(mappers.mapTrainingEntityToTraining(trainingEntity2)).thenReturn(t2);
 
         List<Training> result = service.findTraineeTrainings(traineeUsername, null);
 
@@ -180,8 +180,8 @@ class TrainingServiceWithoutPasswordImplTest {
 
         verify(trainingRepository).findTraineeTrainings(eq(traineeUsername),
                 isNull(), isNull(), isNull(), isNull());
-        verify(serviceUtilities).mapTrainingEntityToTraining(trainingEntity1);
-        verify(serviceUtilities).mapTrainingEntityToTraining(trainingEntity2);
+        verify(mappers).mapTrainingEntityToTraining(trainingEntity1);
+        verify(mappers).mapTrainingEntityToTraining(trainingEntity2);
     }
 
     @Test
@@ -199,7 +199,7 @@ class TrainingServiceWithoutPasswordImplTest {
                 .thenReturn(List.of(trainingEntity));
 
         Training mapped = new Training();
-        when(serviceUtilities.mapTrainingEntityToTraining(trainingEntity)).thenReturn(mapped);
+        when(mappers.mapTrainingEntityToTraining(trainingEntity)).thenReturn(mapped);
 
         List<Training> result = service.findTraineeTrainings(traineeUsername, filter);
 
@@ -207,7 +207,7 @@ class TrainingServiceWithoutPasswordImplTest {
         assertSame(mapped, result.getFirst());
 
         verify(trainingRepository).findTraineeTrainings(traineeUsername, fromDate, toDate, trainerName, type);
-        verify(serviceUtilities).mapTrainingEntityToTraining(trainingEntity);
+        verify(mappers).mapTrainingEntityToTraining(trainingEntity);
     }
 
     @Test
@@ -222,8 +222,8 @@ class TrainingServiceWithoutPasswordImplTest {
 
         Training training1 = new Training();
         Training training2 = new Training();
-        when(serviceUtilities.mapTrainingEntityToTraining(trainingEntity1)).thenReturn(training1);
-        when(serviceUtilities.mapTrainingEntityToTraining(trainingEntity2)).thenReturn(training2);
+        when(mappers.mapTrainingEntityToTraining(trainingEntity1)).thenReturn(training1);
+        when(mappers.mapTrainingEntityToTraining(trainingEntity2)).thenReturn(training2);
 
         List<Training> result = service.findTrainerTrainings(trainerUsername, null);
 
@@ -233,8 +233,8 @@ class TrainingServiceWithoutPasswordImplTest {
 
         verify(trainingRepository).findTrainerTrainings(eq(trainerUsername),
                 isNull(), isNull(), isNull());
-        verify(serviceUtilities).mapTrainingEntityToTraining(trainingEntity1);
-        verify(serviceUtilities).mapTrainingEntityToTraining(trainingEntity2);
+        verify(mappers).mapTrainingEntityToTraining(trainingEntity1);
+        verify(mappers).mapTrainingEntityToTraining(trainingEntity2);
     }
 
     @Test
@@ -251,7 +251,7 @@ class TrainingServiceWithoutPasswordImplTest {
                 .thenReturn(List.of(trainingEntity));
 
         Training mapped = new Training();
-        when(serviceUtilities.mapTrainingEntityToTraining(trainingEntity)).thenReturn(mapped);
+        when(mappers.mapTrainingEntityToTraining(trainingEntity)).thenReturn(mapped);
 
         List<Training> result = service.findTrainerTrainings(trainerUsername, filter);
 
@@ -259,6 +259,6 @@ class TrainingServiceWithoutPasswordImplTest {
         assertSame(mapped, result.getFirst());
 
         verify(trainingRepository).findTrainerTrainings(trainerUsername, fromDate, toDate, traineeName);
-        verify(serviceUtilities).mapTrainingEntityToTraining(trainingEntity);
+        verify(mappers).mapTrainingEntityToTraining(trainingEntity);
     }
 }

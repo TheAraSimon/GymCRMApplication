@@ -5,7 +5,7 @@ import com.example.gymyou.exception.TrainerNotFoundException;
 import com.example.gymyou.model.Trainer;
 import com.example.gymyou.model.TrainingTypeName;
 import com.example.gymyou.repository.TrainerRepository;
-import com.example.gymyou.service.ServiceUtilities;
+import com.example.gymyou.service.Mappers;
 import com.example.gymyou.util.UsernamePasswordService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -24,7 +24,7 @@ class TrainerServiceWithoutPasswordImplTest {
     @Mock
     private UsernamePasswordService usernamePasswordService;
     @Mock
-    private ServiceUtilities serviceUtilities;
+    private Mappers mappers;
     private TrainerServiceWithoutPasswordImpl service;
 
     @BeforeEach
@@ -33,7 +33,7 @@ class TrainerServiceWithoutPasswordImplTest {
         service = new TrainerServiceWithoutPasswordImpl(
                 trainerRepository,
                 usernamePasswordService,
-                serviceUtilities
+                mappers
         );
     }
 
@@ -68,7 +68,7 @@ class TrainerServiceWithoutPasswordImplTest {
         Trainer mappedTrainer = new Trainer();
         mappedTrainer.setUsername("Alex.Ronaldo");
         mappedTrainer.setPassword("pwd123");
-        when(serviceUtilities.mapTrainerEntityToTrainer(any(TrainerEntity.class))).thenReturn(mappedTrainer);
+        when(mappers.mapTrainerEntityToTrainer(any(TrainerEntity.class))).thenReturn(mappedTrainer);
 
         Trainer result = service.create(firstName, lastName, specialization);
 
@@ -85,7 +85,7 @@ class TrainerServiceWithoutPasswordImplTest {
         assertEquals(specialization, saved.getSpecialization());
 
         assertSame(mappedTrainer, result);
-        verify(serviceUtilities).mapTrainerEntityToTrainer(saved);
+        verify(mappers).mapTrainerEntityToTrainer(saved);
     }
 
     @Test
@@ -95,13 +95,13 @@ class TrainerServiceWithoutPasswordImplTest {
                 .thenReturn(Optional.of(trainerEntity));
 
         Trainer mappedTrainer = new Trainer();
-        when(serviceUtilities.mapTrainerEntityToTrainer(trainerEntity)).thenReturn(mappedTrainer);
+        when(mappers.mapTrainerEntityToTrainer(trainerEntity)).thenReturn(mappedTrainer);
 
-        Trainer result = service.selectTrainerByUsername("Alex.Ronaldo");
+        Trainer result = service.getTrainerByUsername("Alex.Ronaldo");
 
         assertSame(mappedTrainer, result);
         verify(trainerRepository).findByUsername("Alex.Ronaldo");
-        verify(serviceUtilities).mapTrainerEntityToTrainer(trainerEntity);
+        verify(mappers).mapTrainerEntityToTrainer(trainerEntity);
     }
 
     @Test
@@ -109,9 +109,9 @@ class TrainerServiceWithoutPasswordImplTest {
         when(trainerRepository.findByUsername("missing")).thenReturn(Optional.empty());
 
         assertThrows(TrainerNotFoundException.class,
-                () -> service.selectTrainerByUsername("missing"));
+                () -> service.getTrainerByUsername("missing"));
 
-        verify(serviceUtilities, never()).mapTrainerEntityToTrainer(any());
+        verify(mappers, never()).mapTrainerEntityToTrainer(any());
     }
 
     @Test
@@ -124,7 +124,7 @@ class TrainerServiceWithoutPasswordImplTest {
                 .thenAnswer(inv -> inv.getArgument(0));
 
         Trainer mappedTrainer = new Trainer();
-        when(serviceUtilities.mapTrainerEntityToTrainer(any(TrainerEntity.class)))
+        when(mappers.mapTrainerEntityToTrainer(any(TrainerEntity.class)))
                 .thenReturn(mappedTrainer);
 
         Trainer result = service.update("Alex.Ronaldo", TrainingTypeName.FITNESS, false);
@@ -135,7 +135,7 @@ class TrainerServiceWithoutPasswordImplTest {
 
         verify(trainerRepository).findByUsername("Alex.Ronaldo");
         verify(trainerRepository).save(trainerEntity);
-        verify(serviceUtilities).mapTrainerEntityToTrainer(trainerEntity);
+        verify(mappers).mapTrainerEntityToTrainer(trainerEntity);
     }
 
     @Test
@@ -146,7 +146,7 @@ class TrainerServiceWithoutPasswordImplTest {
 
         when(trainerRepository.save(any(TrainerEntity.class)))
                 .thenAnswer(inv -> inv.getArgument(0));
-        when(serviceUtilities.mapTrainerEntityToTrainer(any(TrainerEntity.class)))
+        when(mappers.mapTrainerEntityToTrainer(any(TrainerEntity.class)))
                 .thenReturn(new Trainer());
 
         service.update("Alex.Ronaldo", null, null);
@@ -164,7 +164,7 @@ class TrainerServiceWithoutPasswordImplTest {
                 () -> service.update("missing", TrainingTypeName.FITNESS, true));
 
         verify(trainerRepository, never()).save(any());
-        verify(serviceUtilities, never()).mapTrainerEntityToTrainer(any());
+        verify(mappers, never()).mapTrainerEntityToTrainer(any());
     }
 
     @Test

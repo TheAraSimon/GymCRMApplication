@@ -6,7 +6,7 @@ import com.example.gymyou.model.TrainingTypeName;
 public interface TrainerServiceWithoutPassword {
     Trainer create(String firstName, String lastName, TrainingTypeName specialization);
 
-    Trainer selectTrainerByUsername(String username);
+    Trainer getTrainerByUsername(String username);
 
     Trainer update(String username, TrainingTypeName specialization, Boolean isActive);
 

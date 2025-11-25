@@ -6,7 +6,7 @@ import com.example.gymyou.model.TrainingTypeName;
 public interface TrainerService {
     Trainer create(String firstName, String lastName, TrainingTypeName specialization);
 
-    Trainer selectTrainerByUsername(String username, String password);
+    Trainer getTrainerByUsername(String username, String password);
 
     Trainer update(String username, String password,
                    TrainingTypeName specialization, Boolean isActive);

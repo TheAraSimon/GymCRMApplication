@@ -11,7 +11,7 @@ import org.springframework.stereotype.Service;
 
 @NoArgsConstructor
 @Service
-public class ServiceUtilities {
+public class Mappers {
 
     public Trainer mapTrainerEntityToTrainer(TrainerEntity trainerEntity) {
         Trainer trainer = new Trainer();

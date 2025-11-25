@@ -27,9 +27,9 @@ public class TraineeServiceImpl implements TraineeService {
 
     @Override
     @Transactional(readOnly = true)
-    public Trainee selectTraineeByUsername(String username, String password) {
+    public Trainee getTraineeByUsername(String username, String password) {
         userAuthenticationService.authenticateTrainee(username, password);
-        return traineeServiceWithoutPassword.selectTraineeByUsername(username);
+        return traineeServiceWithoutPassword.getTraineeByUsername(username);
     }
 
     @Override

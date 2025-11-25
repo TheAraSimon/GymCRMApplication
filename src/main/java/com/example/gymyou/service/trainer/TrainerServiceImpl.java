@@ -24,9 +24,9 @@ public class TrainerServiceImpl implements TrainerService {
 
     @Override
     @Transactional(readOnly = true)
-    public Trainer selectTrainerByUsername(String username, String password) {
+    public Trainer getTrainerByUsername(String username, String password) {
         userAuthenticationService.authenticateTrainer(username, password);
-        return trainerServiceWithoutPassword.selectTrainerByUsername(username);
+        return trainerServiceWithoutPassword.getTrainerByUsername(username);
     }
 
     @Override

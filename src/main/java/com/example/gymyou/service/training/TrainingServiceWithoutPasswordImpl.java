@@ -10,7 +10,7 @@ import com.example.gymyou.model.TrainingTypeName;
 import com.example.gymyou.repository.TraineeRepository;
 import com.example.gymyou.repository.TrainerRepository;
 import com.example.gymyou.repository.TrainingRepository;
-import com.example.gymyou.service.ServiceUtilities;
+import com.example.gymyou.service.Mappers;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -26,7 +26,7 @@ public class TrainingServiceWithoutPasswordImpl implements TrainingServiceWithou
     private final TraineeRepository traineeRepository;
     private final TrainerRepository trainerRepository;
     private final TrainingRepository trainingRepository;
-    private final ServiceUtilities serviceUtilities;
+    private final Mappers mappers;
 
     @Override
     @Transactional
@@ -56,7 +56,7 @@ public class TrainingServiceWithoutPasswordImpl implements TrainingServiceWithou
         trainingEntity.setTrainingType(trainingType);
         trainingEntity.setTrainingDuration(trainingDurationMinutes);
 
-        return serviceUtilities.mapTrainingEntityToTraining(trainingRepository.save(trainingEntity));
+        return mappers.mapTrainingEntityToTraining(trainingRepository.save(trainingEntity));
     }
 
     @Override
@@ -75,7 +75,7 @@ public class TrainingServiceWithoutPasswordImpl implements TrainingServiceWithou
                         filter.trainingType()
                 )
                 .stream()
-                .map(serviceUtilities::mapTrainingEntityToTraining)
+                .map(mappers::mapTrainingEntityToTraining)
                 .toList();
     }
 
@@ -94,7 +94,7 @@ public class TrainingServiceWithoutPasswordImpl implements TrainingServiceWithou
                         filter.traineeName()
                 )
                 .stream()
-                .map(serviceUtilities::mapTrainingEntityToTraining)
+                .map(mappers::mapTrainingEntityToTraining)
                 .toList();
     }
 }

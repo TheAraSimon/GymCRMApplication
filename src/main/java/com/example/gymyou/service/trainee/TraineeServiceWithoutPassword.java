@@ -9,7 +9,7 @@ import java.util.List;
 public interface TraineeServiceWithoutPassword {
     Trainee create(String firstName, String lastName, LocalDate dateOfBirth, String address);
 
-    Trainee selectTraineeByUsername(String username);
+    Trainee getTraineeByUsername(String username);
 
     Trainee update(String username, LocalDate dateOfBirth, String address, Boolean isActive);
 

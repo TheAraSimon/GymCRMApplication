@@ -56,13 +56,13 @@ class TraineeServiceImplTest {
         String password = "pwd";
 
         Trainee trainee = new Trainee();
-        when(traineeServiceWithoutPassword.selectTraineeByUsername(username)).thenReturn(trainee);
+        when(traineeServiceWithoutPassword.getTraineeByUsername(username)).thenReturn(trainee);
 
-        Trainee result = service.selectTraineeByUsername(username, password);
+        Trainee result = service.getTraineeByUsername(username, password);
 
         InOrder inOrder = inOrder(userAuthenticationService, traineeServiceWithoutPassword);
         inOrder.verify(userAuthenticationService).authenticateTrainee(username, password);
-        inOrder.verify(traineeServiceWithoutPassword).selectTraineeByUsername(username);
+        inOrder.verify(traineeServiceWithoutPassword).getTraineeByUsername(username);
 
         assertSame(trainee, result);
     }
@@ -76,7 +76,7 @@ class TraineeServiceImplTest {
                 .when(userAuthenticationService).authenticateTrainee(username, password);
 
         assertThrows(AuthenticationException.class,
-                () -> service.selectTraineeByUsername(username, password));
+                () -> service.getTraineeByUsername(username, password));
 
         verifyNoInteractions(traineeServiceWithoutPassword);
     }

@@ -8,7 +8,7 @@ import com.example.gymyou.model.Trainee;
 import com.example.gymyou.model.Trainer;
 import com.example.gymyou.repository.TraineeRepository;
 import com.example.gymyou.repository.TrainerRepository;
-import com.example.gymyou.service.ServiceUtilities;
+import com.example.gymyou.service.Mappers;
 import com.example.gymyou.util.UsernamePasswordService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -27,7 +27,7 @@ public class TraineeServiceWithoutPasswordImpl implements TraineeServiceWithoutP
     private final TraineeRepository traineeRepository;
     private final TrainerRepository trainerRepository;
     private final UsernamePasswordService usernamePasswordService;
-    private final ServiceUtilities serviceUtilities;
+    private final Mappers mappers;
 
     @Override
     @Transactional
@@ -41,12 +41,12 @@ public class TraineeServiceWithoutPasswordImpl implements TraineeServiceWithoutP
         traineeEntity.setActive(true);
         traineeEntity.setDateOfBirth(dateOfBirth);
         traineeEntity.setAddress(address);
-        return serviceUtilities.mapTraineeEntityToTrainee(traineeRepository.save(traineeEntity));
+        return mappers.mapTraineeEntityToTrainee(traineeRepository.save(traineeEntity));
     }
 
     @Override
     @Transactional(readOnly = true)
-    public Trainee selectTraineeByUsername(String username) {
+    public Trainee getTraineeByUsername(String username) {
         log.info("Selecting trainee by username {}", username);
         TraineeEntity traineeEntity = traineeRepository.findByUsername(username)
                 .orElseThrow(() -> {
@@ -54,7 +54,7 @@ public class TraineeServiceWithoutPasswordImpl implements TraineeServiceWithoutP
                     return new TraineeNotFoundException(
                             String.format("Trainee not found for selectByUsername: %s", username));
                 });
-        return serviceUtilities.mapTraineeEntityToTrainee(traineeEntity);
+        return mappers.mapTraineeEntityToTrainee(traineeEntity);
     }
 
     @Override
@@ -69,16 +69,13 @@ public class TraineeServiceWithoutPasswordImpl implements TraineeServiceWithoutP
                             String.format("Trainee not found for update: %s", username));
                 });
 
-        if (isActive != null) {
-            traineeEntity.setActive(isActive);
-        }
-        if (dateOfBirth != null) {
-            traineeEntity.setDateOfBirth(dateOfBirth);
-        }
-        if (address != null) {
-            traineeEntity.setAddress(address);
-        }
-        return serviceUtilities.mapTraineeEntityToTrainee(traineeRepository.save(traineeEntity));
+        Optional.ofNullable(isActive)
+                .ifPresent(traineeEntity::setActive);
+        Optional.ofNullable(dateOfBirth)
+                .ifPresent(traineeEntity::setDateOfBirth);
+        Optional.ofNullable(address)
+                .ifPresent(traineeEntity::setAddress);
+        return mappers.mapTraineeEntityToTrainee(traineeRepository.save(traineeEntity));
     }
 
     @Override
@@ -189,7 +186,7 @@ public class TraineeServiceWithoutPasswordImpl implements TraineeServiceWithoutP
     public List<Trainer> findNotAssignedTrainersToTrainee(String traineeUsername) {
         return trainerRepository.findNotAssignedToTrainee(traineeUsername)
                 .stream()
-                .map(serviceUtilities::mapTrainerEntityToTrainer)
+                .map(mappers::mapTrainerEntityToTrainer)
                 .toList();
     }
 }

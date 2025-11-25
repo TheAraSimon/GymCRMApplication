@@ -14,12 +14,12 @@ import java.time.LocalDate;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-class ServiceUtilitiesTest {
-    private ServiceUtilities serviceUtilities;
+class MappersTest {
+    private Mappers mappers;
 
     @BeforeEach
     void setUp() {
-        serviceUtilities = new ServiceUtilities();
+        mappers = new Mappers();
     }
 
     private TrainerEntity trainerEntity() {
@@ -61,7 +61,7 @@ class ServiceUtilitiesTest {
     void givenTrainerEntity_whenMapTrainerEntityToTrainer_thenFieldsAreCopied() {
         TrainerEntity trainerEntity = trainerEntity();
 
-        Trainer result = serviceUtilities.mapTrainerEntityToTrainer(trainerEntity);
+        Trainer result = mappers.mapTrainerEntityToTrainer(trainerEntity);
 
         assertNotNull(result);
         assertEquals(trainerEntity.getFirstName(), result.getFirstName());
@@ -75,7 +75,7 @@ class ServiceUtilitiesTest {
     void givenTraineeEntity_whenMapTraineeEntityToTrainee_thenFieldsAreCopied() {
         TraineeEntity traineeEntity = traineeEntity();
 
-        Trainee result = serviceUtilities.mapTraineeEntityToTrainee(traineeEntity);
+        Trainee result = mappers.mapTraineeEntityToTrainee(traineeEntity);
 
         assertNotNull(result);
         assertEquals(traineeEntity.getFirstName(), result.getFirstName());
@@ -92,7 +92,7 @@ class ServiceUtilitiesTest {
         TrainerEntity trainerEntity = trainerEntity();
         TrainingEntity trainingEntity = trainingEntity(traineeEntity, trainerEntity);
 
-        Training result = serviceUtilities.mapTrainingEntityToTraining(trainingEntity);
+        Training result = mappers.mapTrainingEntityToTraining(trainingEntity);
 
         assertNotNull(result);
         assertEquals(trainingEntity.getTrainingName(), result.getTrainingName());

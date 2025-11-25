@@ -5,12 +5,14 @@ import com.example.gymyou.exception.TrainerNotFoundException;
 import com.example.gymyou.model.Trainer;
 import com.example.gymyou.model.TrainingTypeName;
 import com.example.gymyou.repository.TrainerRepository;
-import com.example.gymyou.service.ServiceUtilities;
+import com.example.gymyou.service.Mappers;
 import com.example.gymyou.util.UsernamePasswordService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.util.Optional;
 
 @Service
 @Slf4j
@@ -19,7 +21,7 @@ public class TrainerServiceWithoutPasswordImpl implements TrainerServiceWithoutP
 
     private final TrainerRepository trainerRepository;
     private final UsernamePasswordService usernamePasswordService;
-    private final ServiceUtilities serviceUtilities;
+    private final Mappers mappers;
 
     @Override
     @Transactional
@@ -32,12 +34,12 @@ public class TrainerServiceWithoutPasswordImpl implements TrainerServiceWithoutP
         trainerEntity.setPassword(usernamePasswordService.generatePassword());
         trainerEntity.setActive(true);
         trainerEntity.setSpecialization(specialization);
-        return serviceUtilities.mapTrainerEntityToTrainer(trainerRepository.save(trainerEntity));
+        return mappers.mapTrainerEntityToTrainer(trainerRepository.save(trainerEntity));
     }
 
     @Override
     @Transactional(readOnly = true)
-    public Trainer selectTrainerByUsername(String username) {
+    public Trainer getTrainerByUsername(String username) {
         log.info("Selecting trainer by username {}", username);
         TrainerEntity trainerEntity = trainerRepository.findByUsername(username)
                 .orElseThrow(() -> {
@@ -45,7 +47,7 @@ public class TrainerServiceWithoutPasswordImpl implements TrainerServiceWithoutP
                     return new TrainerNotFoundException(
                             String.format("Trainer not found for selectByUsername: %s", username));
                 });
-        return serviceUtilities.mapTrainerEntityToTrainer(trainerEntity);
+        return mappers.mapTrainerEntityToTrainer(trainerEntity);
     }
 
     @Override
@@ -60,13 +62,11 @@ public class TrainerServiceWithoutPasswordImpl implements TrainerServiceWithoutP
                             String.format("Trainer not found for update: %s", username));
                 });
 
-        if (isActive != null) {
-            trainerEntity.setActive(isActive);
-        }
-        if (specialization != null) {
-            trainerEntity.setSpecialization(specialization);
-        }
-        return serviceUtilities.mapTrainerEntityToTrainer(trainerRepository.save(trainerEntity));
+        Optional.ofNullable(isActive)
+                .ifPresent(trainerEntity::setActive);
+        Optional.ofNullable(specialization)
+                .ifPresent(trainerEntity::setSpecialization);
+        return mappers.mapTrainerEntityToTrainer(trainerRepository.save(trainerEntity));
     }
 
     @Override

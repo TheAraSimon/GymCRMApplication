@@ -52,14 +52,14 @@ class TrainerServiceImplTest {
         String password = "pwd";
 
         Trainer trainer = new Trainer();
-        when(trainerServiceWithoutPassword.selectTrainerByUsername(username))
+        when(trainerServiceWithoutPassword.getTrainerByUsername(username))
                 .thenReturn(trainer);
 
-        Trainer result = service.selectTrainerByUsername(username, password);
+        Trainer result = service.getTrainerByUsername(username, password);
 
         InOrder inOrder = inOrder(userAuthenticationService, trainerServiceWithoutPassword);
         inOrder.verify(userAuthenticationService).authenticateTrainer(username, password);
-        inOrder.verify(trainerServiceWithoutPassword).selectTrainerByUsername(username);
+        inOrder.verify(trainerServiceWithoutPassword).getTrainerByUsername(username);
 
         assertSame(trainer, result);
     }
@@ -73,7 +73,7 @@ class TrainerServiceImplTest {
                 .when(userAuthenticationService).authenticateTrainer(username, password);
 
         assertThrows(AuthenticationException.class,
-                () -> service.selectTrainerByUsername(username, password));
+                () -> service.getTrainerByUsername(username, password));
 
         verifyNoInteractions(trainerServiceWithoutPassword);
     }
