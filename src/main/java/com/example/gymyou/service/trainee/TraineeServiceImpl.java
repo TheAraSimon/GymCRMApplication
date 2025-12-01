@@ -2,7 +2,7 @@ package com.example.gymyou.service.trainee;
 
 import com.example.gymyou.model.Trainee;
 import com.example.gymyou.model.Trainer;
-import com.example.gymyou.service.UserAuthenticationService;
+import com.example.gymyou.service.auth.UserAuthenticationService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -10,6 +10,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Set;
 
 @Service
 @Slf4j
@@ -33,6 +34,13 @@ public class TraineeServiceImpl implements TraineeService {
     }
 
     @Override
+    @Transactional(readOnly = true)
+    public Set<Trainer> getTraineesTrainersList(String username, String password) {
+        userAuthenticationService.authenticateTrainee(username, password);
+        return traineeServiceWithoutPassword.getTraineesTrainersList(username);
+    }
+
+    @Override
     @Transactional
     public Trainee update(String username, String password,
                           LocalDate dateOfBirth, String address, Boolean isActive) {
@@ -42,9 +50,9 @@ public class TraineeServiceImpl implements TraineeService {
 
     @Override
     @Transactional
-    public void changePassword(String username, String oldPassword) {
+    public void changePassword(String username, String oldPassword, String newPassword) {
         userAuthenticationService.authenticateTrainee(username, oldPassword);
-        traineeServiceWithoutPassword.changePassword(username);
+        traineeServiceWithoutPassword.changePassword(username, newPassword);
     }
 
     @Override

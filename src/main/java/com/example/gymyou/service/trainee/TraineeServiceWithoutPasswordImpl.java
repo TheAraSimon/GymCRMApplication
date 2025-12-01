@@ -47,7 +47,7 @@ public class TraineeServiceWithoutPasswordImpl implements TraineeServiceWithoutP
     @Override
     @Transactional(readOnly = true)
     public Trainee getTraineeByUsername(String username) {
-        log.info("Selecting trainee by username {}", username);
+        log.info("Getting trainee by username {}", username);
         TraineeEntity traineeEntity = traineeRepository.findByUsername(username)
                 .orElseThrow(() -> {
                     log.info("Trainee not found for selectByUsername: {}", username);
@@ -55,6 +55,23 @@ public class TraineeServiceWithoutPasswordImpl implements TraineeServiceWithoutP
                             String.format("Trainee not found for selectByUsername: %s", username));
                 });
         return mappers.mapTraineeEntityToTrainee(traineeEntity);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Set<Trainer> getTraineesTrainersList(String username) {
+        log.info("Getting list of trainers of trainee by username {}", username);
+
+        TraineeEntity traineeEntity = traineeRepository.findWithTrainersByUsername(username)
+                .orElseThrow(() -> {
+                    log.info("Trainee not found for getting trainers: {}", username);
+                    return new TraineeNotFoundException(
+                            String.format("Trainee not found for getting trainers: %s", username));
+                });
+
+        return traineeEntity.getTrainers().stream()
+                .map(mappers::mapTrainerEntityToTrainer)
+                .collect(Collectors.toSet());
     }
 
     @Override
@@ -80,7 +97,7 @@ public class TraineeServiceWithoutPasswordImpl implements TraineeServiceWithoutP
 
     @Override
     @Transactional
-    public void changePassword(String username) {
+    public void changePassword(String username, String newPassword) {
         log.info("Changing password of username {}", username);
 
         TraineeEntity traineeEntity = traineeRepository.findByUsername(username)
@@ -90,7 +107,6 @@ public class TraineeServiceWithoutPasswordImpl implements TraineeServiceWithoutP
                             String.format("Trainee not found for changing password: %s", username));
                 });
 
-        String newPassword = usernamePasswordService.generatePassword();
         traineeEntity.setPassword(newPassword);
         traineeRepository.save(traineeEntity);
     }

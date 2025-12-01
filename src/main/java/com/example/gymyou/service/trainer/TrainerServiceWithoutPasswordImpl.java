@@ -2,6 +2,7 @@ package com.example.gymyou.service.trainer;
 
 import com.example.gymyou.entity.TrainerEntity;
 import com.example.gymyou.exception.TrainerNotFoundException;
+import com.example.gymyou.model.Trainee;
 import com.example.gymyou.model.Trainer;
 import com.example.gymyou.model.TrainingTypeName;
 import com.example.gymyou.repository.TrainerRepository;
@@ -13,6 +14,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Optional;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 @Service
 @Slf4j
@@ -51,6 +54,23 @@ public class TrainerServiceWithoutPasswordImpl implements TrainerServiceWithoutP
     }
 
     @Override
+    @Transactional(readOnly = true)
+    public Set<Trainee> getTrainersTraineesList(String username) {
+        log.info("Getting list of trainees of trainer by username {}", username);
+
+        TrainerEntity trainerEntity = trainerRepository.findWithTraineesByUsername(username)
+                .orElseThrow(() -> {
+                    log.info("Trainer not found for getting trainees: {}", username);
+                    return new TrainerNotFoundException(
+                            String.format("Trainer not found for getting trainees: %s", username));
+                });
+
+        return trainerEntity.getTrainees().stream()
+                .map(mappers::mapTraineeEntityToTrainee)
+                .collect(Collectors.toSet());
+    }
+
+    @Override
     @Transactional
     public Trainer update(String username, TrainingTypeName specialization, Boolean isActive) {
         log.info("Updating trainer by username {}", username);
@@ -71,7 +91,7 @@ public class TrainerServiceWithoutPasswordImpl implements TrainerServiceWithoutP
 
     @Override
     @Transactional
-    public void changePassword(String username) {
+    public void changePassword(String username, String newPassword) {
         log.info("Changing password of username {}", username);
 
         TrainerEntity trainerEntity = trainerRepository.findByUsername(username)
@@ -81,7 +101,6 @@ public class TrainerServiceWithoutPasswordImpl implements TrainerServiceWithoutP
                             String.format("Trainer not found for changing password: %s", username));
                 });
 
-        String newPassword = usernamePasswordService.generatePassword();
         trainerEntity.setPassword(newPassword);
         trainerRepository.save(trainerEntity);
     }

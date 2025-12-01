@@ -2,7 +2,7 @@ package com.example.gymyou.service.training;
 
 import com.example.gymyou.model.Training;
 import com.example.gymyou.model.TrainingTypeName;
-import com.example.gymyou.service.UserAuthenticationService;
+import com.example.gymyou.service.auth.UserAuthenticationService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;

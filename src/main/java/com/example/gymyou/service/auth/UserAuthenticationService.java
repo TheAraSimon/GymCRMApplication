@@ -1,4 +1,4 @@
-package com.example.gymyou.service;
+package com.example.gymyou.service.auth;
 
 import com.example.gymyou.entity.TraineeEntity;
 import com.example.gymyou.entity.TrainerEntity;
