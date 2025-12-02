@@ -4,6 +4,7 @@ import com.example.gymyou.entity.TraineeEntity;
 import com.example.gymyou.entity.TrainerEntity;
 import com.example.gymyou.exception.TraineeNotFoundException;
 import com.example.gymyou.exception.TrainerNotFoundException;
+import com.example.gymyou.logging.TransactionContext;
 import com.example.gymyou.model.Trainee;
 import com.example.gymyou.model.Trainer;
 import com.example.gymyou.repository.TraineeRepository;
@@ -32,7 +33,8 @@ public class TraineeServiceWithoutPasswordImpl implements TraineeServiceWithoutP
     @Override
     @Transactional
     public Trainee create(String firstName, String lastName, LocalDate dateOfBirth, String address) {
-        log.info("Creating trainee {} {}", firstName, lastName);
+        log.info("txId={} [TraineeService] Creating trainee {} {}",
+                TransactionContext.getTransactionId(), firstName, lastName);
         TraineeEntity traineeEntity = new TraineeEntity();
         traineeEntity.setFirstName(firstName);
         traineeEntity.setLastName(lastName);
@@ -47,10 +49,12 @@ public class TraineeServiceWithoutPasswordImpl implements TraineeServiceWithoutP
     @Override
     @Transactional(readOnly = true)
     public Trainee getTraineeByUsername(String username) {
-        log.info("Getting trainee by username {}", username);
+        log.info("txId={} [TraineeService] Getting trainee by username {}",
+                TransactionContext.getTransactionId(), username);
         TraineeEntity traineeEntity = traineeRepository.findByUsername(username)
                 .orElseThrow(() -> {
-                    log.info("Trainee not found for selectByUsername: {}", username);
+                    log.info("txId={} [TraineeService] Trainee not found for selectByUsername: {}",
+                            TransactionContext.getTransactionId(), username);
                     return new TraineeNotFoundException(
                             String.format("Trainee not found for selectByUsername: %s", username));
                 });
@@ -60,11 +64,13 @@ public class TraineeServiceWithoutPasswordImpl implements TraineeServiceWithoutP
     @Override
     @Transactional(readOnly = true)
     public Set<Trainer> getTraineesTrainersList(String username) {
-        log.info("Getting list of trainers of trainee by username {}", username);
+        log.info("txId={} [TraineeService] Getting list of trainers of trainee by username {}",
+                TransactionContext.getTransactionId(), username);
 
         TraineeEntity traineeEntity = traineeRepository.findWithTrainersByUsername(username)
                 .orElseThrow(() -> {
-                    log.info("Trainee not found for getting trainers: {}", username);
+                    log.info("txId={} [TraineeService] Trainee not found for getting trainers: {}",
+                            TransactionContext.getTransactionId(), username);
                     return new TraineeNotFoundException(
                             String.format("Trainee not found for getting trainers: %s", username));
                 });
@@ -77,11 +83,13 @@ public class TraineeServiceWithoutPasswordImpl implements TraineeServiceWithoutP
     @Override
     @Transactional
     public Trainee update(String username, LocalDate dateOfBirth, String address, Boolean isActive) {
-        log.info("Updating trainee by username {}", username);
+        log.info("txId={} [TraineeService] Updating trainee by username {}",
+                TransactionContext.getTransactionId(), username);
 
         TraineeEntity traineeEntity = traineeRepository.findByUsername(username)
                 .orElseThrow(() -> {
-                    log.info("Trainee not found for update: {}", username);
+                    log.info("txId={} [TraineeService] Trainee not found for update: {}",
+                            TransactionContext.getTransactionId(), username);
                     return new TraineeNotFoundException(
                             String.format("Trainee not found for update: %s", username));
                 });
@@ -98,11 +106,13 @@ public class TraineeServiceWithoutPasswordImpl implements TraineeServiceWithoutP
     @Override
     @Transactional
     public void changePassword(String username, String newPassword) {
-        log.info("Changing password of username {}", username);
+        log.info("txId={} [TraineeService] Changing password of username {}",
+                TransactionContext.getTransactionId(), username);
 
         TraineeEntity traineeEntity = traineeRepository.findByUsername(username)
                 .orElseThrow(() -> {
-                    log.info("Trainee not found for changing password: {}", username);
+                    log.info("txId={} [TraineeService] Trainee not found for changing password: {}",
+                            TransactionContext.getTransactionId(), username);
                     return new TraineeNotFoundException(
                             String.format("Trainee not found for changing password: %s", username));
                 });
@@ -114,17 +124,20 @@ public class TraineeServiceWithoutPasswordImpl implements TraineeServiceWithoutP
     @Override
     @Transactional
     public void activate(String username) {
-        log.info("Activating trainee by username {}", username);
+        log.info("txId={} [TraineeService] Activating trainee by username {}",
+                TransactionContext.getTransactionId(), username);
 
         TraineeEntity traineeEntity = traineeRepository.findByUsername(username)
                 .orElseThrow(() -> {
-                    log.info("Trainee not found for activating: {}", username);
+                    log.info("txId={} [TraineeService] Trainee not found for activating: {}",
+                            TransactionContext.getTransactionId(), username);
                     return new TraineeNotFoundException(
                             String.format("Trainee not found for activating: %s", username));
                 });
 
         if (traineeEntity.isActive()) {
-            log.info("Trainee {} is already active", username);
+            log.info("txId={} [TraineeService] Trainee {} is already active",
+                    TransactionContext.getTransactionId(), username);
             throw new IllegalStateException(String.format("Trainee %s is already active", username));
         }
 
@@ -135,17 +148,20 @@ public class TraineeServiceWithoutPasswordImpl implements TraineeServiceWithoutP
     @Override
     @Transactional
     public void deactivate(String username) {
-        log.info("Deactivating trainee by username {}", username);
+        log.info("txId={} [TraineeService] Deactivating trainee by username {}",
+                TransactionContext.getTransactionId(), username);
 
         TraineeEntity traineeEntity = traineeRepository.findByUsername(username)
                 .orElseThrow(() -> {
-                    log.info("Trainee not found for deactivating: {}", username);
+                    log.info("txId={} [TraineeService] Trainee not found for deactivating: {}",
+                            TransactionContext.getTransactionId(), username);
                     return new TraineeNotFoundException(
                             String.format("Trainee not found for deactivating: %s", username));
                 });
 
         if (!traineeEntity.isActive()) {
-            log.info("Trainee {} is already inactive", username);
+            log.info("txId={} [TraineeService] Trainee {} is already inactive",
+                    TransactionContext.getTransactionId(), username);
             throw new IllegalStateException(String.format("Trainee %s is already inactive", username));
         }
 
@@ -156,11 +172,13 @@ public class TraineeServiceWithoutPasswordImpl implements TraineeServiceWithoutP
     @Override
     @Transactional
     public void deleteByUsername(String username) {
-        log.info("Deleting trainee by username {}", username);
+        log.info("txId={} [TraineeService] Deleting trainee by username {}",
+                TransactionContext.getTransactionId(), username);
 
         TraineeEntity traineeEntity = traineeRepository.findByUsername(username)
                 .orElseThrow(() -> {
-                    log.info("Trainee not found for deleting: {}", username);
+                    log.info("txId={} [TraineeService] Trainee not found for deleting: {}",
+                            TransactionContext.getTransactionId(), username);
                     return new TraineeNotFoundException(
                             String.format("Trainee not found for deleting: %s", username));
                 });
@@ -171,11 +189,13 @@ public class TraineeServiceWithoutPasswordImpl implements TraineeServiceWithoutP
     @Override
     @Transactional
     public void updateTrainersOfTrainee(String traineeUsername, List<String> newTrainersList) {
-        log.info("Updating list of trainers of trainee by username {}", traineeUsername);
+        log.info("txId={} [TraineeService] Updating list of trainers of trainee by username {}",
+                TransactionContext.getTransactionId(), traineeUsername);
 
         TraineeEntity traineeEntity = traineeRepository.findWithTrainersByUsername(traineeUsername)
                 .orElseThrow(() -> {
-                    log.info("Trainee not found for updating trainers: {}", traineeUsername);
+                    log.info("txId={} [TraineeService] Trainee not found for updating trainers: {}",
+                            TransactionContext.getTransactionId(), traineeUsername);
                     return new TraineeNotFoundException(
                             String.format("Trainee not found for updating trainers: %s", traineeUsername));
                 });
@@ -185,7 +205,8 @@ public class TraineeServiceWithoutPasswordImpl implements TraineeServiceWithoutP
                 : newTrainersList.stream()
                 .map(trainer -> trainerRepository.findByUsername(trainer)
                         .orElseThrow(() -> {
-                            log.info("Trainer not found for updating trainers: {}", trainer);
+                            log.info("txId={} [TraineeService] Trainer not found for updating trainers: {}",
+                                    TransactionContext.getTransactionId(), trainer);
                             return new TrainerNotFoundException(
                                     String.format("Trainer not found for updating trainers: %s", trainer));
                         }))
@@ -200,6 +221,8 @@ public class TraineeServiceWithoutPasswordImpl implements TraineeServiceWithoutP
     @Override
     @Transactional(readOnly = true)
     public List<Trainer> findNotAssignedTrainersToTrainee(String traineeUsername) {
+        log.info("txId={} [TraineeService] Find not assigned trainers to trainee. Trainee username: {}",
+                TransactionContext.getTransactionId(), traineeUsername);
         return trainerRepository.findNotAssignedToTrainee(traineeUsername)
                 .stream()
                 .map(mappers::mapTrainerEntityToTrainer)

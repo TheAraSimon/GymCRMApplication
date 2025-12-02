@@ -4,7 +4,6 @@ import com.example.gymyou.model.Training;
 import com.example.gymyou.model.TrainingTypeName;
 import com.example.gymyou.service.auth.UserAuthenticationService;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -12,7 +11,6 @@ import java.time.LocalDate;
 import java.util.List;
 
 @Service
-@Slf4j
 @RequiredArgsConstructor
 public class TrainingServiceImpl implements TrainingService {
     private final TrainingServiceWithoutPassword trainingServiceWithoutPassword;

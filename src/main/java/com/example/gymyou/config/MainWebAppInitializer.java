@@ -1,5 +1,8 @@
 package com.example.gymyou.config;
 
+import com.example.gymyou.logging.RestLoggingFilter;
+import com.example.gymyou.logging.TransactionIdFilter;
+import jakarta.servlet.Filter;
 import org.springframework.web.servlet.support.AbstractAnnotationConfigDispatcherServletInitializer;
 
 public class MainWebAppInitializer extends AbstractAnnotationConfigDispatcherServletInitializer {
@@ -20,5 +23,13 @@ public class MainWebAppInitializer extends AbstractAnnotationConfigDispatcherSer
     @Override
     protected String[] getServletMappings() {
         return new String[]{"/"};
+    }
+
+    @Override
+    protected Filter[] getServletFilters() {
+        return new Filter[]{
+                new TransactionIdFilter(),
+                new RestLoggingFilter()
+        };
     }
 }

@@ -1,6 +1,7 @@
 package com.example.gymyou.service.auth;
 
 import com.example.gymyou.exception.AuthenticationException;
+import com.example.gymyou.logging.TransactionContext;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
@@ -22,13 +23,15 @@ public class BasicAuthParser {
         try {
             decoded = new String(Base64.getDecoder().decode(base64), StandardCharsets.UTF_8);
         } catch (IllegalArgumentException ex) {
-            log.info("Invalid Basic auth encoding");
+            log.info("txId={} [BasicAuthParser] Invalid Basic auth encoding",
+                    TransactionContext.getTransactionId());
             throw new AuthenticationException("Invalid Basic auth encoding");
         }
 
         int colonIndex = decoded.indexOf(':');
         if (colonIndex <= 0) {
-            log.info("Invalid Basic auth format");
+            log.info("txId={} [BasicAuthParser] Invalid Basic auth format",
+                    TransactionContext.getTransactionId());
             throw new AuthenticationException("Invalid Basic auth format");
         }
 
@@ -39,7 +42,8 @@ public class BasicAuthParser {
 
     public void ensureSameUser(String pathUsername, Credentials credentials) {
         if (!Objects.equals(pathUsername, credentials.username())) {
-            log.info("Cannot operate on another user's profile");
+            log.info("txId={} [BasicAuthParser] Cannot operate on another user's profile",
+                    TransactionContext.getTransactionId());
             throw new AuthenticationException("Cannot operate on another user's profile");
         }
     }

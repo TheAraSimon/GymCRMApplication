@@ -4,6 +4,7 @@ import com.example.gymyou.dto.auth.ChangePasswordRequest;
 import com.example.gymyou.entity.TraineeEntity;
 import com.example.gymyou.entity.TrainerEntity;
 import com.example.gymyou.entity.UserEntity;
+import com.example.gymyou.logging.TransactionContext;
 import com.example.gymyou.service.auth.BasicAuthParser;
 import com.example.gymyou.service.auth.Credentials;
 import com.example.gymyou.service.auth.UserAuthenticationService;
@@ -36,6 +37,8 @@ public class AuthController {
             @RequestHeader("Authorization") String authorization
     ) {
         Credentials credentials = basicAuthParser.parse(authorization);
+        log.info("txId={} [AuthController] Login: {}",
+                TransactionContext.getTransactionId(), credentials.username());
         userAuthenticationService.authenticateUser(credentials.username(), credentials.password());
         return ResponseEntity.ok().build();
     }
@@ -47,6 +50,8 @@ public class AuthController {
             @Valid @RequestBody ChangePasswordRequest changePasswordRequest
     ) {
         Credentials credentials = basicAuthParser.parse(authorization);
+        log.info("txId={} [AuthController] Change password for currently authenticated user: {}",
+                TransactionContext.getTransactionId(), credentials.username());
         UserEntity userEntity = userAuthenticationService.authenticate(credentials.username(), credentials.password());
 
         if (userEntity instanceof TraineeEntity) {
@@ -54,7 +59,8 @@ public class AuthController {
         } else if (userEntity instanceof TrainerEntity) {
             trainerService.changePassword(credentials.username(), credentials.password(), changePasswordRequest.getNewPassword());
         } else {
-            log.info("Authenticated user {} is neither trainee nor trainer", credentials.username());
+            log.info("txId={} [AuthController] Authenticated user {} is neither trainee nor trainer",
+                    TransactionContext.getTransactionId(), credentials.username());
             return ResponseEntity
                     .status(HttpStatus.FORBIDDEN)
                     .build();

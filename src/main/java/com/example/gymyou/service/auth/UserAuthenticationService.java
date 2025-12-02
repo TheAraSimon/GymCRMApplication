@@ -4,6 +4,7 @@ import com.example.gymyou.entity.TraineeEntity;
 import com.example.gymyou.entity.TrainerEntity;
 import com.example.gymyou.entity.UserEntity;
 import com.example.gymyou.exception.AuthenticationException;
+import com.example.gymyou.logging.TransactionContext;
 import com.example.gymyou.repository.UserRepository;
 import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -23,11 +24,13 @@ public class UserAuthenticationService {
     public UserEntity authenticate(String username, String password) {
         UserEntity userEntity = userRepository.findByUsername(username).
                 orElseThrow(() -> {
-                    log.info("User not found: {}", username);
+                    log.info("txId={} [UserAuthenticationService] User not found: {}",
+                            TransactionContext.getTransactionId(), username);
                     return new AuthenticationException(String.format("User not found: %s", username));
                 });
         if (!Objects.equals(userEntity.getPassword(), password)) {
-            log.info("Bad credentials: {}", username);
+            log.info("txId={} [UserAuthenticationService] Bad credentials: {}",
+                    TransactionContext.getTransactionId(), username);
             throw new AuthenticationException("Bad credentials");
         }
         return userEntity;
@@ -42,7 +45,8 @@ public class UserAuthenticationService {
     public void authenticateTrainee(String username, String password) {
         UserEntity userEntity = authenticate(username, password);
         if (!(userEntity instanceof TraineeEntity)) {
-            log.info("User is not a trainee: {}", username);
+            log.info("txId={} [UserAuthenticationService] User is not a trainee: {}",
+                    TransactionContext.getTransactionId(), username);
             throw new AuthenticationException("User is not a trainee");
         }
     }
@@ -51,7 +55,8 @@ public class UserAuthenticationService {
     public void authenticateTrainer(String username, String password) {
         UserEntity userEntity = authenticate(username, password);
         if (!(userEntity instanceof TrainerEntity)) {
-            log.info("User is not a trainer: {}", username);
+            log.info("txId={} [UserAuthenticationService] User is not a trainer: {}",
+                    TransactionContext.getTransactionId(), username);
             throw new AuthenticationException("User is not a trainer");
         }
     }

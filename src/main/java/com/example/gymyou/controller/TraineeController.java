@@ -9,6 +9,7 @@ import com.example.gymyou.dto.trainee.UpdateTraineeTrainersRequest;
 import com.example.gymyou.dto.trainee.UpdateTraineeTrainersResponse;
 import com.example.gymyou.dto.trainer.TrainerProfileSummaryResponse;
 import com.example.gymyou.dto.training.TrainingResponse;
+import com.example.gymyou.logging.TransactionContext;
 import com.example.gymyou.model.Trainee;
 import com.example.gymyou.model.Trainer;
 import com.example.gymyou.model.Training;
@@ -50,6 +51,8 @@ public class TraineeController {
     public UserRegistrationResponse registerTrainee(
             @Valid @RequestBody TraineeRegistrationRequest request
     ) {
+        log.info("txId={} [TraineeController] Register new trainee: {}",
+                TransactionContext.getTransactionId(), request.getLastName());
         Trainee trainee = traineeService.create(
                 request.getFirstName(),
                 request.getLastName(),
@@ -68,6 +71,8 @@ public class TraineeController {
             @RequestHeader("Authorization") String authorization
     ) {
         Credentials credentials = basicAuthParser.parse(authorization);
+        log.info("txId={} [TraineeController] Get trainee profile by username: {}",
+                TransactionContext.getTransactionId(), credentials.username());
         basicAuthParser.ensureSameUser(username, credentials);
 
         Trainee trainee = traineeService.getTraineeByUsername(username, credentials.password());
@@ -96,6 +101,8 @@ public class TraineeController {
             @Valid @RequestBody TraineeUpdateRequest traineeUpdateRequest
     ) {
         Credentials credentials = basicAuthParser.parse(authorization);
+        log.info("txId={} [TraineeController] Update trainee profile by username: {}",
+                TransactionContext.getTransactionId(), credentials.username());
         basicAuthParser.ensureSameUser(username, credentials);
 
         Trainee trainee = traineeService.update(
@@ -131,6 +138,8 @@ public class TraineeController {
             @RequestHeader("Authorization") String authorization
     ) {
         Credentials credentials = basicAuthParser.parse(authorization);
+        log.info("txId={} [TraineeController] Delete trainee profile by username: {}",
+                TransactionContext.getTransactionId(), credentials.username());
         basicAuthParser.ensureSameUser(username, credentials);
 
         traineeService.deleteByUsername(username, credentials.password());
@@ -144,6 +153,8 @@ public class TraineeController {
             @RequestHeader("Authorization") String authorization
     ) {
         Credentials credentials = basicAuthParser.parse(authorization);
+        log.info("txId={} [TraineeController] Get list of active trainers not assigned to specified trainee: {}",
+                TransactionContext.getTransactionId(), credentials.username());
         basicAuthParser.ensureSameUser(username, credentials);
 
         List<Trainer> trainers = traineeService.findNotAssignedTrainersToTrainee(username, credentials.password());
@@ -160,6 +171,8 @@ public class TraineeController {
             @Valid @RequestBody UpdateTraineeTrainersRequest updateTraineeTrainersRequest
     ) {
         Credentials credentials = basicAuthParser.parse(authorization);
+        log.info("txId={} [TraineeController] Update trainee's trainers list: {}",
+                TransactionContext.getTransactionId(), credentials.username());
         basicAuthParser.ensureSameUser(username, credentials);
 
         traineeService.updateTrainersOfTrainee(username, credentials.password(),
@@ -187,6 +200,8 @@ public class TraineeController {
             @RequestParam(name = "trainingType", required = false) TrainingTypeName trainingType
     ) {
         Credentials credentials = basicAuthParser.parse(authorization);
+        log.info("txId={} [TraineeController] Get trainee trainings list with optional filters: {}",
+                TransactionContext.getTransactionId(), credentials.username());
         basicAuthParser.ensureSameUser(username, credentials);
 
         TraineeFilter traineeFilter = new TraineeFilter(from, to, trainerName, trainingType);
@@ -213,6 +228,8 @@ public class TraineeController {
             @Valid @RequestBody ChangeActiveStatusRequest request
     ) {
         Credentials credentials = basicAuthParser.parse(authorization);
+        log.info("txId={} [TraineeController] Activate or de-activate trainee: {}",
+                TransactionContext.getTransactionId(), credentials.username());
         basicAuthParser.ensureSameUser(username, credentials);
 
         if (Boolean.TRUE.equals(request.getActive())) {

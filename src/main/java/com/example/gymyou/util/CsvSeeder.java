@@ -1,6 +1,7 @@
 package com.example.gymyou.util;
 
 import com.example.gymyou.exception.ReadingCSVException;
+import com.example.gymyou.logging.TransactionContext;
 import com.example.gymyou.model.TrainingTypeName;
 import com.example.gymyou.service.trainee.TraineeService;
 import com.example.gymyou.service.trainer.TrainerService;
@@ -45,7 +46,8 @@ public class CsvSeeder implements BeanPostProcessor {
         }
 
         if (!seedEnabled) {
-            log.info("CSV seeding is disabled (app.seed.csv.enabled=false)");
+            log.info("txId={} [CsvSeeder] CSV seeding is disabled (app.seed.csv.enabled=false)",
+                    TransactionContext.getTransactionId());
             return bean;
         }
 
@@ -54,7 +56,8 @@ public class CsvSeeder implements BeanPostProcessor {
                 try {
                     seedTrainees(traineeService, seedBaseDir.concat("trainees.csv"));
                 } catch (Exception e) {
-                    log.error("CSV seeding failed: {}", e.getMessage());
+                    log.error("txId={} [CsvSeeder] CSV seeding failed: {}",
+                            TransactionContext.getTransactionId(), e.getMessage());
                     throw new ReadingCSVException(String.format("CSV seeding failed: %s", e.getMessage()));
                 }
             }
@@ -62,7 +65,8 @@ public class CsvSeeder implements BeanPostProcessor {
                 try {
                     seedTrainers(trainerService, seedBaseDir.concat("trainers.csv"));
                 } catch (Exception e) {
-                    log.error("CSV seeding failed: {}", e.getMessage());
+                    log.error("txId={} [CsvSeeder] CSV seeding failed: {}",
+                            TransactionContext.getTransactionId(), e.getMessage());
                     throw new ReadingCSVException(String.format("CSV seeding failed: %s", e.getMessage()));
                 }
             }
@@ -70,7 +74,8 @@ public class CsvSeeder implements BeanPostProcessor {
                 try {
                     seedTrainings(trainingServiceWithoutPassword, seedBaseDir.concat("trainings.csv"));
                 } catch (Exception e) {
-                    log.error("CSV seeding failed: {}", e.getMessage());
+                    log.error("txId={} [CsvSeeder] CSV seeding failed: {}",
+                            TransactionContext.getTransactionId(), e.getMessage());
                     throw new ReadingCSVException(String.format("CSV seeding failed: %s", e.getMessage()));
                 }
             }
@@ -83,7 +88,8 @@ public class CsvSeeder implements BeanPostProcessor {
     private void seedTrainees(TraineeService traineeService, String location) {
         List<Map<String, String>> rows = readCsv(location);
         if (rows.isEmpty()) {
-            log.info("No trainees to seed ({} not found or empty)", location);
+            log.info("txId={} [CsvSeeder] No trainees to seed ({} not found or empty)",
+                    TransactionContext.getTransactionId(), location);
             throw new ReadingCSVException(String.format("No trainees to seed (%s not found or empty)", location));
         }
 
@@ -97,17 +103,20 @@ public class CsvSeeder implements BeanPostProcessor {
                 traineeService.create(firstName, lastName, dateOfBirth, address);
                 numberOfTrainees++;
             } catch (Exception e) {
-                log.error("Failed to create trainee from row {}: {}", row, e.getMessage());
+                log.error("txId={} [CsvSeeder] Failed to create trainee from row {}: {}",
+                        TransactionContext.getTransactionId(), row, e.getMessage());
                 throw new ReadingCSVException(String.format("Failed to create trainee from row %s: %s", row, e.getMessage()));
             }
         }
-        log.info("Seeded {} trainee(s) from {}", numberOfTrainees, location);
+        log.info("txId={} [CsvSeeder] Seeded {} trainee(s) from {}",
+                TransactionContext.getTransactionId(), numberOfTrainees, location);
     }
 
     private void seedTrainers(TrainerService trainerService, String location) {
         List<Map<String, String>> rows = readCsv(location);
         if (rows.isEmpty()) {
-            log.info("No trainers to seed ({} not found or empty)", location);
+            log.info("txId={} [CsvSeeder] No trainers to seed ({} not found or empty)",
+                    TransactionContext.getTransactionId(), location);
             throw new ReadingCSVException(String.format("No trainers to seed (%s not found or empty)", location));
         }
 
@@ -121,17 +130,20 @@ public class CsvSeeder implements BeanPostProcessor {
                 trainerService.create(firstName, lastName, specialization);
                 numberOfTrainers++;
             } catch (Exception e) {
-                log.error("Failed to create trainer from row {}: {}", row, e.getMessage());
+                log.error("txId={} [CsvSeeder] Failed to create trainer from row {}: {}",
+                        TransactionContext.getTransactionId(), row, e.getMessage());
                 throw new ReadingCSVException(String.format("Failed to create trainer from row %s: %s", row, e.getMessage()));
             }
         }
-        log.info("Seeded {} trainer(s) from {}", numberOfTrainers, location);
+        log.info("txId={} [CsvSeeder] Seeded {} trainer(s) from {}",
+                TransactionContext.getTransactionId(), numberOfTrainers, location);
     }
 
     private void seedTrainings(TrainingServiceWithoutPassword trainingServiceWithoutPassword, String location) {
         List<Map<String, String>> rows = readCsv(location);
         if (rows.isEmpty()) {
-            log.info("No trainings to seed ({} not found or empty)", location);
+            log.info("txId={} [CsvSeeder] No trainings to seed ({} not found or empty)",
+                    TransactionContext.getTransactionId(), location);
             throw new ReadingCSVException(String.format("No trainings to seed (%s not found or empty)", location));
         }
 
@@ -156,11 +168,13 @@ public class CsvSeeder implements BeanPostProcessor {
                 );
                 numberOfTrainings++;
             } catch (Exception e) {
-                log.error("Failed to create training from row {}: {}", row, e.getMessage());
+                log.error("txId={} [CsvSeeder] Failed to create training from row {}: {}",
+                        TransactionContext.getTransactionId(), row, e.getMessage());
                 throw new ReadingCSVException(String.format("Failed to create training from row %s: %s", row, e.getMessage()));
             }
         }
-        log.info("Seeded {} training(s) from {}", numberOfTrainings, location);
+        log.info("txId={} [CsvSeeder] Seeded {} training(s) from {}",
+                TransactionContext.getTransactionId(), numberOfTrainings, location);
     }
 
     private List<Map<String, String>> readCsv(String location) {
@@ -195,7 +209,8 @@ public class CsvSeeder implements BeanPostProcessor {
             }
             return rows;
         } catch (Exception e) {
-            log.error("Error reading CSV {}: {}", location, e.getMessage(), e);
+            log.error("txId={} [CsvSeeder] Error reading CSV {}: {}",
+                    TransactionContext.getTransactionId(), location, e.getMessage(), e);
             throw new ReadingCSVException(String.format("Error reading CSV %s : %s", location, e.getMessage()));
         }
     }
@@ -203,7 +218,8 @@ public class CsvSeeder implements BeanPostProcessor {
     private String getRequiredColumnTrimmed(Map<String, String> row, String key) {
         String requiredField = row.get(key);
         if (requiredField == null || requiredField.isBlank()) {
-            log.error("Missing required column '{}'", key);
+            log.error("txId={} [CsvSeeder] Missing required column '{}'",
+                    TransactionContext.getTransactionId(), key);
             throw new ReadingCSVException(String.format("Missing required column '%s'", key));
         }
         return requiredField.trim();

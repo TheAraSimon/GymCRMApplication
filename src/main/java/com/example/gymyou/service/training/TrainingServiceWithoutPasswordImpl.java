@@ -5,6 +5,7 @@ import com.example.gymyou.entity.TrainerEntity;
 import com.example.gymyou.entity.TrainingEntity;
 import com.example.gymyou.exception.TraineeNotFoundException;
 import com.example.gymyou.exception.TrainerNotFoundException;
+import com.example.gymyou.logging.TransactionContext;
 import com.example.gymyou.model.Training;
 import com.example.gymyou.model.TrainingTypeName;
 import com.example.gymyou.repository.TraineeRepository;
@@ -33,18 +34,21 @@ public class TrainingServiceWithoutPasswordImpl implements TrainingServiceWithou
     @Transactional
     public Training create(String traineeUsername, String trainerUsername, String trainingName,
                            LocalDate trainingDate, TrainingTypeName trainingType, Integer trainingDurationMinutes) {
-        log.info("Creating training '{}' for trainee={} trainer={}", trainingName, traineeUsername, trainerUsername);
+        log.info("txId={} [TrainingService] Creating training '{}' for trainee={} trainer={}",
+                TransactionContext.getTransactionId(), trainingName, traineeUsername, trainerUsername);
 
         TraineeEntity traineeEntity = traineeRepository.findByUsername(traineeUsername)
                 .orElseThrow(() -> {
-                    log.info("Trainee not found for creating training: {}", traineeUsername);
+                    log.info("txId={} [TrainingService] Trainee not found for creating training: {}",
+                            TransactionContext.getTransactionId(), traineeUsername);
                     return new TraineeNotFoundException(
                             String.format("Trainee not found for creating training: %s", traineeUsername));
                 });
 
         TrainerEntity trainerEntity = trainerRepository.findByUsername(trainerUsername)
                 .orElseThrow(() -> {
-                    log.info("Trainer not found for creating training: {}", trainerUsername);
+                    log.info("txId={} [TrainingService] Trainer not found for creating training: {}",
+                            TransactionContext.getTransactionId(), trainerUsername);
                     return new TrainerNotFoundException(
                             String.format("Trainer not found for creating training: %s", trainerUsername));
                 });
@@ -63,7 +67,8 @@ public class TrainingServiceWithoutPasswordImpl implements TrainingServiceWithou
     @Override
     @Transactional(readOnly = true)
     public List<Training> findTraineeTrainings(String traineeUsername, TraineeFilter traineeFilter) {
-        log.info("Fetching trainings for trainee={}", traineeUsername);
+        log.info("txId={} [TrainingService] Fetching trainings for trainee={}",
+                TransactionContext.getTransactionId(), traineeUsername);
 
         TraineeFilter filter = (traineeFilter == null) ? TraineeFilter.empty() : traineeFilter;
 
@@ -90,7 +95,8 @@ public class TrainingServiceWithoutPasswordImpl implements TrainingServiceWithou
     @Override
     @Transactional(readOnly = true)
     public List<Training> findTrainerTrainings(String trainerUsername, TrainerFilter trainerFilter) {
-        log.info("Fetching trainings for trainer={}", trainerUsername);
+        log.info("txId={} [TrainingService] Fetching trainings for trainer={}",
+                TransactionContext.getTransactionId(), trainerUsername);
 
         TrainerFilter filter = (trainerFilter == null) ? TrainerFilter.empty() : trainerFilter;
 

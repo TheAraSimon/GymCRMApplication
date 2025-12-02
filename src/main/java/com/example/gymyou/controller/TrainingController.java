@@ -2,6 +2,7 @@ package com.example.gymyou.controller;
 
 import com.example.gymyou.dto.training.AddTrainingRequest;
 import com.example.gymyou.dto.training.TrainingTypeResponse;
+import com.example.gymyou.logging.TransactionContext;
 import com.example.gymyou.service.auth.BasicAuthParser;
 import com.example.gymyou.service.auth.Credentials;
 import com.example.gymyou.service.training.TrainingService;
@@ -31,6 +32,8 @@ public class TrainingController {
             @Valid @RequestBody AddTrainingRequest request
     ) {
         Credentials credentials = basicAuthParser.parse(authorization);
+        log.info("txId={} [TrainingController] Add training for: {}",
+                TransactionContext.getTransactionId(), credentials.username());
 
         trainingService.create(
                 credentials.username(),
@@ -50,6 +53,8 @@ public class TrainingController {
     @ApiOperation("Get list of available training types (auth required)")
     public List<TrainingTypeResponse> getTrainingTypes(@RequestHeader("Authorization") String authorization) {
         Credentials credentials = basicAuthParser.parse(authorization);
+        log.info("txId={} [TrainingController] Get list of available training types for: {}",
+                TransactionContext.getTransactionId(), credentials.username());
         return trainingService.getTrainingTypes(credentials.username(), credentials.password()).stream()
                 .map(TrainingTypeResponse::new)
                 .toList();

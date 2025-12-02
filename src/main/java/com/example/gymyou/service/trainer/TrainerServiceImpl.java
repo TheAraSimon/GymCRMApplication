@@ -5,14 +5,12 @@ import com.example.gymyou.model.Trainer;
 import com.example.gymyou.model.TrainingTypeName;
 import com.example.gymyou.service.auth.UserAuthenticationService;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Set;
 
 @Service
-@Slf4j
 @RequiredArgsConstructor
 public class TrainerServiceImpl implements TrainerService {
 
