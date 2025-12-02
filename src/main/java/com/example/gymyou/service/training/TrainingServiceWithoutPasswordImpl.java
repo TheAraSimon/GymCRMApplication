@@ -17,6 +17,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
+import java.util.Arrays;
 import java.util.List;
 
 @Service
@@ -66,12 +67,19 @@ public class TrainingServiceWithoutPasswordImpl implements TrainingServiceWithou
 
         TraineeFilter filter = (traineeFilter == null) ? TraineeFilter.empty() : traineeFilter;
 
+        String trainerNamePattern = filter.trainerName();
+        if (trainerNamePattern != null && !trainerNamePattern.isBlank()) {
+            trainerNamePattern = "%" + trainerNamePattern + "%";
+        } else {
+            trainerNamePattern = null;
+        }
+
         return trainingRepository
                 .findTraineeTrainings(
                         traineeUsername,
                         filter.fromDate(),
                         filter.toDate(),
-                        filter.trainerName(),
+                        trainerNamePattern,
                         filter.trainingType()
                 )
                 .stream()
@@ -96,5 +104,10 @@ public class TrainingServiceWithoutPasswordImpl implements TrainingServiceWithou
                 .stream()
                 .map(mappers::mapTrainingEntityToTraining)
                 .toList();
+    }
+
+    @Override
+    public List<TrainingTypeName> getTrainingTypes() {
+        return Arrays.stream(TrainingTypeName.values()).toList();
     }
 }

@@ -26,10 +26,6 @@ public class UserAuthenticationService {
                     log.info("User not found: {}", username);
                     return new AuthenticationException(String.format("User not found: %s", username));
                 });
-        if (!userEntity.isActive()) {
-            log.info("Profile is inactive: {}", username);
-            throw new AuthenticationException("Profile is inactive");
-        }
         if (!Objects.equals(userEntity.getPassword(), password)) {
             log.info("Bad credentials: {}", username);
             throw new AuthenticationException("Bad credentials");

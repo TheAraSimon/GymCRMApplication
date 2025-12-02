@@ -14,4 +14,6 @@ public interface TrainingService {
     List<Training> findTraineeTrainings(String traineeUsername, String password, TraineeFilter traineeFilter);
 
     List<Training> findTrainerTrainings(String trainerUsername, String password, TrainerFilter trainerFilter);
+
+    List<TrainingTypeName> getTrainingTypes(String username, String password);
 }

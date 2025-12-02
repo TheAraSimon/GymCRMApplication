@@ -41,4 +41,10 @@ public class TrainingServiceImpl implements TrainingService {
         userAuthenticationService.authenticateTrainer(trainerUsername, password);
         return trainingServiceWithoutPassword.findTrainerTrainings(trainerUsername, trainerFilter);
     }
+
+    @Override
+    public List<TrainingTypeName> getTrainingTypes(String username, String password) {
+        userAuthenticationService.authenticateTrainer(username, password);
+        return trainingServiceWithoutPassword.getTrainingTypes();
+    }
 }

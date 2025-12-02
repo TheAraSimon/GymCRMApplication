@@ -64,7 +64,7 @@ public class TraineeController {
     @GetMapping("/{username}")
     @ApiOperation("Get trainee profile by username (auth required)")
     public TraineeProfileResponse getTraineeProfile(
-            @PathVariable String username,
+            @PathVariable("username") String username,
             @RequestHeader("Authorization") String authorization
     ) {
         Credentials credentials = basicAuthParser.parse(authorization);
@@ -91,7 +91,7 @@ public class TraineeController {
     @PutMapping("/{username}")
     @ApiOperation("Update trainee profile by username (auth required)")
     public TraineeProfileResponse updateTraineeProfile(
-            @PathVariable String username,
+            @PathVariable("username") String username,
             @RequestHeader("Authorization") String authorization,
             @Valid @RequestBody TraineeUpdateRequest traineeUpdateRequest
     ) {
@@ -127,7 +127,7 @@ public class TraineeController {
     @DeleteMapping("/{username}")
     @ApiOperation("Delete trainee profile by username (auth required)")
     public ResponseEntity<Void> deleteTrainee(
-            @PathVariable String username,
+            @PathVariable("username") String username,
             @RequestHeader("Authorization") String authorization
     ) {
         Credentials credentials = basicAuthParser.parse(authorization);
@@ -140,7 +140,7 @@ public class TraineeController {
     @GetMapping("/{username}/trainers/not-assigned")
     @ApiOperation("Get list of active trainers not assigned to specified trainee (auth required)")
     public List<TrainerProfileSummaryResponse> getNotAssignedTrainers(
-            @PathVariable String username,
+            @PathVariable("username") String username,
             @RequestHeader("Authorization") String authorization
     ) {
         Credentials credentials = basicAuthParser.parse(authorization);
@@ -155,7 +155,7 @@ public class TraineeController {
     @PutMapping("/{username}/trainers")
     @ApiOperation("Update trainee's trainers list (auth required)")
     public UpdateTraineeTrainersResponse updateTraineeTrainers(
-            @PathVariable String username,
+            @PathVariable("username") String username,
             @RequestHeader("Authorization") String authorization,
             @Valid @RequestBody UpdateTraineeTrainersRequest updateTraineeTrainersRequest
     ) {
@@ -177,7 +177,7 @@ public class TraineeController {
     @GetMapping("/{username}/trainings")
     @ApiOperation("Get trainee trainings list with optional filters (auth required)")
     public List<TrainingResponse> getTraineeTrainings(
-            @PathVariable String username,
+            @PathVariable("username") String username,
             @RequestHeader("Authorization") String authorization,
             @RequestParam(name = "from", required = false)
             @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
@@ -208,7 +208,7 @@ public class TraineeController {
     @PatchMapping("/{username}/activation")
     @ApiOperation("Activate or de-activate trainee (auth required, non-idempotent)")
     public ResponseEntity<Void> changeActivation(
-            @PathVariable String username,
+            @PathVariable("username") String username,
             @RequestHeader("Authorization") String authorization,
             @Valid @RequestBody ChangeActiveStatusRequest request
     ) {

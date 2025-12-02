@@ -1,0 +1,51 @@
+### Register new trainer
+POST http://localhost:8080/gymyou/api/trainers/registration
+Content-Type: application/json
+
+{
+  "firstName": "Alex",
+  "lastName": "Ronaldo",
+  "specialization": "FITNESS"
+}
+
+### Get trainer profile by username
+GET http://localhost:8080/gymyou/api/trainers/Alex.Ronaldo26
+Authorization: Basic QWxleC5Sb25hbGRvMjY6UGFzc3dvcmQy
+
+### Update trainer profile
+PUT http://localhost:8080/gymyou/api/trainers/Alex.Ronaldo26
+Authorization: Basic QWxleC5Sb25hbGRvMjY6UGFzc3dvcmQy
+Content-Type: application/json
+
+{
+  "firstName": "Alex",
+  "lastName": "Ronaldo",
+  "specialization": "FITNESS",
+  "active": true
+}
+
+### Get trainer trainings (without filters)
+GET http://localhost:8080/gymyou/api/trainers/Alex.Ronaldo26/trainings
+Authorization: Basic QWxleC5Sb25hbGRvMjY6UGFzc3dvcmQy
+
+### Get trainer trainings (with filters)
+GET http://localhost:8080/gymyou/api/trainers/Alex.Ronaldo26/trainings?from=2025-01-01&to=2025-12-31&traineeName=Ara
+Authorization: Basic QWxleC5Sb25hbGRvMjY6UGFzc3dvcmQy
+
+### Activate trainer
+PATCH http://localhost:8080/gymyou/api/trainers/Alex.Ronaldo26/activation
+Authorization: Basic QWxleC5Sb25hbGRvMjY6UGFzc3dvcmQy
+Content-Type: application/json
+
+{
+  "active": true
+}
+
+### Deactivate trainer
+PATCH http://localhost:8080/gymyou/api/trainers/Alex.Ronaldo26/activation
+Authorization: Basic QWxleC5Sb25hbGRvMjY6UGFzc3dvcmQy
+Content-Type: application/json
+
+{
+  "active": false
+}

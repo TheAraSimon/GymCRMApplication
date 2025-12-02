@@ -13,4 +13,6 @@ public interface TrainingServiceWithoutPassword {
     List<Training> findTraineeTrainings(String traineeUsername, TraineeFilter traineeFilter);
 
     List<Training> findTrainerTrainings(String trainerUsername, TrainerFilter trainerFilter);
+
+    List<TrainingTypeName> getTrainingTypes();
 }

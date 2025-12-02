@@ -28,12 +28,14 @@ Domain features:
 
 - Java 21
 - Spring Core (Java config)
+- Spring Web MVC (no Spring Boot)
 - Spring Data JPA + Hibernate
 - PostgreSQL
 - JUnit 5 + Mockito
 - Lombok
 - OpenCSV
 - SLF4J (simple logger)
+- Packaged as **WAR** for deployment to **Apache Tomcat** (Jakarta Servlet 6+)
 
 ---
 
@@ -91,6 +93,7 @@ Domain features:
 - Maven 3.9+
 - Lombok (IDE plugin enabled)
 - PostgreSQL: running locally or in Docker
+- Apache Tomcat 10.1+ / 11+** (Jakarta Servlet 5/6) for running the REST API
 
 Optional but recommended:
 
@@ -144,8 +147,19 @@ db.url=jdbc:postgresql://localhost:5432/gymyou
 db.username=gymyouuser
 db.password=gymyoupassword
 
+### Building the WAR
+
+- Create WAR file mvn clean package (in target folder you will see target/gymyou-0.0.1-SNAPSHOT.war)
+- Create the copy of WAS file with better naming using command below:
+  cp target/gymyou-0.0.1-SNAPSHOT.war target/gymyou.war
+- Move the WAR to Tomcat folder.
+  For example the folder for MAC is: /opt/homebrew/opt/tomcat/libexec
+  Folder for applications in Tomcat is here: /opt/homebrew/opt/tomcat/libexec/webapps
+  Copy the file to that directory: cp target/gymyou.war /opt/homebrew/opt/tomcat/libexec/webapps/
+
 ---
 
 ## Run
 
-This is not a Spring Boot app. You can start it with running the main class **public class GymyouApplication**
+This is not a Spring Boot app. You can start it with running the server as service via terminal:
+/opt/homebrew/opt/tomcat/bin/catalina run

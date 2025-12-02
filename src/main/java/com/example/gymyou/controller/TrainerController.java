@@ -32,7 +32,7 @@ import java.util.stream.Collectors;
 
 @RestController
 @RequiredArgsConstructor
-@RequestMapping("/trainer")
+@RequestMapping("/api/trainers")
 @Api(tags = "Trainers")
 @Slf4j
 public class TrainerController {
@@ -60,7 +60,7 @@ public class TrainerController {
     @GetMapping("/{username}")
     @ApiOperation("Get trainer profile by username (auth required)")
     public TrainerProfileResponse getTrainerProfile(
-            @PathVariable String username,
+            @PathVariable("username") String username,
             @RequestHeader("Authorization") String authorization
     ) {
         Credentials credentials = basicAuthParser.parse(authorization);
@@ -86,7 +86,7 @@ public class TrainerController {
     @PutMapping("/{username}")
     @ApiOperation("Update trainer profile (auth required, specialization is read-only)")
     public TrainerProfileResponse updateTrainerProfile(
-            @PathVariable String username,
+            @PathVariable("username") String username,
             @RequestHeader("Authorization") String authorization,
             @Valid @RequestBody TrainerUpdateRequest trainerUpdateRequest
     ) {
@@ -119,7 +119,7 @@ public class TrainerController {
     @GetMapping("/{username}/trainings")
     @ApiOperation("Get trainer trainings list with optional filters (auth required)")
     public List<TrainingResponse> getTrainerTrainings(
-            @PathVariable String username,
+            @PathVariable("username") String username,
             @RequestHeader("Authorization") String authorization,
             @RequestParam(name = "from", required = false)
             @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
@@ -148,7 +148,7 @@ public class TrainerController {
     @PatchMapping("/{username}/activation")
     @ApiOperation("Activate or de-activate trainer (auth required, non-idempotent)")
     public ResponseEntity<Void> changeActivation(
-            @PathVariable String username,
+            @PathVariable("username") String username,
             @RequestHeader("Authorization") String authorization,
             @Valid @RequestBody ChangeActiveStatusRequest request
     ) {

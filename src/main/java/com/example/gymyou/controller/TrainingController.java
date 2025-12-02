@@ -2,7 +2,6 @@ package com.example.gymyou.controller;
 
 import com.example.gymyou.dto.training.AddTrainingRequest;
 import com.example.gymyou.dto.training.TrainingTypeResponse;
-import com.example.gymyou.model.TrainingTypeName;
 import com.example.gymyou.service.auth.BasicAuthParser;
 import com.example.gymyou.service.auth.Credentials;
 import com.example.gymyou.service.training.TrainingService;
@@ -14,7 +13,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.Arrays;
 import java.util.List;
 
 @RestController
@@ -49,9 +47,10 @@ public class TrainingController {
     }
 
     @GetMapping("/types")
-    @ApiOperation("Get list of available training types")
-    public List<TrainingTypeResponse> getTrainingTypes() {
-        return Arrays.stream(TrainingTypeName.values())
+    @ApiOperation("Get list of available training types (auth required)")
+    public List<TrainingTypeResponse> getTrainingTypes(@RequestHeader("Authorization") String authorization) {
+        Credentials credentials = basicAuthParser.parse(authorization);
+        return trainingService.getTrainingTypes(credentials.username(), credentials.password()).stream()
                 .map(TrainingTypeResponse::new)
                 .toList();
     }

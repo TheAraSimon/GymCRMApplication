@@ -1,11 +1,14 @@
 package com.example.gymyou.util;
 
+import com.example.gymyou.entity.UserEntity;
 import com.example.gymyou.repository.TraineeRepository;
 import com.example.gymyou.repository.TrainerRepository;
 import lombok.AllArgsConstructor;
 import org.springframework.stereotype.Service;
 
 import java.security.SecureRandom;
+import java.util.ArrayList;
+import java.util.List;
 
 @AllArgsConstructor
 @Service
@@ -15,15 +18,52 @@ public class UsernamePasswordServiceImpl implements UsernamePasswordService {
 
     @Override
     public String generateUsername(String firstName, String lastName) {
-        String username = String.format("%s.%s", capitalize(firstName), capitalize(lastName));
-        int duplicatesOfTrainees = traineeRepository.findByFirstNameAndLastName(firstName, lastName).size();
-        int duplicatesOfTrainers = trainerRepository.findByFirstNameAndLastName(firstName, lastName).size();
-        int totalDuplicates = duplicatesOfTrainees + duplicatesOfTrainers;
-        if (totalDuplicates == 0) {
-            return username;
+        String baseUsername = String.format("%s.%s", capitalize(firstName), capitalize(lastName));
+        List<String> usernames = new ArrayList<>();
+
+        traineeRepository.findByFirstNameAndLastName(firstName, lastName)
+                .stream()
+                .map(UserEntity::getUsername)
+                .forEach(usernames::add);
+
+        trainerRepository.findByFirstNameAndLastName(firstName, lastName)
+                .stream()
+                .map(UserEntity::getUsername)
+                .forEach(usernames::add);
+
+        boolean baseTaken = usernames.stream()
+                .anyMatch(username -> username.equals(baseUsername));
+
+        if (!baseTaken) {
+            return baseUsername;
         }
-        return username + (totalDuplicates + 1);
+
+        int maxSuffix = getMaxSuffix(usernames, baseUsername);
+        return baseUsername + (maxSuffix + 1);
     }
+
+    private int getMaxSuffix(List<String> usernames, String baseUsername) {
+        int maxSuffix = 0;
+
+        for (String username : usernames) {
+            if (!username.startsWith(baseUsername)) {
+                continue;
+            }
+            String suffix = username.substring(baseUsername.length());
+            if (suffix.isEmpty()) {
+                continue;
+            }
+            try {
+                int num = Integer.parseInt(suffix);
+                if (num > maxSuffix) {
+                    maxSuffix = num;
+                }
+            } catch (NumberFormatException ignored) {
+            }
+        }
+        return maxSuffix;
+    }
+
 
     @Override
     public String generatePassword() {
