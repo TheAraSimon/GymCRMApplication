@@ -9,6 +9,7 @@ import org.springframework.stereotype.Service;
 import java.security.SecureRandom;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 
 @AllArgsConstructor
 @Service
@@ -24,11 +25,13 @@ public class UsernamePasswordServiceImpl implements UsernamePasswordService {
         traineeRepository.findByFirstNameAndLastName(firstName, lastName)
                 .stream()
                 .map(UserEntity::getUsername)
+                .filter(Objects::nonNull)
                 .forEach(usernames::add);
 
         trainerRepository.findByFirstNameAndLastName(firstName, lastName)
                 .stream()
                 .map(UserEntity::getUsername)
+                .filter(Objects::nonNull)
                 .forEach(usernames::add);
 
         boolean baseTaken = usernames.stream()

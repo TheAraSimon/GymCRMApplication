@@ -74,7 +74,7 @@ public class TrainingServiceWithoutPasswordImpl implements TrainingServiceWithou
 
         String trainerNamePattern = filter.trainerName();
         if (trainerNamePattern != null && !trainerNamePattern.isBlank()) {
-            trainerNamePattern = "%" + trainerNamePattern + "%";
+            trainerNamePattern = "%".concat(trainerNamePattern).concat("%");
         } else {
             trainerNamePattern = null;
         }
@@ -100,12 +100,19 @@ public class TrainingServiceWithoutPasswordImpl implements TrainingServiceWithou
 
         TrainerFilter filter = (trainerFilter == null) ? TrainerFilter.empty() : trainerFilter;
 
+        String traineeNamePattern = filter.traineeName();
+        if (traineeNamePattern != null && !traineeNamePattern.isBlank()) {
+            traineeNamePattern = "%".concat(traineeNamePattern).concat("%");
+        } else {
+            traineeNamePattern = null;
+        }
+
         return trainingRepository
                 .findTrainerTrainings(
                         trainerUsername,
                         filter.fromDate(),
                         filter.toDate(),
-                        filter.traineeName()
+                        traineeNamePattern
                 )
                 .stream()
                 .map(mappers::mapTrainingEntityToTraining)
