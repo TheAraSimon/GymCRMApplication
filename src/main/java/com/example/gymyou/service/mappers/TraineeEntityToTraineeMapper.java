@@ -13,6 +13,7 @@ public class TraineeEntityToTraineeMapper {
         trainee.setFirstName(traineeEntity.getFirstName());
         trainee.setLastName(traineeEntity.getLastName());
         trainee.setUsername(traineeEntity.getUsername());
+        trainee.setPassword(traineeEntity.getPassword());
         trainee.setActive(traineeEntity.isActive());
         trainee.setDateOfBirth(traineeEntity.getDateOfBirth());
         trainee.setAddress(traineeEntity.getAddress());

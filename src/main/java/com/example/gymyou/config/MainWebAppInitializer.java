@@ -9,7 +9,9 @@ public class MainWebAppInitializer extends AbstractAnnotationConfigDispatcherSer
     @Override
     protected Class<?>[] getRootConfigClasses() {
         return new Class<?>[]{
-                JpaConfig.class
+                DataSourceConfig.class,
+                JpaConfig.class,
+                AppConfig.class
         };
     }
 

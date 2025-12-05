@@ -1,13 +1,12 @@
 package com.example.gymyou.config;
 
-import com.zaxxer.hikari.HikariDataSource;
+import jakarta.annotation.PostConstruct;
 import jakarta.persistence.EntityManagerFactory;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.*;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
-import org.springframework.jdbc.datasource.init.DataSourceInitializer;
 import org.springframework.jdbc.datasource.init.ResourceDatabasePopulator;
 import org.springframework.orm.jpa.*;
 import org.springframework.orm.jpa.vendor.HibernateJpaVendorAdapter;
@@ -21,22 +20,36 @@ import java.util.Properties;
 @EnableTransactionManagement
 @EnableJpaRepositories(basePackages = "com.example.gymyou.repository")
 @PropertySource("classpath:application.properties")
-@ComponentScan("com.example.gymyou")
+@ComponentScan(basePackages = {
+        "com.example.gymyou.service",
+        "com.example.gymyou.logging",
+        "com.example.gymyou.exception",
+        "com.example.gymyou.model"
+})
 @RequiredArgsConstructor
 public class JpaConfig {
 
-    @Bean
-    public DataSource dataSource(
-            @Value("${db.url}") String url,
-            @Value("${db.username}") String username,
-            @Value("${db.password}") String password
-    ) {
-        HikariDataSource dataSource = new HikariDataSource();
-        dataSource.setJdbcUrl(url);
-        dataSource.setUsername(username);
-        dataSource.setPassword(password);
-        dataSource.setDriverClassName("org.postgresql.Driver");
-        return dataSource;
+    private final DataSource dataSource;
+
+    @Value("${app.db.init.enabled:true}")
+    private boolean dbInitEnabled;
+
+    @PostConstruct
+    public void initDatabase() {
+        if (!dbInitEnabled) {
+            System.out.println("DB initialization disabled");
+            return;
+        }
+
+        System.out.println("Executing schema.sql and data.sql ...");
+
+        ResourceDatabasePopulator resourceDatabasePopulator = new ResourceDatabasePopulator();
+        resourceDatabasePopulator.addScript(new ClassPathResource("schema.sql"));
+        resourceDatabasePopulator.addScript(new ClassPathResource("data.sql"));
+        resourceDatabasePopulator.setSeparator(";");
+        resourceDatabasePopulator.setContinueOnError(false);
+
+        resourceDatabasePopulator.execute(dataSource);
     }
 
 
@@ -59,23 +72,4 @@ public class JpaConfig {
     public PlatformTransactionManager transactionManager(EntityManagerFactory entityManagerFactoryBean) {
         return new JpaTransactionManager(entityManagerFactoryBean);
     }
-
-    @Value("${app.db.init.enabled:true}")
-    private boolean dbInitEnabled;
-
-    @Bean
-    public DataSourceInitializer dataSourceInitializer(DataSource dataSource) {
-        ResourceDatabasePopulator resourceDatabasePopulator = new ResourceDatabasePopulator();
-        resourceDatabasePopulator.addScript(new ClassPathResource("schema.sql"));
-        resourceDatabasePopulator.addScript(new ClassPathResource("data.sql"));
-
-        DataSourceInitializer initializer = new DataSourceInitializer();
-        initializer.setDataSource(dataSource);
-        initializer.setDatabasePopulator(resourceDatabasePopulator);
-
-        initializer.setEnabled(dbInitEnabled);
-
-        return initializer;
-    }
-
 }

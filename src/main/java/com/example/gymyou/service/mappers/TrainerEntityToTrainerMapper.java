@@ -13,6 +13,7 @@ public class TrainerEntityToTrainerMapper {
         trainer.setFirstName(trainerEntity.getFirstName());
         trainer.setLastName(trainerEntity.getLastName());
         trainer.setUsername(trainerEntity.getUsername());
+        trainer.setPassword(trainerEntity.getPassword());
         trainer.setActive(trainerEntity.isActive());
         trainer.setSpecialization(trainerEntity.getSpecialization());
         return trainer;

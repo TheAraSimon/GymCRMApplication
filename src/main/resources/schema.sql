@@ -16,7 +16,7 @@ CREATE TABLE users
 
 CREATE TABLE trainees
 (
-    id            BIGSERIAL PRIMARY KEY,
+    id            BIGINT PRIMARY KEY,
     date_of_birth DATE,
     address       VARCHAR(255),
 
