@@ -14,9 +14,9 @@ import com.example.gymyou.model.Trainee;
 import com.example.gymyou.model.Trainer;
 import com.example.gymyou.model.Training;
 import com.example.gymyou.model.TrainingTypeName;
-import com.example.gymyou.service.Mappers;
-import com.example.gymyou.service.auth.BasicAuthParser;
-import com.example.gymyou.service.auth.Credentials;
+import com.example.gymyou.service.mappers.TrainerToTrainerProfileSummaryResponseMapper;
+import com.example.gymyou.service.users.BasicAuthParser;
+import com.example.gymyou.service.users.Credentials;
 import com.example.gymyou.service.trainee.TraineeService;
 import com.example.gymyou.service.training.TraineeFilter;
 import com.example.gymyou.service.training.TrainingService;
@@ -44,7 +44,7 @@ public class TraineeController {
     private final TraineeService traineeService;
     private final TrainingService trainingService;
     private final BasicAuthParser basicAuthParser;
-    private final Mappers mappers;
+    private final TrainerToTrainerProfileSummaryResponseMapper trainerToTrainerProfileSummaryResponseMapper;
 
     @PostMapping("/registration")
     @ApiOperation("Register new trainee")
@@ -65,7 +65,7 @@ public class TraineeController {
     }
 
     @GetMapping("/{username}")
-    @ApiOperation("Get trainee profile by username (auth required)")
+    @ApiOperation("Get trainee profile by username (users required)")
     public TraineeProfileResponse getTraineeProfile(
             @PathVariable("username") String username,
             @RequestHeader("Authorization") String authorization
@@ -79,7 +79,7 @@ public class TraineeController {
         Set<Trainer> trainers = traineeService.getTraineesTrainersList(username, credentials.password());
 
         Set<TrainerProfileSummaryResponse> trainerProfileSummaryResponseSet = trainers.stream()
-                .map(mappers::mapTrainerToTrainerProfileSummaryResponse)
+                .map(trainerToTrainerProfileSummaryResponseMapper::mapTrainerToTrainerProfileSummaryResponse)
                 .collect(Collectors.toSet());
 
         TraineeProfileResponse traineeProfileResponse = new TraineeProfileResponse();
@@ -94,7 +94,7 @@ public class TraineeController {
     }
 
     @PutMapping("/{username}")
-    @ApiOperation("Update trainee profile by username (auth required)")
+    @ApiOperation("Update trainee profile by username (users required)")
     public TraineeProfileResponse updateTraineeProfile(
             @PathVariable("username") String username,
             @RequestHeader("Authorization") String authorization,
@@ -116,7 +116,7 @@ public class TraineeController {
         Set<Trainer> trainers = traineeService.getTraineesTrainersList(username, credentials.password());
 
         Set<TrainerProfileSummaryResponse> trainerProfileSummaryResponseSet = trainers.stream()
-                .map(mappers::mapTrainerToTrainerProfileSummaryResponse)
+                .map(trainerToTrainerProfileSummaryResponseMapper::mapTrainerToTrainerProfileSummaryResponse)
                 .collect(Collectors.toSet());
 
         TraineeProfileResponse traineeProfileResponse = new TraineeProfileResponse();
@@ -132,7 +132,7 @@ public class TraineeController {
     }
 
     @DeleteMapping("/{username}")
-    @ApiOperation("Delete trainee profile by username (auth required)")
+    @ApiOperation("Delete trainee profile by username (users required)")
     public ResponseEntity<Void> deleteTrainee(
             @PathVariable("username") String username,
             @RequestHeader("Authorization") String authorization
@@ -147,7 +147,7 @@ public class TraineeController {
     }
 
     @GetMapping("/{username}/trainers/not-assigned")
-    @ApiOperation("Get list of active trainers not assigned to specified trainee (auth required)")
+    @ApiOperation("Get list of active trainers not assigned to specified trainee (users required)")
     public List<TrainerProfileSummaryResponse> getNotAssignedTrainers(
             @PathVariable("username") String username,
             @RequestHeader("Authorization") String authorization
@@ -159,12 +159,12 @@ public class TraineeController {
 
         List<Trainer> trainers = traineeService.findNotAssignedTrainersToTrainee(username, credentials.password());
         return trainers.stream()
-                .map(mappers::mapTrainerToTrainerProfileSummaryResponse)
+                .map(trainerToTrainerProfileSummaryResponseMapper::mapTrainerToTrainerProfileSummaryResponse)
                 .toList();
     }
 
     @PutMapping("/{username}/trainers")
-    @ApiOperation("Update trainee's trainers list (auth required)")
+    @ApiOperation("Update trainee's trainers list (users required)")
     public UpdateTraineeTrainersResponse updateTraineeTrainers(
             @PathVariable("username") String username,
             @RequestHeader("Authorization") String authorization,
@@ -181,14 +181,14 @@ public class TraineeController {
         Set<Trainer> trainers = traineeService.getTraineesTrainersList(username, credentials.password());
 
         Set<TrainerProfileSummaryResponse> trainerProfileSummaryResponseSet = trainers.stream()
-                .map(mappers::mapTrainerToTrainerProfileSummaryResponse)
+                .map(trainerToTrainerProfileSummaryResponseMapper::mapTrainerToTrainerProfileSummaryResponse)
                 .collect(Collectors.toSet());
 
         return new UpdateTraineeTrainersResponse(trainerProfileSummaryResponseSet);
     }
 
     @GetMapping("/{username}/trainings")
-    @ApiOperation("Get trainee trainings list with optional filters (auth required)")
+    @ApiOperation("Get trainee trainings list with optional filters (users required)")
     public List<TrainingResponse> getTraineeTrainings(
             @PathVariable("username") String username,
             @RequestHeader("Authorization") String authorization,
@@ -221,7 +221,7 @@ public class TraineeController {
     }
 
     @PatchMapping("/{username}/activation")
-    @ApiOperation("Activate or de-activate trainee (auth required, non-idempotent)")
+    @ApiOperation("Activate or de-activate trainee (users required, non-idempotent)")
     public ResponseEntity<Void> changeActivation(
             @PathVariable("username") String username,
             @RequestHeader("Authorization") String authorization,

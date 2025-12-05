@@ -1,4 +1,4 @@
-package com.example.gymyou.service.auth;
+package com.example.gymyou.service.users;
 
 import com.example.gymyou.exception.AuthenticationException;
 import com.example.gymyou.logging.TransactionContext;
@@ -23,16 +23,16 @@ public class BasicAuthParser {
         try {
             decoded = new String(Base64.getDecoder().decode(base64), StandardCharsets.UTF_8);
         } catch (IllegalArgumentException ex) {
-            log.info("txId={} [BasicAuthParser] Invalid Basic auth encoding",
+            log.info("txId={} [BasicAuthParser] Invalid Basic users encoding",
                     TransactionContext.getTransactionId());
-            throw new AuthenticationException("Invalid Basic auth encoding");
+            throw new AuthenticationException("Invalid Basic users encoding");
         }
 
         int colonIndex = decoded.indexOf(':');
         if (colonIndex <= 0) {
-            log.info("txId={} [BasicAuthParser] Invalid Basic auth format",
+            log.info("txId={} [BasicAuthParser] Invalid Basic users format",
                     TransactionContext.getTransactionId());
-            throw new AuthenticationException("Invalid Basic auth format");
+            throw new AuthenticationException("Invalid Basic users format");
         }
 
         String username = decoded.substring(0, colonIndex);

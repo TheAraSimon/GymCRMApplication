@@ -3,8 +3,8 @@ package com.example.gymyou.controller;
 import com.example.gymyou.dto.training.AddTrainingRequest;
 import com.example.gymyou.dto.training.TrainingTypeResponse;
 import com.example.gymyou.logging.TransactionContext;
-import com.example.gymyou.service.auth.BasicAuthParser;
-import com.example.gymyou.service.auth.Credentials;
+import com.example.gymyou.service.users.BasicAuthParser;
+import com.example.gymyou.service.users.Credentials;
 import com.example.gymyou.service.training.TrainingService;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
@@ -26,7 +26,7 @@ public class TrainingController {
     private final BasicAuthParser basicAuthParser;
 
     @PostMapping("/add")
-    @ApiOperation("Add training (auth required)")
+    @ApiOperation("Add training (users required)")
     public ResponseEntity<Void> addTraining(
             @RequestHeader("Authorization") String authorization,
             @Valid @RequestBody AddTrainingRequest request
@@ -50,7 +50,7 @@ public class TrainingController {
     }
 
     @GetMapping("/types")
-    @ApiOperation("Get list of available training types (auth required)")
+    @ApiOperation("Get list of available training types (users required)")
     public List<TrainingTypeResponse> getTrainingTypes(@RequestHeader("Authorization") String authorization) {
         Credentials credentials = basicAuthParser.parse(authorization);
         log.info("txId={} [TrainingController] Get list of available training types for: {}",

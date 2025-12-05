@@ -3,7 +3,7 @@ package com.example.gymyou.service.trainee;
 import com.example.gymyou.exception.AuthenticationException;
 import com.example.gymyou.model.Trainee;
 import com.example.gymyou.model.Trainer;
-import com.example.gymyou.service.auth.UserAuthenticationService;
+import com.example.gymyou.service.users.UserAuthenticationService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.InOrder;
@@ -61,7 +61,7 @@ class TraineeServiceImplTest {
         Trainee result = service.getTraineeByUsername(username, password);
 
         InOrder inOrder = inOrder(userAuthenticationService, traineeServiceWithoutPassword);
-        inOrder.verify(userAuthenticationService).authenticateTrainee(username, password);
+        inOrder.verify(userAuthenticationService).authenticateUser(username, password);
         inOrder.verify(traineeServiceWithoutPassword).getTraineeByUsername(username);
 
         assertSame(trainee, result);
@@ -73,7 +73,7 @@ class TraineeServiceImplTest {
         String password = "bad";
 
         doThrow(new AuthenticationException("Bad credentials"))
-                .when(userAuthenticationService).authenticateTrainee(username, password);
+                .when(userAuthenticationService).authenticateUser(username, password);
 
         assertThrows(AuthenticationException.class,
                 () -> service.getTraineeByUsername(username, password));
@@ -96,7 +96,7 @@ class TraineeServiceImplTest {
         Trainee result = service.update(username, password, dateOfBirth, address, isActive);
 
         InOrder inOrder = inOrder(userAuthenticationService, traineeServiceWithoutPassword);
-        inOrder.verify(userAuthenticationService).authenticateTrainee(username, password);
+        inOrder.verify(userAuthenticationService).authenticateUser(username, password);
         inOrder.verify(traineeServiceWithoutPassword).update(username, dateOfBirth, address, isActive);
 
         assertSame(trainee, result);
@@ -108,7 +108,7 @@ class TraineeServiceImplTest {
         String password = "bad";
 
         doThrow(new AuthenticationException("Bad credentials"))
-                .when(userAuthenticationService).authenticateTrainee(username, password);
+                .when(userAuthenticationService).authenticateUser(username, password);
 
         assertThrows(AuthenticationException.class,
                 () -> service.update(username, password, LocalDate.now(), "Addr", true));
@@ -125,7 +125,7 @@ class TraineeServiceImplTest {
         service.changePassword(username, oldPassword, newPassword);
 
         InOrder inOrder = inOrder(userAuthenticationService, traineeServiceWithoutPassword);
-        inOrder.verify(userAuthenticationService).authenticateTrainee(username, oldPassword);
+        inOrder.verify(userAuthenticationService).authenticateUser(username, oldPassword);
         inOrder.verify(traineeServiceWithoutPassword).changePassword(username, newPassword);
     }
 
@@ -136,7 +136,7 @@ class TraineeServiceImplTest {
         String newPassword = "good";
 
         doThrow(new AuthenticationException("Bad credentials"))
-                .when(userAuthenticationService).authenticateTrainee(username, oldPassword);
+                .when(userAuthenticationService).authenticateUser(username, oldPassword);
 
         assertThrows(AuthenticationException.class,
                 () -> service.changePassword(username, oldPassword, newPassword));
@@ -152,7 +152,7 @@ class TraineeServiceImplTest {
         service.activate(username, password);
 
         InOrder inOrder = inOrder(userAuthenticationService, traineeServiceWithoutPassword);
-        inOrder.verify(userAuthenticationService).authenticateTrainee(username, password);
+        inOrder.verify(userAuthenticationService).authenticateUser(username, password);
         inOrder.verify(traineeServiceWithoutPassword).activate(username);
     }
 
@@ -162,7 +162,7 @@ class TraineeServiceImplTest {
         String password = "bad";
 
         doThrow(new AuthenticationException("Bad credentials"))
-                .when(userAuthenticationService).authenticateTrainee(username, password);
+                .when(userAuthenticationService).authenticateUser(username, password);
 
         assertThrows(AuthenticationException.class,
                 () -> service.activate(username, password));
@@ -178,7 +178,7 @@ class TraineeServiceImplTest {
         service.deactivate(username, password);
 
         InOrder inOrder = inOrder(userAuthenticationService, traineeServiceWithoutPassword);
-        inOrder.verify(userAuthenticationService).authenticateTrainee(username, password);
+        inOrder.verify(userAuthenticationService).authenticateUser(username, password);
         inOrder.verify(traineeServiceWithoutPassword).deactivate(username);
     }
 
@@ -188,7 +188,7 @@ class TraineeServiceImplTest {
         String password = "bad";
 
         doThrow(new AuthenticationException("Bad credentials"))
-                .when(userAuthenticationService).authenticateTrainee(username, password);
+                .when(userAuthenticationService).authenticateUser(username, password);
 
         assertThrows(AuthenticationException.class,
                 () -> service.deactivate(username, password));
@@ -204,7 +204,7 @@ class TraineeServiceImplTest {
         service.deleteByUsername(username, password);
 
         InOrder inOrder = inOrder(userAuthenticationService, traineeServiceWithoutPassword);
-        inOrder.verify(userAuthenticationService).authenticateTrainee(username, password);
+        inOrder.verify(userAuthenticationService).authenticateUser(username, password);
         inOrder.verify(traineeServiceWithoutPassword).deleteByUsername(username);
     }
 
@@ -214,7 +214,7 @@ class TraineeServiceImplTest {
         String password = "bad";
 
         doThrow(new AuthenticationException("Bad credentials"))
-                .when(userAuthenticationService).authenticateTrainee(username, password);
+                .when(userAuthenticationService).authenticateUser(username, password);
 
         assertThrows(AuthenticationException.class,
                 () -> service.deleteByUsername(username, password));
@@ -231,7 +231,7 @@ class TraineeServiceImplTest {
         service.updateTrainersOfTrainee(traineeUsername, password, trainerUsernames);
 
         InOrder inOrder = inOrder(userAuthenticationService, traineeServiceWithoutPassword);
-        inOrder.verify(userAuthenticationService).authenticateTrainee(traineeUsername, password);
+        inOrder.verify(userAuthenticationService).authenticateUser(traineeUsername, password);
         inOrder.verify(traineeServiceWithoutPassword)
                 .updateTrainersOfTrainee(traineeUsername, trainerUsernames);
     }
@@ -243,7 +243,7 @@ class TraineeServiceImplTest {
         List<String> trainerUsernames = List.of("t1", "t2");
 
         doThrow(new AuthenticationException("Bad credentials"))
-                .when(userAuthenticationService).authenticateTrainee(traineeUsername, password);
+                .when(userAuthenticationService).authenticateUser(traineeUsername, password);
 
         assertThrows(AuthenticationException.class,
                 () -> service.updateTrainersOfTrainee(traineeUsername, password, trainerUsernames));
@@ -264,7 +264,7 @@ class TraineeServiceImplTest {
         List<Trainer> result = service.findNotAssignedTrainersToTrainee(traineeUsername, password);
 
         InOrder inOrder = inOrder(userAuthenticationService, traineeServiceWithoutPassword);
-        inOrder.verify(userAuthenticationService).authenticateTrainee(traineeUsername, password);
+        inOrder.verify(userAuthenticationService).authenticateUser(traineeUsername, password);
         inOrder.verify(traineeServiceWithoutPassword)
                 .findNotAssignedTrainersToTrainee(traineeUsername);
 
@@ -278,7 +278,7 @@ class TraineeServiceImplTest {
         String password = "bad";
 
         doThrow(new AuthenticationException("Bad credentials"))
-                .when(userAuthenticationService).authenticateTrainee(traineeUsername, password);
+                .when(userAuthenticationService).authenticateUser(traineeUsername, password);
 
         assertThrows(AuthenticationException.class,
                 () -> service.findNotAssignedTrainersToTrainee(traineeUsername, password));

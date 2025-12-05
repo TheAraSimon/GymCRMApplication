@@ -1,4 +1,4 @@
-package com.example.gymyou.util;
+package com.example.gymyou.service.users;
 
 import com.example.gymyou.entity.TraineeEntity;
 import com.example.gymyou.entity.TrainerEntity;

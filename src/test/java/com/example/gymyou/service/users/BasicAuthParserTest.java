@@ -1,4 +1,4 @@
-package com.example.gymyou.service.auth;
+package com.example.gymyou.service.users;
 
 import com.example.gymyou.exception.AuthenticationException;
 import org.junit.jupiter.api.BeforeEach;
@@ -65,7 +65,7 @@ class BasicAuthParserTest {
                 () -> parser.parse(header)
         );
 
-        assertEquals("Invalid Basic auth encoding", e.getMessage());
+        assertEquals("Invalid Basic users encoding", e.getMessage());
     }
 
     @Test
@@ -79,7 +79,7 @@ class BasicAuthParserTest {
                 () -> parser.parse(header)
         );
 
-        assertEquals("Invalid Basic auth format", e.getMessage());
+        assertEquals("Invalid Basic users format", e.getMessage());
     }
 
     @Test
@@ -93,7 +93,7 @@ class BasicAuthParserTest {
                 () -> parser.parse(header)
         );
 
-        assertEquals("Invalid Basic auth format", e.getMessage());
+        assertEquals("Invalid Basic users format", e.getMessage());
     }
 
     @Test

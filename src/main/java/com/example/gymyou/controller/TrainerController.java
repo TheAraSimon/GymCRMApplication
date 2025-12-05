@@ -11,9 +11,9 @@ import com.example.gymyou.logging.TransactionContext;
 import com.example.gymyou.model.Trainer;
 import com.example.gymyou.model.Trainee;
 import com.example.gymyou.model.Training;
-import com.example.gymyou.service.Mappers;
-import com.example.gymyou.service.auth.BasicAuthParser;
-import com.example.gymyou.service.auth.Credentials;
+import com.example.gymyou.service.mappers.TraineeToTraineeProfileSummaryResponseMapper;
+import com.example.gymyou.service.users.BasicAuthParser;
+import com.example.gymyou.service.users.Credentials;
 import com.example.gymyou.service.trainer.TrainerService;
 import com.example.gymyou.service.training.TrainerFilter;
 import com.example.gymyou.service.training.TrainingService;
@@ -41,7 +41,7 @@ public class TrainerController {
     private final TrainerService trainerService;
     private final TrainingService trainingService;
     private final BasicAuthParser basicAuthParser;
-    private final Mappers mappers;
+    private final TraineeToTraineeProfileSummaryResponseMapper traineeToTraineeProfileSummaryResponseMapper;
 
     @PostMapping("/registration")
     @ApiOperation("Register new trainer")
@@ -61,7 +61,7 @@ public class TrainerController {
     }
 
     @GetMapping("/{username}")
-    @ApiOperation("Get trainer profile by username (auth required)")
+    @ApiOperation("Get trainer profile by username (users required)")
     public TrainerProfileResponse getTrainerProfile(
             @PathVariable("username") String username,
             @RequestHeader("Authorization") String authorization
@@ -75,7 +75,7 @@ public class TrainerController {
         Set<Trainee> trainees = trainerService.getTrainersTraineesList(username, credentials.password());
 
         Set<TraineeProfileSummaryResponse> traineeProfileSummaryResponseSet = trainees.stream()
-                .map(mappers::mapTraineeToTraineeProfileSummaryResponse)
+                .map(traineeToTraineeProfileSummaryResponseMapper::mapTraineeToTraineeProfileSummaryResponse)
                 .collect(Collectors.toSet());
 
         TrainerProfileResponse trainerProfileResponse = new TrainerProfileResponse();
@@ -89,7 +89,7 @@ public class TrainerController {
     }
 
     @PutMapping("/{username}")
-    @ApiOperation("Update trainer profile (auth required, specialization is read-only)")
+    @ApiOperation("Update trainer profile (users required, specialization is read-only)")
     public TrainerProfileResponse updateTrainerProfile(
             @PathVariable("username") String username,
             @RequestHeader("Authorization") String authorization,
@@ -109,7 +109,7 @@ public class TrainerController {
 
         Set<Trainee> trainees = trainerService.getTrainersTraineesList(username, credentials.password());
         Set<TraineeProfileSummaryResponse> traineeProfileSummaryResponseSet = trainees.stream()
-                .map(mappers::mapTraineeToTraineeProfileSummaryResponse)
+                .map(traineeToTraineeProfileSummaryResponseMapper::mapTraineeToTraineeProfileSummaryResponse)
                 .collect(Collectors.toSet());
 
         TrainerProfileResponse trainerProfileResponse = new TrainerProfileResponse();
@@ -124,7 +124,7 @@ public class TrainerController {
     }
 
     @GetMapping("/{username}/trainings")
-    @ApiOperation("Get trainer trainings list with optional filters (auth required)")
+    @ApiOperation("Get trainer trainings list with optional filters (users required)")
     public List<TrainingResponse> getTrainerTrainings(
             @PathVariable("username") String username,
             @RequestHeader("Authorization") String authorization,
@@ -155,7 +155,7 @@ public class TrainerController {
     }
 
     @PatchMapping("/{username}/activation")
-    @ApiOperation("Activate or de-activate trainer (auth required, non-idempotent)")
+    @ApiOperation("Activate or de-activate trainer (users required, non-idempotent)")
     public ResponseEntity<Void> changeActivation(
             @PathVariable("username") String username,
             @RequestHeader("Authorization") String authorization,

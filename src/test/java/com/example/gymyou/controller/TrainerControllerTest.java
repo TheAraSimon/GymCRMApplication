@@ -11,9 +11,9 @@ import com.example.gymyou.model.Trainee;
 import com.example.gymyou.model.Trainer;
 import com.example.gymyou.model.Training;
 import com.example.gymyou.model.TrainingTypeName;
-import com.example.gymyou.service.Mappers;
-import com.example.gymyou.service.auth.BasicAuthParser;
-import com.example.gymyou.service.auth.Credentials;
+import com.example.gymyou.service.mappers.TraineeToTraineeProfileSummaryResponseMapper;
+import com.example.gymyou.service.users.BasicAuthParser;
+import com.example.gymyou.service.users.Credentials;
 import com.example.gymyou.service.trainer.TrainerService;
 import com.example.gymyou.service.training.TrainerFilter;
 import com.example.gymyou.service.training.TrainingService;
@@ -42,7 +42,7 @@ class TrainerControllerTest {
     private BasicAuthParser basicAuthParser;
 
     @Mock
-    private Mappers mappers;
+    private TraineeToTraineeProfileSummaryResponseMapper traineeToTraineeProfileSummaryResponseMapper;
 
     @Captor
     private ArgumentCaptor<TrainerFilter> trainerFilterCaptor;
@@ -56,7 +56,7 @@ class TrainerControllerTest {
                 trainerService,
                 trainingService,
                 basicAuthParser,
-                mappers
+                traineeToTraineeProfileSummaryResponseMapper
         );
     }
 
@@ -143,8 +143,8 @@ class TrainerControllerTest {
 
         TraineeProfileSummaryResponse traineeProfileSummaryResponse1 = traineeSummary("trainee.1");
         TraineeProfileSummaryResponse traineeProfileSummaryResponse2 = traineeSummary("trainee.2");
-        when(mappers.mapTraineeToTraineeProfileSummaryResponse(trainee1)).thenReturn(traineeProfileSummaryResponse1);
-        when(mappers.mapTraineeToTraineeProfileSummaryResponse(trainee2)).thenReturn(traineeProfileSummaryResponse2);
+        when(traineeToTraineeProfileSummaryResponseMapper.mapTraineeToTraineeProfileSummaryResponse(trainee1)).thenReturn(traineeProfileSummaryResponse1);
+        when(traineeToTraineeProfileSummaryResponseMapper.mapTraineeToTraineeProfileSummaryResponse(trainee2)).thenReturn(traineeProfileSummaryResponse2);
 
         TrainerProfileResponse trainerProfileResponse =
                 controller.getTrainerProfile("trainer.u", authHeader);
@@ -189,7 +189,7 @@ class TrainerControllerTest {
                 .thenReturn(Set.of(trainee1));
 
         TraineeProfileSummaryResponse traineeProfileSummaryResponse1 = traineeSummary("trainee.1");
-        when(mappers.mapTraineeToTraineeProfileSummaryResponse(trainee1))
+        when(traineeToTraineeProfileSummaryResponseMapper.mapTraineeToTraineeProfileSummaryResponse(trainee1))
                 .thenReturn(traineeProfileSummaryResponse1);
 
         TrainerProfileResponse trainerProfileResponse =
