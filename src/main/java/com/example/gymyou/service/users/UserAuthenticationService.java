@@ -1,7 +1,5 @@
-package com.example.gymyou.service;
+package com.example.gymyou.service.users;
 
-import com.example.gymyou.entity.TraineeEntity;
-import com.example.gymyou.entity.TrainerEntity;
 import com.example.gymyou.entity.UserEntity;
 import com.example.gymyou.exception.AuthenticationException;
 import com.example.gymyou.repository.UserRepository;
@@ -40,23 +38,5 @@ public class UserAuthenticationService {
     @Transactional(readOnly = true)
     public void authenticateUser(String username, String password) {
         authenticate(username, password);
-    }
-
-    @Transactional(readOnly = true)
-    public void authenticateTrainee(String username, String password) {
-        UserEntity userEntity = authenticate(username, password);
-        if (!(userEntity instanceof TraineeEntity)) {
-            log.info("User is not a trainee: {}", username);
-            throw new AuthenticationException("User is not a trainee");
-        }
-    }
-
-    @Transactional(readOnly = true)
-    public void authenticateTrainer(String username, String password) {
-        UserEntity userEntity = authenticate(username, password);
-        if (!(userEntity instanceof TrainerEntity)) {
-            log.info("User is not a trainer: {}", username);
-            throw new AuthenticationException("User is not a trainer");
-        }
     }
 }

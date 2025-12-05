@@ -8,8 +8,9 @@ import com.example.gymyou.model.Trainee;
 import com.example.gymyou.model.Trainer;
 import com.example.gymyou.repository.TraineeRepository;
 import com.example.gymyou.repository.TrainerRepository;
-import com.example.gymyou.service.Mappers;
-import com.example.gymyou.util.UsernamePasswordService;
+import com.example.gymyou.service.mappers.TraineeEntityToTraineeMapper;
+import com.example.gymyou.service.mappers.TrainerEntityToTrainerMapper;
+import com.example.gymyou.service.users.UsernamePasswordService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -27,7 +28,8 @@ public class TraineeServiceWithoutPasswordImpl implements TraineeServiceWithoutP
     private final TraineeRepository traineeRepository;
     private final TrainerRepository trainerRepository;
     private final UsernamePasswordService usernamePasswordService;
-    private final Mappers mappers;
+    private final TraineeEntityToTraineeMapper traineeEntityToTraineeMapper;
+    private final TrainerEntityToTrainerMapper trainerEntityToTrainerMapper;
 
     @Override
     @Transactional
@@ -41,7 +43,7 @@ public class TraineeServiceWithoutPasswordImpl implements TraineeServiceWithoutP
         traineeEntity.setActive(true);
         traineeEntity.setDateOfBirth(dateOfBirth);
         traineeEntity.setAddress(address);
-        return mappers.mapTraineeEntityToTrainee(traineeRepository.save(traineeEntity));
+        return traineeEntityToTraineeMapper.mapTraineeEntityToTrainee(traineeRepository.save(traineeEntity));
     }
 
     @Override
@@ -54,7 +56,7 @@ public class TraineeServiceWithoutPasswordImpl implements TraineeServiceWithoutP
                     return new TraineeNotFoundException(
                             String.format("Trainee not found for selectByUsername: %s", username));
                 });
-        return mappers.mapTraineeEntityToTrainee(traineeEntity);
+        return traineeEntityToTraineeMapper.mapTraineeEntityToTrainee(traineeEntity);
     }
 
     @Override
@@ -75,7 +77,7 @@ public class TraineeServiceWithoutPasswordImpl implements TraineeServiceWithoutP
                 .ifPresent(traineeEntity::setDateOfBirth);
         Optional.ofNullable(address)
                 .ifPresent(traineeEntity::setAddress);
-        return mappers.mapTraineeEntityToTrainee(traineeRepository.save(traineeEntity));
+        return traineeEntityToTraineeMapper.mapTraineeEntityToTrainee(traineeRepository.save(traineeEntity));
     }
 
     @Override
@@ -186,7 +188,7 @@ public class TraineeServiceWithoutPasswordImpl implements TraineeServiceWithoutP
     public List<Trainer> findNotAssignedTrainersToTrainee(String traineeUsername) {
         return trainerRepository.findNotAssignedToTrainee(traineeUsername)
                 .stream()
-                .map(mappers::mapTrainerEntityToTrainer)
+                .map(trainerEntityToTrainerMapper::mapTrainerEntityToTrainer)
                 .toList();
     }
 }

@@ -5,8 +5,8 @@ import com.example.gymyou.exception.TrainerNotFoundException;
 import com.example.gymyou.model.Trainer;
 import com.example.gymyou.model.TrainingTypeName;
 import com.example.gymyou.repository.TrainerRepository;
-import com.example.gymyou.service.Mappers;
-import com.example.gymyou.util.UsernamePasswordService;
+import com.example.gymyou.service.mappers.TrainerEntityToTrainerMapper;
+import com.example.gymyou.service.users.UsernamePasswordService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -21,7 +21,7 @@ public class TrainerServiceWithoutPasswordImpl implements TrainerServiceWithoutP
 
     private final TrainerRepository trainerRepository;
     private final UsernamePasswordService usernamePasswordService;
-    private final Mappers mappers;
+    private final TrainerEntityToTrainerMapper trainerEntityToTrainerMapper;
 
     @Override
     @Transactional
@@ -34,7 +34,7 @@ public class TrainerServiceWithoutPasswordImpl implements TrainerServiceWithoutP
         trainerEntity.setPassword(usernamePasswordService.generatePassword());
         trainerEntity.setActive(true);
         trainerEntity.setSpecialization(specialization);
-        return mappers.mapTrainerEntityToTrainer(trainerRepository.save(trainerEntity));
+        return trainerEntityToTrainerMapper.mapTrainerEntityToTrainer(trainerRepository.save(trainerEntity));
     }
 
     @Override
@@ -47,7 +47,7 @@ public class TrainerServiceWithoutPasswordImpl implements TrainerServiceWithoutP
                     return new TrainerNotFoundException(
                             String.format("Trainer not found for selectByUsername: %s", username));
                 });
-        return mappers.mapTrainerEntityToTrainer(trainerEntity);
+        return trainerEntityToTrainerMapper.mapTrainerEntityToTrainer(trainerEntity);
     }
 
     @Override
@@ -66,7 +66,7 @@ public class TrainerServiceWithoutPasswordImpl implements TrainerServiceWithoutP
                 .ifPresent(trainerEntity::setActive);
         Optional.ofNullable(specialization)
                 .ifPresent(trainerEntity::setSpecialization);
-        return mappers.mapTrainerEntityToTrainer(trainerRepository.save(trainerEntity));
+        return trainerEntityToTrainerMapper.mapTrainerEntityToTrainer(trainerRepository.save(trainerEntity));
     }
 
     @Override

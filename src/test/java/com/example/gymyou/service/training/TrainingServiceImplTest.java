@@ -1,180 +1,294 @@
 package com.example.gymyou.service.training;
 
+import com.example.gymyou.entity.TraineeEntity;
+import com.example.gymyou.entity.TrainerEntity;
+import com.example.gymyou.entity.TrainingEntity;
+import com.example.gymyou.exception.TraineeNotFoundException;
+import com.example.gymyou.exception.TrainerNotFoundException;
 import com.example.gymyou.model.Training;
 import com.example.gymyou.model.TrainingTypeName;
-import com.example.gymyou.service.UserAuthenticationService;
+import com.example.gymyou.repository.TraineeRepository;
+import com.example.gymyou.repository.TrainerRepository;
+import com.example.gymyou.repository.TrainingRepository;
+import com.example.gymyou.service.users.UserAuthenticationService;
+import com.example.gymyou.service.mappers.TrainingEntityToTrainingMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.*;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
 class TrainingServiceImplTest {
-    @Mock
-    private TrainingServiceWithoutPassword trainingServiceWithoutPassword;
+
     @Mock
     private UserAuthenticationService userAuthenticationService;
+    @Mock
+    private TraineeRepository traineeRepository;
+    @Mock
+    private TrainerRepository trainerRepository;
+    @Mock
+    private TrainingRepository trainingRepository;
+    @Mock
+    private TrainingEntityToTrainingMapper trainingEntityToTrainingMapper;
+
+    @InjectMocks
     private TrainingServiceImpl service;
 
     @BeforeEach
     void setUp() {
         MockitoAnnotations.openMocks(this);
-        service = new TrainingServiceImpl(trainingServiceWithoutPassword, userAuthenticationService);
     }
 
-    private Training training(long id) {
-        Training training = new Training();
-        training.setId(id);
-        training.setTrainingName("Cardio");
-        training.setTrainingDate(LocalDate.of(2024, 1, 1));
-        training.setTrainingType(TrainingTypeName.STRETCHING);
-        training.setTrainingDurationMinutes(45);
-        return training;
+    private TraineeEntity traineeEntity(String username) {
+        TraineeEntity trainee = new TraineeEntity();
+        trainee.setId(10L);
+        trainee.setUsername(username);
+        trainee.setPassword("pwd");
+        trainee.setActive(true);
+        return trainee;
+    }
+
+    private TrainerEntity trainerEntity(String username) {
+        TrainerEntity trainer = new TrainerEntity();
+        trainer.setId(20L);
+        trainer.setUsername(username);
+        trainer.setPassword("pwd");
+        trainer.setActive(true);
+        return trainer;
+    }
+
+    private TrainingEntity trainingEntity(long id) {
+        TrainingEntity trainingEntity = new TrainingEntity();
+        trainingEntity.setId(id);
+        return trainingEntity;
     }
 
     @Test
-    void givenValidCredentials_whenCreate_thenAuthenticateAndDelegateToInnerService() {
-        String userUsername = "admin.user";
-        String userPassword = "pwd";
+    void givenExistingTraineeAndTrainer_whenCreate_thenSavesAndReturnsMappedTraining() {
+        String creatorUsername = "creator.user";
+        String creatorPassword = "creatorPwd";
         String traineeUsername = "trainee.u";
         String trainerUsername = "trainer.u";
-        String trainingName = "Morning Cardio";
-        LocalDate date = LocalDate.of(2024, 1, 2);
-        TrainingTypeName trainingTypeName = TrainingTypeName.FITNESS;
-        int duration = 60;
+        String trainingName = "Cardio";
+        LocalDate date = LocalDate.of(2024, 1, 10);
+        TrainingTypeName type = TrainingTypeName.FITNESS;
+        Integer duration = 60;
 
-        Training expectedTraining = training(10L);
-        when(trainingServiceWithoutPassword.create(
-                traineeUsername, trainerUsername, trainingName, date, trainingTypeName, duration
-        )).thenReturn(expectedTraining);
+        TraineeEntity trainee = traineeEntity(traineeUsername);
+        TrainerEntity trainer = trainerEntity(trainerUsername);
+
+        when(traineeRepository.findByUsername(traineeUsername)).thenReturn(Optional.of(trainee));
+        when(trainerRepository.findByUsername(trainerUsername)).thenReturn(Optional.of(trainer));
+
+        when(trainingRepository.save(any(TrainingEntity.class)))
+                .thenAnswer(invocation -> {
+                    TrainingEntity entity = invocation.getArgument(0);
+                    entity.setId(100L);
+                    return entity;
+                });
+
+        Training mapped = new Training();
+        when(trainingEntityToTrainingMapper.mapTrainingEntityToTraining(any(TrainingEntity.class)))
+                .thenReturn(mapped);
 
         Training result = service.create(
-                userUsername, userPassword,
-                traineeUsername, trainerUsername,
-                trainingName, date, trainingTypeName, duration
+                creatorUsername,
+                creatorPassword,
+                traineeUsername,
+                trainerUsername,
+                trainingName,
+                date,
+                type,
+                duration
         );
 
-        verify(userAuthenticationService).authenticateUser(userUsername, userPassword);
+        assertSame(mapped, result);
 
-        verify(trainingServiceWithoutPassword).create(
-                traineeUsername, trainerUsername, trainingName, date, trainingTypeName, duration
-        );
+        verify(userAuthenticationService).authenticateUser(creatorUsername, creatorPassword);
+        verify(traineeRepository).findByUsername(traineeUsername);
+        verify(trainerRepository).findByUsername(trainerUsername);
 
-        assertSame(expectedTraining, result);
+        ArgumentCaptor<TrainingEntity> captor = ArgumentCaptor.forClass(TrainingEntity.class);
+        verify(trainingRepository).save(captor.capture());
+        TrainingEntity saved = captor.getValue();
+
+        assertSame(trainee, saved.getTrainee());
+        assertSame(trainer, saved.getTrainer());
+        assertEquals(trainingName, saved.getTrainingName());
+        assertEquals(date, saved.getTrainingDate());
+        assertEquals(type, saved.getTrainingType());
+        assertEquals(duration, saved.getTrainingDuration());
+
+        verify(trainingEntityToTrainingMapper).mapTrainingEntityToTraining(saved);
     }
 
     @Test
-    void givenAuthenticationFails_whenCreate_thenDoNotCallInnerService() {
-        String userUsername = "admin.user";
-        String userPassword = "bad";
+    void givenMissingTrainee_whenCreate_thenThrowsTraineeNotFoundException() {
+        String creatorUsername = "creator.user";
+        String creatorPassword = "creatorPwd";
+        String traineeUsername = "missing.trainee";
+        String trainerUsername = "trainer.u";
 
-        doThrow(new RuntimeException("auth failed"))
-                .when(userAuthenticationService)
-                .authenticateUser(userUsername, userPassword);
+        when(traineeRepository.findByUsername(traineeUsername)).thenReturn(Optional.empty());
 
-        assertThrows(RuntimeException.class, () ->
-                service.create(
-                        userUsername, userPassword,
-                        "trn.u", "coach.u",
-                        "Cardio", LocalDate.now(),
-                        TrainingTypeName.FITNESS, 30
+        TraineeNotFoundException ex = assertThrows(
+                TraineeNotFoundException.class,
+                () -> service.create(
+                        creatorUsername,
+                        creatorPassword,
+                        traineeUsername,
+                        trainerUsername,
+                        "Cardio",
+                        LocalDate.now(),
+                        TrainingTypeName.FITNESS,
+                        60
                 )
         );
 
-        verify(trainingServiceWithoutPassword, never())
-                .create(anyString(), anyString(), anyString(), any(), any(), anyInt());
+        assertEquals("Trainee not found for creating training: " + traineeUsername, ex.getMessage());
+
+        verify(userAuthenticationService).authenticateUser(creatorUsername, creatorPassword);
+        verify(traineeRepository).findByUsername(traineeUsername);
+        verifyNoInteractions(trainerRepository);
+        verifyNoInteractions(trainingRepository);
+        verifyNoInteractions(trainingEntityToTrainingMapper);
     }
 
     @Test
-    void givenValidCredentials_whenFindTraineeTrainings_thenAuthenticateAndDelegateToInnerService() {
+    void givenMissingTrainer_whenCreate_thenThrowsTrainerNotFoundException() {
+        String creatorUsername = "creator.user";
+        String creatorPassword = "creatorPwd";
+        String traineeUsername = "trainee.u";
+        String trainerUsername = "missing.trainer";
+
+        TraineeEntity trainee = traineeEntity(traineeUsername);
+        when(traineeRepository.findByUsername(traineeUsername)).thenReturn(Optional.of(trainee));
+        when(trainerRepository.findByUsername(trainerUsername)).thenReturn(Optional.empty());
+
+        TrainerNotFoundException ex = assertThrows(
+                TrainerNotFoundException.class,
+                () -> service.create(
+                        creatorUsername,
+                        creatorPassword,
+                        traineeUsername,
+                        trainerUsername,
+                        "Cardio",
+                        LocalDate.now(),
+                        TrainingTypeName.FITNESS,
+                        60
+                )
+        );
+
+        assertEquals("Trainer not found for creating training: " + trainerUsername, ex.getMessage());
+
+        verify(userAuthenticationService).authenticateUser(creatorUsername, creatorPassword);
+        verify(traineeRepository).findByUsername(traineeUsername);
+        verify(trainerRepository).findByUsername(trainerUsername);
+        verifyNoInteractions(trainingRepository);
+        verifyNoInteractions(trainingEntityToTrainingMapper);
+    }
+
+    @Test
+    void givenFilter_whenFindTraineeTrainings_thenPassFilterValuesToRepositoryAndMapResult() {
+        String traineeUsername = "trainee.u";
+        String password = "pwd";
+        LocalDate fromDate = LocalDate.of(2024, 1, 1);
+        LocalDate toDate = LocalDate.of(2024, 1, 31);
+        String trainerName = "Alex";
+        TrainingTypeName type = TrainingTypeName.FITNESS;
+
+        TraineeFilter filter = new TraineeFilter(fromDate, toDate, trainerName, type);
+
+        TrainingEntity entity = trainingEntity(1L);
+        when(trainingRepository.findTraineeTrainings(traineeUsername, fromDate, toDate, trainerName, type))
+                .thenReturn(List.of(entity));
+
+        Training mapped = new Training();
+        when(trainingEntityToTrainingMapper.mapTrainingEntityToTraining(entity)).thenReturn(mapped);
+
+        List<Training> result = service.findTraineeTrainings(traineeUsername, password, filter);
+
+        assertEquals(1, result.size());
+        assertSame(mapped, result.getFirst());
+
+        verify(userAuthenticationService).authenticateUser(traineeUsername, password);
+        verify(trainingRepository).findTraineeTrainings(traineeUsername, fromDate, toDate, trainerName, type);
+        verify(trainingEntityToTrainingMapper).mapTrainingEntityToTraining(entity);
+    }
+
+    @Test
+    void givenNullFilter_whenFindTraineeTrainings_thenUsesEmptyFilter() {
         String traineeUsername = "trainee.u";
         String password = "pwd";
 
-        TraineeFilter traineeFilter = new TraineeFilter(
-                LocalDate.of(2024, 1, 1),
-                LocalDate.of(2024, 1, 31),
-                "Alex",
-                TrainingTypeName.STRETCHING
-        );
+        TrainingEntity entity = trainingEntity(1L);
+        when(trainingRepository.findTraineeTrainings(traineeUsername, null, null, null, null))
+                .thenReturn(List.of(entity));
 
-        Training training1 = training(1L);
-        Training training2 = training(2L);
+        Training mapped = new Training();
+        when(trainingEntityToTrainingMapper.mapTrainingEntityToTraining(entity)).thenReturn(mapped);
 
-        when(trainingServiceWithoutPassword.findTraineeTrainings(traineeUsername, traineeFilter))
-                .thenReturn(List.of(training1, training2));
+        List<Training> result = service.findTraineeTrainings(traineeUsername, password, null);
 
-        List<Training> result = service.findTraineeTrainings(traineeUsername, password, traineeFilter);
+        assertEquals(1, result.size());
+        assertSame(mapped, result.getFirst());
 
-        verify(userAuthenticationService).authenticateTrainee(traineeUsername, password);
-        verify(trainingServiceWithoutPassword).findTraineeTrainings(traineeUsername, traineeFilter);
-
-        assertEquals(2, result.size());
-        assertSame(training1, result.get(0));
-        assertSame(training2, result.get(1));
+        verify(userAuthenticationService).authenticateUser(traineeUsername, password);
+        verify(trainingRepository).findTraineeTrainings(traineeUsername, null, null, null, null);
+        verify(trainingEntityToTrainingMapper).mapTrainingEntityToTraining(entity);
     }
 
     @Test
-    void givenAuthenticationFails_whenFindTraineeTrainings_thenDoNotCallInnerService() {
-        String traineeUsername = "trainee.u";
-        String password = "bad";
+    void givenFilter_whenFindTrainerTrainings_thenPassFilterValuesToRepositoryAndMapResult() {
+        String trainerUsername = "trainer.u";
+        String password = "pwd";
+        LocalDate fromDate = LocalDate.of(2024, 2, 1);
+        LocalDate toDate = LocalDate.of(2024, 2, 28);
+        String traineeName = "Peter";
 
-        doThrow(new RuntimeException("auth failed"))
-                .when(userAuthenticationService)
-                .authenticateTrainee(traineeUsername, password);
+        TrainerFilter filter = new TrainerFilter(fromDate, toDate, traineeName);
 
-        assertThrows(RuntimeException.class, () ->
-                service.findTraineeTrainings(traineeUsername, password, null)
-        );
+        TrainingEntity entity = trainingEntity(2L);
+        when(trainingRepository.findTrainerTrainings(trainerUsername, fromDate, toDate, traineeName))
+                .thenReturn(List.of(entity));
 
-        verify(trainingServiceWithoutPassword, never())
-                .findTraineeTrainings(anyString(), any());
+        Training mapped = new Training();
+        when(trainingEntityToTrainingMapper.mapTrainingEntityToTraining(entity)).thenReturn(mapped);
+
+        List<Training> result = service.findTrainerTrainings(trainerUsername, password, filter);
+
+        assertEquals(1, result.size());
+        assertSame(mapped, result.getFirst());
+
+        verify(userAuthenticationService).authenticateUser(trainerUsername, password);
+        verify(trainingRepository).findTrainerTrainings(trainerUsername, fromDate, toDate, traineeName);
+        verify(trainingEntityToTrainingMapper).mapTrainingEntityToTraining(entity);
     }
 
     @Test
-    void givenValidCredentials_whenFindTrainerTrainings_thenAuthenticateAndDelegateToInnerService() {
+    void givenNullFilter_whenFindTrainerTrainings_thenUsesEmptyFilter() {
         String trainerUsername = "trainer.u";
         String password = "pwd";
 
-        TrainerFilter trainerFilter = new TrainerFilter(
-                LocalDate.of(2024, 2, 1),
-                LocalDate.of(2024, 2, 28),
-                "John"
-        );
+        TrainingEntity entity = trainingEntity(2L);
+        when(trainingRepository.findTrainerTrainings(trainerUsername, null, null, null))
+                .thenReturn(List.of(entity));
 
-        Training training1 = training(3L);
-        Training training2 = training(4L);
+        Training mapped = new Training();
+        when(trainingEntityToTrainingMapper.mapTrainingEntityToTraining(entity)).thenReturn(mapped);
 
-        when(trainingServiceWithoutPassword.findTrainerTrainings(trainerUsername, trainerFilter))
-                .thenReturn(List.of(training1, training2));
+        List<Training> result = service.findTrainerTrainings(trainerUsername, password, null);
 
-        List<Training> result = service.findTrainerTrainings(trainerUsername, password, trainerFilter);
+        assertEquals(1, result.size());
+        assertSame(mapped, result.getFirst());
 
-        verify(userAuthenticationService).authenticateTrainer(trainerUsername, password);
-        verify(trainingServiceWithoutPassword).findTrainerTrainings(trainerUsername, trainerFilter);
-
-        assertEquals(2, result.size());
-        assertSame(training1, result.get(0));
-        assertSame(training2, result.get(1));
-    }
-
-    @Test
-    void givenAuthenticationFails_whenFindTrainerTrainings_thenDoNotCallInnerService() {
-        String trainerUsername = "trainer.u";
-        String password = "bad";
-
-        doThrow(new RuntimeException("auth failed"))
-                .when(userAuthenticationService)
-                .authenticateTrainer(trainerUsername, password);
-
-        assertThrows(RuntimeException.class, () ->
-                service.findTrainerTrainings(trainerUsername, password, null)
-        );
-
-        verify(trainingServiceWithoutPassword, never())
-                .findTrainerTrainings(anyString(), any());
+        verify(userAuthenticationService).authenticateUser(trainerUsername, password);
+        verify(trainingRepository).findTrainerTrainings(trainerUsername, null, null, null);
+        verify(trainingEntityToTrainingMapper).mapTrainingEntityToTraining(entity);
     }
 }

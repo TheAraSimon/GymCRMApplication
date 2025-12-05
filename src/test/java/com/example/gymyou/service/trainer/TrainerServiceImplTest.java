@@ -3,7 +3,7 @@ package com.example.gymyou.service.trainer;
 import com.example.gymyou.exception.AuthenticationException;
 import com.example.gymyou.model.Trainer;
 import com.example.gymyou.model.TrainingTypeName;
-import com.example.gymyou.service.UserAuthenticationService;
+import com.example.gymyou.service.users.UserAuthenticationService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.InOrder;
@@ -58,7 +58,7 @@ class TrainerServiceImplTest {
         Trainer result = service.getTrainerByUsername(username, password);
 
         InOrder inOrder = inOrder(userAuthenticationService, trainerServiceWithoutPassword);
-        inOrder.verify(userAuthenticationService).authenticateTrainer(username, password);
+        inOrder.verify(userAuthenticationService).authenticateUser(username, password);
         inOrder.verify(trainerServiceWithoutPassword).getTrainerByUsername(username);
 
         assertSame(trainer, result);
@@ -70,7 +70,7 @@ class TrainerServiceImplTest {
         String password = "bad";
 
         doThrow(new AuthenticationException("Bad credentials"))
-                .when(userAuthenticationService).authenticateTrainer(username, password);
+                .when(userAuthenticationService).authenticateUser(username, password);
 
         assertThrows(AuthenticationException.class,
                 () -> service.getTrainerByUsername(username, password));
@@ -92,7 +92,7 @@ class TrainerServiceImplTest {
         Trainer result = service.update(username, password, specialization, isActive);
 
         InOrder inOrder = inOrder(userAuthenticationService, trainerServiceWithoutPassword);
-        inOrder.verify(userAuthenticationService).authenticateTrainer(username, password);
+        inOrder.verify(userAuthenticationService).authenticateUser(username, password);
         inOrder.verify(trainerServiceWithoutPassword).update(username, specialization, isActive);
 
         assertSame(trainer, result);
@@ -104,7 +104,7 @@ class TrainerServiceImplTest {
         String password = "bad";
 
         doThrow(new AuthenticationException("Bad credentials"))
-                .when(userAuthenticationService).authenticateTrainer(username, password);
+                .when(userAuthenticationService).authenticateUser(username, password);
 
         assertThrows(AuthenticationException.class,
                 () -> service.update(username, password, TrainingTypeName.FITNESS, true));
@@ -120,7 +120,7 @@ class TrainerServiceImplTest {
         service.changePassword(username, oldPassword);
 
         InOrder inOrder = inOrder(userAuthenticationService, trainerServiceWithoutPassword);
-        inOrder.verify(userAuthenticationService).authenticateTrainer(username, oldPassword);
+        inOrder.verify(userAuthenticationService).authenticateUser(username, oldPassword);
         inOrder.verify(trainerServiceWithoutPassword).changePassword(username);
     }
 
@@ -130,7 +130,7 @@ class TrainerServiceImplTest {
         String oldPassword = "bad";
 
         doThrow(new AuthenticationException("Bad credentials"))
-                .when(userAuthenticationService).authenticateTrainer(username, oldPassword);
+                .when(userAuthenticationService).authenticateUser(username, oldPassword);
 
         assertThrows(AuthenticationException.class,
                 () -> service.changePassword(username, oldPassword));
@@ -146,7 +146,7 @@ class TrainerServiceImplTest {
         service.activate(username, password);
 
         InOrder inOrder = inOrder(userAuthenticationService, trainerServiceWithoutPassword);
-        inOrder.verify(userAuthenticationService).authenticateTrainer(username, password);
+        inOrder.verify(userAuthenticationService).authenticateUser(username, password);
         inOrder.verify(trainerServiceWithoutPassword).activate(username);
     }
 
@@ -156,7 +156,7 @@ class TrainerServiceImplTest {
         String password = "bad";
 
         doThrow(new AuthenticationException("Bad credentials"))
-                .when(userAuthenticationService).authenticateTrainer(username, password);
+                .when(userAuthenticationService).authenticateUser(username, password);
 
         assertThrows(AuthenticationException.class,
                 () -> service.activate(username, password));
@@ -172,7 +172,7 @@ class TrainerServiceImplTest {
         service.deactivate(username, password);
 
         InOrder inOrder = inOrder(userAuthenticationService, trainerServiceWithoutPassword);
-        inOrder.verify(userAuthenticationService).authenticateTrainer(username, password);
+        inOrder.verify(userAuthenticationService).authenticateUser(username, password);
         inOrder.verify(trainerServiceWithoutPassword).deactivate(username);
     }
 
@@ -182,7 +182,7 @@ class TrainerServiceImplTest {
         String password = "bad";
 
         doThrow(new AuthenticationException("Bad credentials"))
-                .when(userAuthenticationService).authenticateTrainer(username, password);
+                .when(userAuthenticationService).authenticateUser(username, password);
 
         assertThrows(AuthenticationException.class,
                 () -> service.deactivate(username, password));

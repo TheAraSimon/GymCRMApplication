@@ -2,7 +2,7 @@ package com.example.gymyou.service.trainee;
 
 import com.example.gymyou.model.Trainee;
 import com.example.gymyou.model.Trainer;
-import com.example.gymyou.service.UserAuthenticationService;
+import com.example.gymyou.service.users.UserAuthenticationService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -28,7 +28,7 @@ public class TraineeServiceImpl implements TraineeService {
     @Override
     @Transactional(readOnly = true)
     public Trainee getTraineeByUsername(String username, String password) {
-        userAuthenticationService.authenticateTrainee(username, password);
+        userAuthenticationService.authenticateUser(username, password);
         return traineeServiceWithoutPassword.getTraineeByUsername(username);
     }
 
@@ -36,49 +36,49 @@ public class TraineeServiceImpl implements TraineeService {
     @Transactional
     public Trainee update(String username, String password,
                           LocalDate dateOfBirth, String address, Boolean isActive) {
-        userAuthenticationService.authenticateTrainee(username, password);
+        userAuthenticationService.authenticateUser(username, password);
         return traineeServiceWithoutPassword.update(username, dateOfBirth, address, isActive);
     }
 
     @Override
     @Transactional
     public void changePassword(String username, String oldPassword) {
-        userAuthenticationService.authenticateTrainee(username, oldPassword);
+        userAuthenticationService.authenticateUser(username, oldPassword);
         traineeServiceWithoutPassword.changePassword(username);
     }
 
     @Override
     @Transactional
     public void activate(String username, String password) {
-        userAuthenticationService.authenticateTrainee(username, password);
+        userAuthenticationService.authenticateUser(username, password);
         traineeServiceWithoutPassword.activate(username);
     }
 
     @Override
     @Transactional
     public void deactivate(String username, String password) {
-        userAuthenticationService.authenticateTrainee(username, password);
+        userAuthenticationService.authenticateUser(username, password);
         traineeServiceWithoutPassword.deactivate(username);
     }
 
     @Override
     @Transactional
     public void deleteByUsername(String username, String password) {
-        userAuthenticationService.authenticateTrainee(username, password);
+        userAuthenticationService.authenticateUser(username, password);
         traineeServiceWithoutPassword.deleteByUsername(username);
     }
 
     @Override
     @Transactional
     public void updateTrainersOfTrainee(String traineeUsername, String password, List<String> trainerUsernames) {
-        userAuthenticationService.authenticateTrainee(traineeUsername, password);
+        userAuthenticationService.authenticateUser(traineeUsername, password);
         traineeServiceWithoutPassword.updateTrainersOfTrainee(traineeUsername, trainerUsernames);
     }
 
     @Override
     @Transactional(readOnly = true)
     public List<Trainer> findNotAssignedTrainersToTrainee(String traineeUsername, String traineePassword) {
-        userAuthenticationService.authenticateTrainee(traineeUsername, traineePassword);
+        userAuthenticationService.authenticateUser(traineeUsername, traineePassword);
         return traineeServiceWithoutPassword.findNotAssignedTrainersToTrainee(traineeUsername);
     }
 }

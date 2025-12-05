@@ -8,8 +8,9 @@ import com.example.gymyou.model.Trainee;
 import com.example.gymyou.model.Trainer;
 import com.example.gymyou.repository.TraineeRepository;
 import com.example.gymyou.repository.TrainerRepository;
-import com.example.gymyou.service.Mappers;
-import com.example.gymyou.util.UsernamePasswordService;
+import com.example.gymyou.service.mappers.TraineeEntityToTraineeMapper;
+import com.example.gymyou.service.mappers.TrainerEntityToTrainerMapper;
+import com.example.gymyou.service.users.UsernamePasswordService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.*;
@@ -28,7 +29,9 @@ class TraineeServiceWithoutPasswordImplTest {
     @Mock
     private UsernamePasswordService usernamePasswordService;
     @Mock
-    private Mappers mappers;
+    private TraineeEntityToTraineeMapper traineeEntityToTraineeMapper;
+    @Mock
+    private TrainerEntityToTrainerMapper trainerEntityToTraineeMapper;
 
     private TraineeServiceWithoutPasswordImpl service;
 
@@ -36,7 +39,8 @@ class TraineeServiceWithoutPasswordImplTest {
     void setUp() {
         MockitoAnnotations.openMocks(this);
         service = new TraineeServiceWithoutPasswordImpl(
-                traineeRepository, trainerRepository, usernamePasswordService, mappers
+                traineeRepository, trainerRepository, usernamePasswordService,
+                traineeEntityToTraineeMapper, trainerEntityToTraineeMapper
         );
     }
 
@@ -83,7 +87,7 @@ class TraineeServiceWithoutPasswordImplTest {
         Trainee trainee = new Trainee();
         trainee.setUsername("John.Doe");
         trainee.setPassword("pwd123");
-        when(mappers.mapTraineeEntityToTrainee(any(TraineeEntity.class))).thenReturn(trainee);
+        when(traineeEntityToTraineeMapper.mapTraineeEntityToTrainee(any(TraineeEntity.class))).thenReturn(trainee);
 
         Trainee result = service.create(first, last, dateOfBirth, address);
 
@@ -100,7 +104,7 @@ class TraineeServiceWithoutPasswordImplTest {
         assertEquals(address, saved.getAddress());
 
         assertSame(trainee, result);
-        verify(mappers).mapTraineeEntityToTrainee(saved);
+        verify(traineeEntityToTraineeMapper).mapTraineeEntityToTrainee(saved);
     }
 
     @Test
@@ -109,13 +113,13 @@ class TraineeServiceWithoutPasswordImplTest {
         when(traineeRepository.findByUsername("John.Doe")).thenReturn(Optional.of(traineeEntity));
 
         Trainee trainee = new Trainee();
-        when(mappers.mapTraineeEntityToTrainee(traineeEntity)).thenReturn(trainee);
+        when(traineeEntityToTraineeMapper.mapTraineeEntityToTrainee(traineeEntity)).thenReturn(trainee);
 
         Trainee result = service.getTraineeByUsername("John.Doe");
 
         assertSame(trainee, result);
         verify(traineeRepository).findByUsername("John.Doe");
-        verify(mappers).mapTraineeEntityToTrainee(traineeEntity);
+        verify(traineeEntityToTraineeMapper).mapTraineeEntityToTrainee(traineeEntity);
     }
 
     @Test
@@ -131,7 +135,7 @@ class TraineeServiceWithoutPasswordImplTest {
 
         when(traineeRepository.save(any(TraineeEntity.class))).thenAnswer(inv -> inv.getArgument(0));
         Trainee trainee = new Trainee();
-        when(mappers.mapTraineeEntityToTrainee(any(TraineeEntity.class))).thenReturn(trainee);
+        when(traineeEntityToTraineeMapper.mapTraineeEntityToTrainee(any(TraineeEntity.class))).thenReturn(trainee);
 
         Trainee result = service.update("John.Doe",
                 LocalDate.of(2000, 12, 31), "New Address", false);
@@ -147,7 +151,7 @@ class TraineeServiceWithoutPasswordImplTest {
         TraineeEntity traineeEntity = traineeEntity("John.Doe", true, LocalDate.of(1990, 1, 1), "Old");
         when(traineeRepository.findByUsername("John.Doe")).thenReturn(Optional.of(traineeEntity));
         when(traineeRepository.save(any(TraineeEntity.class))).thenAnswer(inv -> inv.getArgument(0));
-        when(mappers.mapTraineeEntityToTrainee(any(TraineeEntity.class))).thenReturn(new Trainee());
+        when(traineeEntityToTraineeMapper.mapTraineeEntityToTrainee(any(TraineeEntity.class))).thenReturn(new Trainee());
 
         service.update("John.Doe", null, null, null);
 
@@ -296,15 +300,15 @@ class TraineeServiceWithoutPasswordImplTest {
 
         Trainer m1 = new Trainer();
         Trainer m2 = new Trainer();
-        when(mappers.mapTrainerEntityToTrainer(traineeEntity1)).thenReturn(m1);
-        when(mappers.mapTrainerEntityToTrainer(traineeEntity2)).thenReturn(m2);
+        when(trainerEntityToTraineeMapper.mapTrainerEntityToTrainer(traineeEntity1)).thenReturn(m1);
+        when(trainerEntityToTraineeMapper.mapTrainerEntityToTrainer(traineeEntity2)).thenReturn(m2);
 
         List<Trainer> result = service.findNotAssignedTrainersToTrainee("trainee.u");
 
         assertEquals(2, result.size());
         assertSame(m1, result.get(0));
         assertSame(m2, result.get(1));
-        verify(mappers).mapTrainerEntityToTrainer(traineeEntity1);
-        verify(mappers).mapTrainerEntityToTrainer(traineeEntity2);
+        verify(trainerEntityToTraineeMapper).mapTrainerEntityToTrainer(traineeEntity1);
+        verify(trainerEntityToTraineeMapper).mapTrainerEntityToTrainer(traineeEntity2);
     }
 }
