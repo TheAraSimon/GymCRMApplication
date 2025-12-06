@@ -1,4 +1,4 @@
-package com.example.gymyou.service.mappers;
+package com.example.gymyou.service.mappers.trainee;
 
 import com.example.gymyou.entity.TraineeEntity;
 import com.example.gymyou.model.Trainee;

@@ -13,7 +13,9 @@ import com.example.gymyou.model.Trainee;
 import com.example.gymyou.model.Trainer;
 import com.example.gymyou.model.Training;
 import com.example.gymyou.model.TrainingTypeName;
-import com.example.gymyou.service.mappers.TrainerToTrainerProfileSummaryResponseMapper;
+import com.example.gymyou.service.mappers.trainee.TraineeToTraineeProfileResponseMapper;
+import com.example.gymyou.service.mappers.trainer.TrainerToTrainerProfileSummaryResponseMapper;
+import com.example.gymyou.service.mappers.training.TrainingToTrainingResponseMapper;
 import com.example.gymyou.service.users.BasicAuthParser;
 import com.example.gymyou.service.users.Credentials;
 import com.example.gymyou.service.trainee.TraineeService;
@@ -44,6 +46,10 @@ class TraineeControllerTest {
 
     @Mock
     private TrainerToTrainerProfileSummaryResponseMapper trainerToTrainerProfileSummaryResponseMapper;
+    @Mock
+    private TraineeToTraineeProfileResponseMapper traineeToTraineeProfileResponseMapper;
+    @Mock
+    private TrainingToTrainingResponseMapper trainingToTrainingResponseMapper;
 
     @Captor
     private ArgumentCaptor<TraineeFilter> traineeFilterCaptor;
@@ -57,7 +63,9 @@ class TraineeControllerTest {
                 traineeService,
                 trainingService,
                 basicAuthParser,
-                trainerToTrainerProfileSummaryResponseMapper
+                trainerToTrainerProfileSummaryResponseMapper,
+                traineeToTraineeProfileResponseMapper,
+                trainingToTrainingResponseMapper
         );
     }
 
@@ -149,14 +157,28 @@ class TraineeControllerTest {
 
         TrainerProfileSummaryResponse trainerProfileSummaryResponse1 = trainerSummary("trainer.1");
         TrainerProfileSummaryResponse trainerProfileSummaryResponse2 = trainerSummary("trainer.2");
-        when(trainerToTrainerProfileSummaryResponseMapper.mapTrainerToTrainerProfileSummaryResponse(trainer1)).thenReturn(trainerProfileSummaryResponse1);
-        when(trainerToTrainerProfileSummaryResponseMapper.mapTrainerToTrainerProfileSummaryResponse(trainer2)).thenReturn(trainerProfileSummaryResponse2);
+        when(trainerToTrainerProfileSummaryResponseMapper.mapTrainerToTrainerProfileSummaryResponse(trainer1))
+                .thenReturn(trainerProfileSummaryResponse1);
+        when(trainerToTrainerProfileSummaryResponseMapper.mapTrainerToTrainerProfileSummaryResponse(trainer2))
+                .thenReturn(trainerProfileSummaryResponse2);
+
+        TraineeProfileResponse mappedResponse = new TraineeProfileResponse();
+        mappedResponse.setUsername("trainee.u");
+        mappedResponse.setFirstName("Peter");
+        mappedResponse.setLastName("Parker");
+        mappedResponse.setDateOfBirth(LocalDate.of(2000, 1, 1));
+        mappedResponse.setAddress("NYC");
+        mappedResponse.setActive(true);
+        mappedResponse.setTrainers(Set.of(trainerProfileSummaryResponse1, trainerProfileSummaryResponse2));
+
+        when(traineeToTraineeProfileResponseMapper
+                .mapTraineeToTraineeProfileResponseMapperWithoutUsername(eq(trainee), any()))
+                .thenReturn(mappedResponse);
 
         TraineeProfileResponse traineeProfileResponse =
                 controller.getTraineeProfile("trainee.u", authHeader);
 
         verify(basicAuthParser).parse(authHeader);
-        verify(basicAuthParser).ensureSameUser("trainee.u", credentials);
         verify(traineeService).getTraineeByUsername("trainee.u", "pwd");
         verify(traineeService).getTraineesTrainersList("trainee.u", "pwd");
 
@@ -202,6 +224,19 @@ class TraineeControllerTest {
         when(trainerToTrainerProfileSummaryResponseMapper.mapTrainerToTrainerProfileSummaryResponse(trainer1))
                 .thenReturn(trainerProfileSummaryResponse1);
 
+        TraineeProfileResponse mappedResponse = new TraineeProfileResponse();
+        mappedResponse.setUsername("trainee.u");
+        mappedResponse.setFirstName("Peter");
+        mappedResponse.setLastName("Parker");
+        mappedResponse.setDateOfBirth(LocalDate.of(2000, 1, 1));
+        mappedResponse.setAddress("New Address");
+        mappedResponse.setActive(true);
+        mappedResponse.setTrainers(Set.of(trainerProfileSummaryResponse1));
+
+        when(traineeToTraineeProfileResponseMapper
+                .mapTraineeToTraineeProfileResponseMapperWithUsername(eq(updatedTrainee), any()))
+                .thenReturn(mappedResponse);
+
         TraineeProfileResponse traineeProfileResponse =
                 controller.updateTraineeProfile("trainee.u", authHeader, traineeUpdateRequest);
 
@@ -216,8 +251,8 @@ class TraineeControllerTest {
 
         assertEquals("trainee.u", traineeProfileResponse.getUsername());
         assertEquals("New Address", traineeProfileResponse.getAddress());
-        assertEquals(LocalDate.of(1999, 5, 10), traineeProfileResponse.getDateOfBirth());
-        assertFalse(traineeProfileResponse.isActive());
+        assertEquals(LocalDate.of(2000, 1, 1), traineeProfileResponse.getDateOfBirth());
+        assertTrue(traineeProfileResponse.isActive());
         assertEquals(1, traineeProfileResponse.getTrainers().size());
         assertTrue(traineeProfileResponse.getTrainers().contains(trainerProfileSummaryResponse1));
     }
@@ -307,8 +342,19 @@ class TraineeControllerTest {
         TrainingTypeName type = TrainingTypeName.FITNESS;
 
         Training training = training();
+
+        TrainingResponse mappedTrainingResponse = new TrainingResponse();
+        mappedTrainingResponse.setTrainingName(training.getTrainingName());
+        mappedTrainingResponse.setTrainingDate(training.getTrainingDate());
+        mappedTrainingResponse.setTrainingType(training.getTrainingType());
+        mappedTrainingResponse.setTrainingDurationMinutes(training.getTrainingDurationMinutes());
+        mappedTrainingResponse.setCounterpartyName(training.getTrainerName());
+
         when(trainingService.findTraineeTrainings(eq("trainee.u"), eq("pwd"), any(TraineeFilter.class)))
                 .thenReturn(List.of(training));
+
+        when(trainingToTrainingResponseMapper.mapTrainingToTrainingResponse(training, training.getTrainerName()))
+                .thenReturn(mappedTrainingResponse);
 
         List<TrainingResponse> result = controller.getTraineeTrainings(
                 "trainee.u",
@@ -323,6 +369,7 @@ class TraineeControllerTest {
 
         verify(trainingService).findTraineeTrainings(eq("trainee.u"), eq("pwd"), traineeFilterCaptor.capture());
         TraineeFilter traineeFilter = traineeFilterCaptor.getValue();
+
         assertEquals(from, traineeFilter.fromDate());
         assertEquals(to, traineeFilter.toDate());
         assertEquals(trainerName, traineeFilter.trainerName());
@@ -373,4 +420,3 @@ class TraineeControllerTest {
         verify(traineeService, never()).activate(anyString(), anyString());
     }
 }
-

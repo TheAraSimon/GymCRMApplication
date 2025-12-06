@@ -11,7 +11,9 @@ import com.example.gymyou.logging.TransactionContext;
 import com.example.gymyou.model.Trainer;
 import com.example.gymyou.model.Trainee;
 import com.example.gymyou.model.Training;
-import com.example.gymyou.service.mappers.TraineeToTraineeProfileSummaryResponseMapper;
+import com.example.gymyou.service.mappers.trainee.TraineeToTraineeProfileSummaryResponseMapper;
+import com.example.gymyou.service.mappers.trainer.TrainerToTrainerProfileResponseMapper;
+import com.example.gymyou.service.mappers.training.TrainingToTrainingResponseMapper;
 import com.example.gymyou.service.users.BasicAuthParser;
 import com.example.gymyou.service.users.Credentials;
 import com.example.gymyou.service.trainer.TrainerService;
@@ -42,6 +44,8 @@ public class TrainerController {
     private final TrainingService trainingService;
     private final BasicAuthParser basicAuthParser;
     private final TraineeToTraineeProfileSummaryResponseMapper traineeToTraineeProfileSummaryResponseMapper;
+    private final TrainerToTrainerProfileResponseMapper trainerToTrainerProfileResponseMapper;
+    private final TrainingToTrainingResponseMapper trainingToTrainingResponseMapper;
 
     @PostMapping("/registration")
     @ApiOperation("Register new trainer")
@@ -69,7 +73,6 @@ public class TrainerController {
         Credentials credentials = basicAuthParser.parse(authorization);
         log.info("txId={} [TrainerController] Get trainer profile by username: {}",
                 TransactionContext.getTransactionId(), credentials.username());
-        basicAuthParser.ensureSameUser(username, credentials);
 
         Trainer trainer = trainerService.getTrainerByUsername(username, credentials.password());
         Set<Trainee> trainees = trainerService.getTrainersTraineesList(username, credentials.password());
@@ -78,14 +81,8 @@ public class TrainerController {
                 .map(traineeToTraineeProfileSummaryResponseMapper::mapTraineeToTraineeProfileSummaryResponse)
                 .collect(Collectors.toSet());
 
-        TrainerProfileResponse trainerProfileResponse = new TrainerProfileResponse();
-        trainerProfileResponse.setFirstName(trainer.getFirstName());
-        trainerProfileResponse.setLastName(trainer.getLastName());
-        trainerProfileResponse.setSpecialization(trainer.getSpecialization());
-        trainerProfileResponse.setActive(trainer.isActive());
-        trainerProfileResponse.setTrainees(traineeProfileSummaryResponseSet);
-
-        return trainerProfileResponse;
+        return trainerToTrainerProfileResponseMapper
+                .mapTrainerToTrainerProfileResponseMapperWithoutUsername(trainer, traineeProfileSummaryResponseSet);
     }
 
     @PutMapping("/{username}")
@@ -112,15 +109,8 @@ public class TrainerController {
                 .map(traineeToTraineeProfileSummaryResponseMapper::mapTraineeToTraineeProfileSummaryResponse)
                 .collect(Collectors.toSet());
 
-        TrainerProfileResponse trainerProfileResponse = new TrainerProfileResponse();
-        trainerProfileResponse.setUsername(trainer.getUsername());
-        trainerProfileResponse.setFirstName(trainer.getFirstName());
-        trainerProfileResponse.setLastName(trainer.getLastName());
-        trainerProfileResponse.setSpecialization(trainer.getSpecialization());
-        trainerProfileResponse.setActive(trainer.isActive());
-        trainerProfileResponse.setTrainees(traineeProfileSummaryResponseSet);
-
-        return trainerProfileResponse;
+        return trainerToTrainerProfileResponseMapper
+                .mapTrainerToTrainerProfileResponseMapperWithUsername(trainer, traineeProfileSummaryResponseSet);
     }
 
     @GetMapping("/{username}/trainings")
@@ -143,15 +133,7 @@ public class TrainerController {
         List<Training> trainings = trainingService.findTrainerTrainings(username, credentials.password(), trainerFilter);
 
         return trainings.stream()
-                .map(training -> {
-                    TrainingResponse trainingResponse = new TrainingResponse();
-                    trainingResponse.setTrainingName(training.getTrainingName());
-                    trainingResponse.setTrainingDate(training.getTrainingDate());
-                    trainingResponse.setTrainingType(training.getTrainingType());
-                    trainingResponse.setTrainingDurationMinutes(training.getTrainingDurationMinutes());
-                    trainingResponse.setCounterpartyName(training.getTraineeName());
-                    return trainingResponse;
-                }).toList();
+                .map(training -> trainingToTrainingResponseMapper.mapTrainingToTrainingResponse(training, training.getTraineeName())).toList();
     }
 
     @PatchMapping("/{username}/activation")

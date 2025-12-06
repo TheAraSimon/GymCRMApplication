@@ -1,4 +1,4 @@
-package com.example.gymyou.service.mappers;
+package com.example.gymyou.service.mappers.trainer;
 
 import com.example.gymyou.dto.trainer.TrainerProfileSummaryResponse;
 import com.example.gymyou.model.Trainer;

@@ -10,7 +10,7 @@ import com.example.gymyou.model.TrainingTypeName;
 import com.example.gymyou.repository.TraineeRepository;
 import com.example.gymyou.repository.TrainerRepository;
 import com.example.gymyou.repository.TrainingRepository;
-import com.example.gymyou.service.mappers.TrainingEntityToTrainingMapper;
+import com.example.gymyou.service.mappers.training.TrainingEntityToTrainingMapper;
 import com.example.gymyou.service.users.UserAuthenticationService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;

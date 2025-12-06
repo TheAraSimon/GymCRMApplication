@@ -12,7 +12,7 @@ import com.example.gymyou.repository.TraineeRepository;
 import com.example.gymyou.repository.TrainerRepository;
 import com.example.gymyou.repository.TrainingRepository;
 import com.example.gymyou.service.users.UserAuthenticationService;
-import com.example.gymyou.service.mappers.TrainingEntityToTrainingMapper;
+import com.example.gymyou.service.mappers.training.TrainingEntityToTrainingMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
