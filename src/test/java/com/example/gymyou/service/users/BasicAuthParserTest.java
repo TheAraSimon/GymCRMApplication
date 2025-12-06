@@ -11,11 +11,11 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class BasicAuthParserTest {
 
-    private BasicAuthParser parser;
+    private BasicAuthParser basicAuthParser;
 
     @BeforeEach
     void setUp() {
-        parser = new BasicAuthParser();
+        basicAuthParser = new BasicAuthParser();
     }
 
     private String basicHeader() {
@@ -28,7 +28,7 @@ class BasicAuthParserTest {
     void givenValidBasicHeader_whenParse_thenReturnsCredentials() {
         String header = basicHeader();
 
-        Credentials result = parser.parse(header);
+        Credentials result = basicAuthParser.parse(header);
 
         assertEquals("Ara.Simon", result.username());
         assertEquals("Password1", result.password());
@@ -38,7 +38,7 @@ class BasicAuthParserTest {
     void givenNullHeader_whenParse_thenThrowsAuthenticationException() {
         AuthenticationException e = assertThrows(
                 AuthenticationException.class,
-                () -> parser.parse(null)
+                () -> basicAuthParser.parse(null)
         );
 
         assertEquals("Missing or invalid Authorization header", e.getMessage());
@@ -50,7 +50,7 @@ class BasicAuthParserTest {
 
         AuthenticationException e = assertThrows(
                 AuthenticationException.class,
-                () -> parser.parse(header)
+                () -> basicAuthParser.parse(header)
         );
 
         assertEquals("Missing or invalid Authorization header", e.getMessage());
@@ -62,7 +62,7 @@ class BasicAuthParserTest {
 
         AuthenticationException e = assertThrows(
                 AuthenticationException.class,
-                () -> parser.parse(header)
+                () -> basicAuthParser.parse(header)
         );
 
         assertEquals("Invalid Basic users encoding", e.getMessage());
@@ -76,7 +76,7 @@ class BasicAuthParserTest {
 
         AuthenticationException e = assertThrows(
                 AuthenticationException.class,
-                () -> parser.parse(header)
+                () -> basicAuthParser.parse(header)
         );
 
         assertEquals("Invalid Basic users format", e.getMessage());
@@ -90,7 +90,7 @@ class BasicAuthParserTest {
 
         AuthenticationException e = assertThrows(
                 AuthenticationException.class,
-                () -> parser.parse(header)
+                () -> basicAuthParser.parse(header)
         );
 
         assertEquals("Invalid Basic users format", e.getMessage());

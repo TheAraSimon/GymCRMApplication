@@ -14,15 +14,16 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
 class UserAuthenticationServiceTest {
+
     @Mock
     private UserRepository userRepository;
 
-    private UserAuthenticationService service;
+    private UserAuthenticationService userAuthenticationService;
 
     @BeforeEach
     void setUp() {
         MockitoAnnotations.openMocks(this);
-        service = new UserAuthenticationService(userRepository);
+        userAuthenticationService = new UserAuthenticationService(userRepository);
     }
 
     private UserEntity activeUser(String password) {
@@ -39,7 +40,7 @@ class UserAuthenticationServiceTest {
         UserEntity userEntity = activeUser("pwd");
         when(userRepository.findByUsername("user1")).thenReturn(Optional.of(userEntity));
 
-        UserEntity result = service.authenticate("user1", "pwd");
+        UserEntity result = userAuthenticationService.authenticate("user1", "pwd");
 
         assertSame(userEntity, result);
         verify(userRepository).findByUsername("user1");
@@ -51,7 +52,7 @@ class UserAuthenticationServiceTest {
 
         AuthenticationException e = assertThrows(
                 AuthenticationException.class,
-                () -> service.authenticate("missing", "pwd")
+                () -> userAuthenticationService.authenticate("missing", "pwd")
         );
 
         assertEquals("User not found: missing", e.getMessage());
@@ -65,7 +66,7 @@ class UserAuthenticationServiceTest {
 
         AuthenticationException e = assertThrows(
                 AuthenticationException.class,
-                () -> service.authenticate("user1", "wrong")
+                () -> userAuthenticationService.authenticate("user1", "wrong")
         );
 
         assertEquals("Bad credentials", e.getMessage());
@@ -77,7 +78,7 @@ class UserAuthenticationServiceTest {
         UserEntity userEntity = activeUser("pwd");
         when(userRepository.findByUsername("user1")).thenReturn(Optional.of(userEntity));
 
-        assertDoesNotThrow(() -> service.authenticateUser("user1", "pwd"));
+        assertDoesNotThrow(() -> userAuthenticationService.authenticateUser("user1", "pwd"));
         verify(userRepository).findByUsername("user1");
     }
 }

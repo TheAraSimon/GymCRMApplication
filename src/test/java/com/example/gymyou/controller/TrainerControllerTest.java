@@ -14,8 +14,6 @@ import com.example.gymyou.model.TrainingTypeName;
 import com.example.gymyou.service.mappers.trainee.TraineeToTraineeProfileSummaryResponseMapper;
 import com.example.gymyou.service.mappers.trainer.TrainerToTrainerProfileResponseMapper;
 import com.example.gymyou.service.mappers.training.TrainingToTrainingResponseMapper;
-import com.example.gymyou.service.users.BasicAuthParser;
-import com.example.gymyou.service.users.Credentials;
 import com.example.gymyou.service.trainer.TrainerService;
 import com.example.gymyou.service.training.TrainerFilter;
 import com.example.gymyou.service.training.TrainingService;
@@ -41,32 +39,27 @@ class TrainerControllerTest {
     private TrainingService trainingService;
 
     @Mock
-    private BasicAuthParser basicAuthParser;
-
-    @Mock
     private TraineeToTraineeProfileSummaryResponseMapper traineeToTraineeProfileSummaryResponseMapper;
     @Mock
     private TrainerToTrainerProfileResponseMapper trainerToTrainerProfileResponseMapper;
     @Mock
     private TrainingToTrainingResponseMapper trainingToTrainingResponseMapper;
 
-    private TrainerController controller;
+    @Captor
+    private ArgumentCaptor<TrainerFilter> trainerFilterCaptor;
+
+    private TrainerController trainerController;
 
     @BeforeEach
     void setUp() {
         MockitoAnnotations.openMocks(this);
-        controller = new TrainerController(
+        trainerController = new TrainerController(
                 trainerService,
                 trainingService,
-                basicAuthParser,
                 traineeToTraineeProfileSummaryResponseMapper,
                 trainerToTrainerProfileResponseMapper,
                 trainingToTrainingResponseMapper
         );
-    }
-
-    private Credentials credentials() {
-        return new Credentials("trainer.u", "pwd");
     }
 
     private Trainer trainer(String username) {
@@ -124,7 +117,7 @@ class TrainerControllerTest {
                 TrainingTypeName.FITNESS
         )).thenReturn(createdTrainer);
 
-        UserRegistrationResponse userRegistrationResponse = controller.registerTrainer(trainerRegistrationRequest);
+        UserRegistrationResponse userRegistrationResponse = trainerController.registerTrainer(trainerRegistrationRequest);
 
         assertEquals("Alex.Ronaldo", userRegistrationResponse.getUsername());
         assertEquals("generatedPwd", userRegistrationResponse.getPassword());
@@ -132,26 +125,24 @@ class TrainerControllerTest {
     }
 
     @Test
-    void givenValidAuth_whenGetTrainerProfile_thenReturnsMappedProfile() {
-        String authHeader = "Basic ...";
-        Credentials credentials = credentials();
-        when(basicAuthParser.parse(authHeader)).thenReturn(credentials);
-
+    void givenValidUsername_whenGetTrainerProfile_thenReturnsMappedProfile() {
         Trainer trainer = trainer("trainer.u");
-        when(trainerService.getTrainerByUsername("trainer.u", "pwd"))
+        when(trainerService.getTrainerByUsername("trainer.u"))
                 .thenReturn(trainer);
 
         Trainee trainee1 = trainee("trainee.1");
         Trainee trainee2 = trainee("trainee.2");
-        when(trainerService.getTrainersTraineesList("trainer.u", "pwd"))
+        when(trainerService.getTrainersTraineesList("trainer.u"))
                 .thenReturn(Set.of(trainee1, trainee2));
 
         TraineeProfileSummaryResponse summary1 = traineeSummary("trainee.1");
         TraineeProfileSummaryResponse summary2 = traineeSummary("trainee.2");
 
-        when(traineeToTraineeProfileSummaryResponseMapper.mapTraineeToTraineeProfileSummaryResponse(trainee1))
+        when(traineeToTraineeProfileSummaryResponseMapper
+                .mapTraineeToTraineeProfileSummaryResponse(trainee1))
                 .thenReturn(summary1);
-        when(traineeToTraineeProfileSummaryResponseMapper.mapTraineeToTraineeProfileSummaryResponse(trainee2))
+        when(traineeToTraineeProfileSummaryResponseMapper
+                .mapTraineeToTraineeProfileSummaryResponse(trainee2))
                 .thenReturn(summary2);
 
         TrainerProfileResponse mapped = new TrainerProfileResponse();
@@ -162,12 +153,20 @@ class TrainerControllerTest {
         mapped.setTrainees(Set.of(summary1, summary2));
 
         when(trainerToTrainerProfileResponseMapper
-                .mapTrainerToTrainerProfileResponseMapperWithoutUsername(eq(trainer), any()))
-                .thenReturn(mapped);
+                .mapTrainerToTrainerProfileResponseMapperWithoutUsername(
+                        eq(trainer),
+                        eq(Set.of(summary1, summary2))
+                )).thenReturn(mapped);
 
         TrainerProfileResponse response =
-                controller.getTrainerProfile("trainer.u", authHeader);
+                trainerController.getTrainerProfile("trainer.u");
 
+        verify(trainerService).getTrainerByUsername("trainer.u");
+        verify(trainerService).getTrainersTraineesList("trainer.u");
+        verify(traineeToTraineeProfileSummaryResponseMapper)
+                .mapTraineeToTraineeProfileSummaryResponse(trainee1);
+        verify(traineeToTraineeProfileSummaryResponseMapper)
+                .mapTraineeToTraineeProfileSummaryResponse(trainee2);
         verify(trainerToTrainerProfileResponseMapper)
                 .mapTrainerToTrainerProfileResponseMapperWithoutUsername(eq(trainer), any());
 
@@ -176,14 +175,12 @@ class TrainerControllerTest {
         assertEquals(TrainingTypeName.FITNESS, response.getSpecialization());
         assertTrue(response.isActive());
         assertEquals(2, response.getTrainees().size());
+        assertTrue(response.getTrainees().contains(summary1));
+        assertTrue(response.getTrainees().contains(summary2));
     }
 
     @Test
-    void givenValidAuthAndUpdateRequest_whenUpdateTrainerProfile_thenUpdatesAndReturnsProfile() {
-        String authHeader = "Basic ...";
-        Credentials credentials = credentials();
-        when(basicAuthParser.parse(authHeader)).thenReturn(credentials);
-
+    void givenValidUpdateRequest_whenUpdateTrainerProfile_thenUpdatesAndReturnsProfile() {
         TrainerUpdateRequest updateRequest = new TrainerUpdateRequest();
         updateRequest.setSpecialization(TrainingTypeName.FITNESS);
         updateRequest.setActive(false);
@@ -193,16 +190,18 @@ class TrainerControllerTest {
         updatedTrainer.setActive(false);
 
         when(trainerService.update(
-                "trainer.u", "pwd",
-                TrainingTypeName.FITNESS, false
+                "trainer.u",
+                TrainingTypeName.FITNESS,
+                false
         )).thenReturn(updatedTrainer);
 
         Trainee trainee1 = trainee("trainee.1");
-        when(trainerService.getTrainersTraineesList("trainer.u", "pwd"))
+        when(trainerService.getTrainersTraineesList("trainer.u"))
                 .thenReturn(Set.of(trainee1));
 
         TraineeProfileSummaryResponse summary1 = traineeSummary("trainee.1");
-        when(traineeToTraineeProfileSummaryResponseMapper.mapTraineeToTraineeProfileSummaryResponse(trainee1))
+        when(traineeToTraineeProfileSummaryResponseMapper
+                .mapTraineeToTraineeProfileSummaryResponse(trainee1))
                 .thenReturn(summary1);
 
         TrainerProfileResponse mapped = new TrainerProfileResponse();
@@ -212,12 +211,20 @@ class TrainerControllerTest {
         mapped.setTrainees(Set.of(summary1));
 
         when(trainerToTrainerProfileResponseMapper
-                .mapTrainerToTrainerProfileResponseMapperWithUsername(eq(updatedTrainer), any()))
-                .thenReturn(mapped);
+                .mapTrainerToTrainerProfileResponseMapperWithUsername(
+                        eq(updatedTrainer),
+                        eq(Set.of(summary1))
+                )).thenReturn(mapped);
 
         TrainerProfileResponse response =
-                controller.updateTrainerProfile("trainer.u", authHeader, updateRequest);
+                trainerController.updateTrainerProfile("trainer.u", updateRequest);
 
+        verify(trainerService).update(
+                "trainer.u",
+                TrainingTypeName.FITNESS,
+                false
+        );
+        verify(trainerService).getTrainersTraineesList("trainer.u");
         verify(trainerToTrainerProfileResponseMapper)
                 .mapTrainerToTrainerProfileResponseMapperWithUsername(eq(updatedTrainer), any());
 
@@ -225,21 +232,18 @@ class TrainerControllerTest {
         assertEquals(TrainingTypeName.FITNESS, response.getSpecialization());
         assertFalse(response.isActive());
         assertEquals(1, response.getTrainees().size());
+        assertTrue(response.getTrainees().contains(summary1));
     }
 
     @Test
-    void givenValidAuthAndFilters_whenGetTrainerTrainings_thenPassesFilterAndMapsTrainings() {
-        String authHeader = "Basic ...";
-        Credentials credentials = credentials();
-        when(basicAuthParser.parse(authHeader)).thenReturn(credentials);
-
+    void givenFilters_whenGetTrainerTrainings_thenPassesFilterAndMapsTrainings() {
         LocalDate from = LocalDate.of(2025, 1, 1);
         LocalDate to = LocalDate.of(2025, 12, 31);
         String traineeName = "Peter";
 
         Training training = training();
 
-        when(trainingService.findTrainerTrainings(eq("trainer.u"), eq("pwd"), any(TrainerFilter.class)))
+        when(trainingService.findTrainerTrainings(eq("trainer.u"), any(TrainerFilter.class)))
                 .thenReturn(List.of(training));
 
         TrainingResponse mapped = new TrainingResponse();
@@ -254,48 +258,49 @@ class TrainerControllerTest {
                 .thenReturn(mapped);
 
         List<TrainingResponse> result =
-                controller.getTrainerTrainings("trainer.u", authHeader, from, to, traineeName);
+                trainerController.getTrainerTrainings("trainer.u", from, to, traineeName);
+
+        verify(trainingService).findTrainerTrainings(eq("trainer.u"), trainerFilterCaptor.capture());
+        TrainerFilter usedFilter = trainerFilterCaptor.getValue();
+        assertEquals(from, usedFilter.fromDate());
+        assertEquals(to, usedFilter.toDate());
+        assertEquals(traineeName, usedFilter.traineeName());
 
         verify(trainingToTrainingResponseMapper)
                 .mapTrainingToTrainingResponse(eq(training), eq(training.getTraineeName()));
 
         assertEquals(1, result.size());
-        assertEquals(training.getTrainingName(), result.getFirst().getTrainingName());
+        TrainingResponse response = result.getFirst();
+        assertEquals(training.getTrainingName(), response.getTrainingName());
+        assertEquals(training.getTrainingDate(), response.getTrainingDate());
+        assertEquals(training.getTrainingType(), response.getTrainingType());
+        assertEquals(training.getTrainingDurationMinutes(), response.getTrainingDurationMinutes());
+        assertEquals(training.getTraineeName(), response.getCounterpartyName());
     }
 
     @Test
     void givenActiveTrue_whenChangeActivation_thenCallsActivateAndReturnsOk() {
-        String authHeader = "Basic ...";
-        Credentials credentials = credentials();
-        when(basicAuthParser.parse(authHeader)).thenReturn(credentials);
-
         ChangeActiveStatusRequest changeActiveStatusRequest = new ChangeActiveStatusRequest();
         changeActiveStatusRequest.setActive(true);
 
         ResponseEntity<Void> response =
-                controller.changeActivation("trainer.u", authHeader, changeActiveStatusRequest);
+                trainerController.changeActivation("trainer.u", changeActiveStatusRequest);
 
         assertEquals(200, response.getStatusCode().value());
-        verify(basicAuthParser).ensureSameUser("trainer.u", credentials);
-        verify(trainerService).activate("trainer.u", "pwd");
-        verify(trainerService, never()).deactivate(anyString(), anyString());
+        verify(trainerService).activate("trainer.u");
+        verify(trainerService, never()).deactivate(anyString());
     }
 
     @Test
     void givenActiveFalse_whenChangeActivation_thenCallsDeactivateAndReturnsOk() {
-        String authHeader = "Basic ...";
-        Credentials credentials = credentials();
-        when(basicAuthParser.parse(authHeader)).thenReturn(credentials);
-
         ChangeActiveStatusRequest changeActiveStatusRequest = new ChangeActiveStatusRequest();
         changeActiveStatusRequest.setActive(false);
 
         ResponseEntity<Void> response =
-                controller.changeActivation("trainer.u", authHeader, changeActiveStatusRequest);
+                trainerController.changeActivation("trainer.u", changeActiveStatusRequest);
 
         assertEquals(200, response.getStatusCode().value());
-        verify(basicAuthParser).ensureSameUser("trainer.u", credentials);
-        verify(trainerService).deactivate("trainer.u", "pwd");
-        verify(trainerService, never()).activate(anyString(), anyString());
+        verify(trainerService).deactivate("trainer.u");
+        verify(trainerService, never()).activate(anyString());
     }
 }

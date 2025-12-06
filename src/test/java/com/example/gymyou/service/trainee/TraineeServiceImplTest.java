@@ -1,288 +1,274 @@
 package com.example.gymyou.service.trainee;
 
-import com.example.gymyou.exception.AuthenticationException;
+import com.example.gymyou.entity.TraineeEntity;
+import com.example.gymyou.entity.TrainerEntity;
+import com.example.gymyou.exception.TraineeNotFoundException;
+import com.example.gymyou.exception.TrainerNotFoundException;
 import com.example.gymyou.model.Trainee;
 import com.example.gymyou.model.Trainer;
-import com.example.gymyou.service.users.UserAuthenticationService;
+import com.example.gymyou.repository.TraineeRepository;
+import com.example.gymyou.repository.TrainerRepository;
+import com.example.gymyou.service.mappers.trainee.TraineeEntityToTraineeMapper;
+import com.example.gymyou.service.mappers.trainer.TrainerEntityToTrainerMapper;
+import com.example.gymyou.service.users.UserService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.mockito.InOrder;
-import org.mockito.Mock;
-import org.mockito.MockitoAnnotations;
+import org.mockito.*;
 
 import java.time.LocalDate;
-import java.util.List;
+import java.util.*;
 
-import static org.junit.jupiter.api.Assertions.assertSame;
-import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
 class TraineeServiceImplTest {
-    @Mock
-    private TraineeServiceWithoutPassword traineeServiceWithoutPassword;
 
     @Mock
-    private UserAuthenticationService userAuthenticationService;
+    private TraineeRepository traineeRepository;
 
-    private TraineeServiceImpl service;
+    @Mock
+    private TrainerRepository trainerRepository;
+
+    @Mock
+    private UserService userService;
+
+    @Mock
+    private TraineeEntityToTraineeMapper traineeMapper;
+
+    @Mock
+    private TrainerEntityToTrainerMapper trainerMapper;
+
+    private TraineeServiceImpl traineeService;
 
     @BeforeEach
     void setUp() {
         MockitoAnnotations.openMocks(this);
-        service = new TraineeServiceImpl(traineeServiceWithoutPassword, userAuthenticationService);
+        traineeService = new TraineeServiceImpl(
+                traineeRepository,
+                trainerRepository,
+                userService,
+                traineeMapper,
+                trainerMapper
+        );
+    }
+
+    private TraineeEntity traineeEntity(String username, boolean active, LocalDate dateOfBirth, String address) {
+        TraineeEntity traineeEntity = new TraineeEntity();
+        traineeEntity.setId(10L);
+        traineeEntity.setFirstName("John");
+        traineeEntity.setLastName("Doe");
+        traineeEntity.setUsername(username);
+        traineeEntity.setPassword("pwd");
+        traineeEntity.setActive(active);
+        traineeEntity.setDateOfBirth(dateOfBirth);
+        traineeEntity.setAddress(address);
+        traineeEntity.setTrainers(new LinkedHashSet<>());
+        return traineeEntity;
+    }
+
+    private TrainerEntity trainerEntity(long id, String username) {
+        TrainerEntity trainerEntity = new TrainerEntity();
+        trainerEntity.setId(id);
+        trainerEntity.setUsername(username);
+        trainerEntity.setFirstName("F");
+        trainerEntity.setLastName("L");
+        return trainerEntity;
     }
 
     @Test
-    void givenValidInput_whenCreate_thenDelegatesToInnerService() {
+    void givenValidInput_whenCreate_thenSavesAndMaps() {
         String firstName = "John";
         String lastName = "Doe";
         LocalDate dateOfBirth = LocalDate.of(1990, 1, 1);
-        String address = "Address";
+        String address = "Addr";
 
-        Trainee trainee = new Trainee();
-        when(traineeServiceWithoutPassword.create(firstName, lastName, dateOfBirth, address))
-                .thenReturn(trainee);
+        when(userService.generateUsername(firstName, lastName)).thenReturn("John.Doe");
+        when(userService.generatePassword()).thenReturn("pwd123");
 
-        Trainee result = service.create(firstName, lastName, dateOfBirth, address);
+        when(traineeRepository.save(any())).thenAnswer(inv -> {
+            TraineeEntity savedTraineeEntity = inv.getArgument(0);
+            savedTraineeEntity.setId(100L);
+            return savedTraineeEntity;
+        });
 
-        verifyNoInteractions(userAuthenticationService);
-        verify(traineeServiceWithoutPassword).create(firstName, lastName, dateOfBirth, address);
-        assertSame(trainee, result);
+        Trainee mappedTrainee = new Trainee();
+        when(traineeMapper.mapTraineeEntityToTrainee(any())).thenReturn(mappedTrainee);
+
+        Trainee result = traineeService.create(firstName, lastName, dateOfBirth, address);
+
+        verify(userService).generateUsername(firstName, lastName);
+        verify(userService).generatePassword();
+        verify(traineeRepository).save(any());
+        verify(traineeMapper).mapTraineeEntityToTrainee(any());
+
+        assertSame(mappedTrainee, result);
     }
 
     @Test
-    void givenValidCredentials_whenSelectByUsername_thenAuthenticatesAndDelegates() {
-        String username = "John.Doe";
-        String password = "pwd";
+    void givenExistingTrainee_whenSelectByUsername_thenReturnsMapped() {
+        TraineeEntity traineeEntity = traineeEntity("John.Doe", true, LocalDate.now(), "A");
+        when(traineeRepository.findByUsername("John.Doe"))
+                .thenReturn(Optional.of(traineeEntity));
 
-        Trainee trainee = new Trainee();
-        when(traineeServiceWithoutPassword.getTraineeByUsername(username)).thenReturn(trainee);
+        Trainee mappedTrainee = new Trainee();
+        when(traineeMapper.mapTraineeEntityToTrainee(traineeEntity)).thenReturn(mappedTrainee);
 
-        Trainee result = service.getTraineeByUsername(username, password);
+        Trainee result = traineeService.getTraineeByUsername("John.Doe");
 
-        InOrder inOrder = inOrder(userAuthenticationService, traineeServiceWithoutPassword);
-        inOrder.verify(userAuthenticationService).authenticateUser(username, password);
-        inOrder.verify(traineeServiceWithoutPassword).getTraineeByUsername(username);
-
-        assertSame(trainee, result);
+        assertSame(mappedTrainee, result);
+        verify(traineeRepository).findByUsername("John.Doe");
+        verify(traineeMapper).mapTraineeEntityToTrainee(traineeEntity);
     }
 
     @Test
-    void givenInvalidCredentials_whenSelectByUsername_thenThrowsAndDoesNotDelegate() {
-        String username = "John.Doe";
-        String password = "bad";
-
-        doThrow(new AuthenticationException("Bad credentials"))
-                .when(userAuthenticationService).authenticateUser(username, password);
-
-        assertThrows(AuthenticationException.class,
-                () -> service.getTraineeByUsername(username, password));
-
-        verifyNoInteractions(traineeServiceWithoutPassword);
+    void givenMissingTrainee_whenSelectByUsername_thenThrows() {
+        when(traineeRepository.findByUsername("missing")).thenReturn(Optional.empty());
+        assertThrows(TraineeNotFoundException.class,
+                () -> traineeService.getTraineeByUsername("missing"));
     }
 
     @Test
-    void givenValidCredentials_whenUpdate_thenAuthenticatesAndDelegates() {
-        String username = "John.Doe";
-        String password = "pwd";
-        LocalDate dateOfBirth = LocalDate.of(2000, 1, 1);
-        String address = "New";
-        Boolean isActive = Boolean.TRUE;
+    void givenExistingTrainee_whenUpdate_thenFieldsUpdated() {
+        TraineeEntity traineeEntity = traineeEntity("John.Doe", true, LocalDate.of(1990, 1, 1), "Old");
+        when(traineeRepository.findByUsername("John.Doe"))
+                .thenReturn(Optional.of(traineeEntity));
+        when(traineeRepository.save(traineeEntity)).thenReturn(traineeEntity);
 
-        Trainee trainee = new Trainee();
-        when(traineeServiceWithoutPassword.update(username, dateOfBirth, address, isActive))
-                .thenReturn(trainee);
+        Trainee mappedTrainee = new Trainee();
+        when(traineeMapper.mapTraineeEntityToTrainee(traineeEntity)).thenReturn(mappedTrainee);
 
-        Trainee result = service.update(username, password, dateOfBirth, address, isActive);
+        Trainee result = traineeService.update(
+                "John.Doe",
+                LocalDate.of(2000, 12, 12),
+                "New",
+                false
+        );
 
-        InOrder inOrder = inOrder(userAuthenticationService, traineeServiceWithoutPassword);
-        inOrder.verify(userAuthenticationService).authenticateUser(username, password);
-        inOrder.verify(traineeServiceWithoutPassword).update(username, dateOfBirth, address, isActive);
-
-        assertSame(trainee, result);
+        assertEquals(LocalDate.of(2000, 12, 12), traineeEntity.getDateOfBirth());
+        assertEquals("New", traineeEntity.getAddress());
+        assertFalse(traineeEntity.isActive());
+        assertSame(mappedTrainee, result);
     }
 
     @Test
-    void givenInvalidCredentials_whenUpdate_thenThrowsAndDoesNotDelegate() {
-        String username = "John.Doe";
-        String password = "bad";
-
-        doThrow(new AuthenticationException("Bad credentials"))
-                .when(userAuthenticationService).authenticateUser(username, password);
-
-        assertThrows(AuthenticationException.class,
-                () -> service.update(username, password, LocalDate.now(), "Addr", true));
-
-        verifyNoInteractions(traineeServiceWithoutPassword);
+    void givenMissingTrainee_whenUpdate_thenThrows() {
+        when(traineeRepository.findByUsername("missing")).thenReturn(Optional.empty());
+        assertThrows(TraineeNotFoundException.class, () ->
+                traineeService.update("missing", LocalDate.now(), "A", true));
     }
 
     @Test
-    void givenValidCredentials_whenChangePassword_thenAuthenticatesAndDelegates() {
-        String username = "John.Doe";
-        String oldPassword = "old";
-        String newPassword = "good";
+    void givenInactiveTrainee_whenActivate_thenBecomesActive() {
+        TraineeEntity traineeEntity = traineeEntity("u", false, LocalDate.now(), "A");
+        when(traineeRepository.findByUsername("u")).thenReturn(Optional.of(traineeEntity));
 
-        service.changePassword(username, oldPassword, newPassword);
+        traineeService.activate("u");
 
-        InOrder inOrder = inOrder(userAuthenticationService, traineeServiceWithoutPassword);
-        inOrder.verify(userAuthenticationService).authenticateUser(username, oldPassword);
-        inOrder.verify(traineeServiceWithoutPassword).changePassword(username, newPassword);
+        assertTrue(traineeEntity.isActive());
+        verify(traineeRepository).save(traineeEntity);
     }
 
     @Test
-    void givenInvalidCredentials_whenChangePassword_thenThrowsAndDoesNotDelegate() {
-        String username = "John.Doe";
-        String oldPassword = "bad";
-        String newPassword = "good";
+    void givenActiveTrainee_whenActivate_thenThrows() {
+        TraineeEntity traineeEntity = traineeEntity("u", true, LocalDate.now(), "A");
+        when(traineeRepository.findByUsername("u")).thenReturn(Optional.of(traineeEntity));
 
-        doThrow(new AuthenticationException("Bad credentials"))
-                .when(userAuthenticationService).authenticateUser(username, oldPassword);
-
-        assertThrows(AuthenticationException.class,
-                () -> service.changePassword(username, oldPassword, newPassword));
-
-        verifyNoInteractions(traineeServiceWithoutPassword);
+        assertThrows(IllegalStateException.class, () -> traineeService.activate("u"));
+        verify(traineeRepository, never()).save(any());
     }
 
     @Test
-    void givenValidCredentials_whenActivate_thenAuthenticatesAndDelegates() {
-        String username = "John.Doe";
-        String password = "pwd";
+    void givenActiveTrainee_whenDeactivate_thenBecomesInactive() {
+        TraineeEntity traineeEntity = traineeEntity("u", true, LocalDate.now(), "A");
+        when(traineeRepository.findByUsername("u")).thenReturn(Optional.of(traineeEntity));
 
-        service.activate(username, password);
+        traineeService.deactivate("u");
 
-        InOrder inOrder = inOrder(userAuthenticationService, traineeServiceWithoutPassword);
-        inOrder.verify(userAuthenticationService).authenticateUser(username, password);
-        inOrder.verify(traineeServiceWithoutPassword).activate(username);
+        assertFalse(traineeEntity.isActive());
+        verify(traineeRepository).save(traineeEntity);
     }
 
     @Test
-    void givenInvalidCredentials_whenActivate_thenThrowsAndDoesNotDelegate() {
-        String username = "John.Doe";
-        String password = "bad";
+    void givenInactiveTrainee_whenDeactivate_thenThrows() {
+        TraineeEntity traineeEntity = traineeEntity("u", false, LocalDate.now(), "A");
+        when(traineeRepository.findByUsername("u")).thenReturn(Optional.of(traineeEntity));
 
-        doThrow(new AuthenticationException("Bad credentials"))
-                .when(userAuthenticationService).authenticateUser(username, password);
-
-        assertThrows(AuthenticationException.class,
-                () -> service.activate(username, password));
-
-        verifyNoInteractions(traineeServiceWithoutPassword);
+        assertThrows(IllegalStateException.class, () -> traineeService.deactivate("u"));
+        verify(traineeRepository, never()).save(any());
     }
 
     @Test
-    void givenValidCredentials_whenDeactivate_thenAuthenticatesAndDelegates() {
-        String username = "John.Doe";
-        String password = "pwd";
+    void givenExistingTrainee_whenDelete_thenRemoved() {
+        TraineeEntity traineeEntity = traineeEntity("u", true, LocalDate.now(), "A");
+        when(traineeRepository.findByUsername("u")).thenReturn(Optional.of(traineeEntity));
 
-        service.deactivate(username, password);
+        traineeService.deleteByUsername("u");
 
-        InOrder inOrder = inOrder(userAuthenticationService, traineeServiceWithoutPassword);
-        inOrder.verify(userAuthenticationService).authenticateUser(username, password);
-        inOrder.verify(traineeServiceWithoutPassword).deactivate(username);
+        verify(traineeRepository).delete(traineeEntity);
     }
 
     @Test
-    void givenInvalidCredentials_whenDeactivate_thenThrowsAndDoesNotDelegate() {
-        String username = "John.Doe";
-        String password = "bad";
-
-        doThrow(new AuthenticationException("Bad credentials"))
-                .when(userAuthenticationService).authenticateUser(username, password);
-
-        assertThrows(AuthenticationException.class,
-                () -> service.deactivate(username, password));
-
-        verifyNoInteractions(traineeServiceWithoutPassword);
+    void givenMissingTrainee_whenDelete_thenThrows() {
+        when(traineeRepository.findByUsername("missing")).thenReturn(Optional.empty());
+        assertThrows(TraineeNotFoundException.class,
+                () -> traineeService.deleteByUsername("missing"));
     }
 
     @Test
-    void givenValidCredentials_whenDeleteByUsername_thenAuthenticatesAndDelegates() {
-        String username = "John.Doe";
-        String password = "pwd";
+    void givenValidTrainers_whenUpdateTrainers_thenUpdated() {
+        TraineeEntity traineeEntity = traineeEntity("u", true, LocalDate.now(), "A");
+        when(traineeRepository.findWithTrainersByUsername("u")).thenReturn(Optional.of(traineeEntity));
 
-        service.deleteByUsername(username, password);
+        TrainerEntity traineeEntity1 = trainerEntity(1L, "t1");
+        TrainerEntity traineeEntity2 = trainerEntity(2L, "t2");
 
-        InOrder inOrder = inOrder(userAuthenticationService, traineeServiceWithoutPassword);
-        inOrder.verify(userAuthenticationService).authenticateUser(username, password);
-        inOrder.verify(traineeServiceWithoutPassword).deleteByUsername(username);
+        when(trainerRepository.findByUsername("t1")).thenReturn(Optional.of(traineeEntity1));
+        when(trainerRepository.findByUsername("t2")).thenReturn(Optional.of(traineeEntity2));
+
+        traineeService.updateTrainersOfTrainee("u", List.of("t1", "t2"));
+
+        assertEquals(Set.of(traineeEntity1, traineeEntity2), traineeEntity.getTrainers());
+        verify(traineeRepository).save(traineeEntity);
     }
 
     @Test
-    void givenInvalidCredentials_whenDeleteByUsername_thenThrowsAndDoesNotDelegate() {
-        String username = "John.Doe";
-        String password = "bad";
+    void givenMissingTrainer_whenUpdateTrainers_thenThrows() {
+        TraineeEntity traineeEntity = traineeEntity("u", true, LocalDate.now(), "A");
+        when(traineeRepository.findWithTrainersByUsername("u")).thenReturn(Optional.of(traineeEntity));
+        when(trainerRepository.findByUsername("t1")).thenReturn(Optional.empty());
 
-        doThrow(new AuthenticationException("Bad credentials"))
-                .when(userAuthenticationService).authenticateUser(username, password);
-
-        assertThrows(AuthenticationException.class,
-                () -> service.deleteByUsername(username, password));
-
-        verifyNoInteractions(traineeServiceWithoutPassword);
+        assertThrows(TrainerNotFoundException.class,
+                () -> traineeService.updateTrainersOfTrainee("u", List.of("t1")));
+        verify(traineeRepository, never()).save(any());
     }
 
     @Test
-    void givenValidCredentials_whenUpdateTrainers_thenAuthenticatesAndDelegates() {
-        String traineeUsername = "trainee.u";
-        String password = "pwd";
-        List<String> trainerUsernames = List.of("t1", "t2");
+    void givenMissingTrainee_whenUpdateTrainers_thenThrows() {
+        when(traineeRepository.findWithTrainersByUsername("x"))
+                .thenReturn(Optional.empty());
 
-        service.updateTrainersOfTrainee(traineeUsername, password, trainerUsernames);
-
-        InOrder inOrder = inOrder(userAuthenticationService, traineeServiceWithoutPassword);
-        inOrder.verify(userAuthenticationService).authenticateUser(traineeUsername, password);
-        inOrder.verify(traineeServiceWithoutPassword)
-                .updateTrainersOfTrainee(traineeUsername, trainerUsernames);
+        assertThrows(TraineeNotFoundException.class,
+                () -> traineeService.updateTrainersOfTrainee("x", List.of("t")));
     }
 
     @Test
-    void givenInvalidCredentials_whenUpdateTrainers_thenThrowsAndDoesNotDelegate() {
-        String traineeUsername = "trainee.u";
-        String password = "bad";
-        List<String> trainerUsernames = List.of("t1", "t2");
+    void givenUsername_whenFindNotAssignedTrainers_thenMapped() {
+        TrainerEntity traineeEntity1 = trainerEntity(1L, "t1");
+        TrainerEntity traineeEntity2 = trainerEntity(2L, "t2");
 
-        doThrow(new AuthenticationException("Bad credentials"))
-                .when(userAuthenticationService).authenticateUser(traineeUsername, password);
+        when(trainerRepository.findNotAssignedToTrainee("u"))
+                .thenReturn(List.of(traineeEntity1, traineeEntity2));
 
-        assertThrows(AuthenticationException.class,
-                () -> service.updateTrainersOfTrainee(traineeUsername, password, trainerUsernames));
+        Trainer mappedTrainer1 = new Trainer();
+        Trainer mappedTrainer2 = new Trainer();
 
-        verifyNoInteractions(traineeServiceWithoutPassword);
-    }
+        when(trainerMapper.mapTrainerEntityToTrainer(traineeEntity1)).thenReturn(mappedTrainer1);
+        when(trainerMapper.mapTrainerEntityToTrainer(traineeEntity2)).thenReturn(mappedTrainer2);
 
-    @Test
-    void givenValidCredentials_whenFindNotAssignedTrainers_thenAuthenticatesAndDelegates() {
-        String traineeUsername = "trainee.u";
-        String password = "pwd";
+        List<Trainer> result = traineeService.findNotAssignedTrainersToTrainee("u");
 
-        Trainer trainer1 = new Trainer();
-        Trainer trainer2 = new Trainer();
-        when(traineeServiceWithoutPassword.findNotAssignedTrainersToTrainee(traineeUsername))
-                .thenReturn(List.of(trainer1, trainer2));
-
-        List<Trainer> result = service.findNotAssignedTrainersToTrainee(traineeUsername, password);
-
-        InOrder inOrder = inOrder(userAuthenticationService, traineeServiceWithoutPassword);
-        inOrder.verify(userAuthenticationService).authenticateUser(traineeUsername, password);
-        inOrder.verify(traineeServiceWithoutPassword)
-                .findNotAssignedTrainersToTrainee(traineeUsername);
-
-        assertSame(trainer1, result.get(0));
-        assertSame(trainer2, result.get(1));
-    }
-
-    @Test
-    void givenInvalidCredentials_whenFindNotAssignedTrainers_thenThrowsAndDoesNotDelegate() {
-        String traineeUsername = "trainee.u";
-        String password = "bad";
-
-        doThrow(new AuthenticationException("Bad credentials"))
-                .when(userAuthenticationService).authenticateUser(traineeUsername, password);
-
-        assertThrows(AuthenticationException.class,
-                () -> service.findNotAssignedTrainersToTrainee(traineeUsername, password));
-
-        verifyNoInteractions(traineeServiceWithoutPassword);
+        assertEquals(2, result.size());
+        assertSame(mappedTrainer1, result.get(0));
+        assertSame(mappedTrainer2, result.get(1));
     }
 }
