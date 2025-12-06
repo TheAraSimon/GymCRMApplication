@@ -7,7 +7,6 @@ import org.springframework.stereotype.Component;
 
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
-import java.util.Objects;
 
 @Component
 @Slf4j
@@ -38,13 +37,5 @@ public class BasicAuthParser {
         String username = decoded.substring(0, colonIndex);
         String password = decoded.substring(colonIndex + 1);
         return new Credentials(username, password);
-    }
-
-    public void ensureSameUser(String pathUsername, Credentials credentials) {
-        if (!Objects.equals(pathUsername, credentials.username())) {
-            log.info("txId={} [BasicAuthParser] Cannot operate on another user's profile",
-                    TransactionContext.getTransactionId());
-            throw new AuthenticationException("Cannot operate on another user's profile");
-        }
     }
 }

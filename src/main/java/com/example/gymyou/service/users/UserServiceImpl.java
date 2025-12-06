@@ -1,9 +1,13 @@
 package com.example.gymyou.service.users;
 
 import com.example.gymyou.entity.UserEntity;
+import com.example.gymyou.exception.UserNotFoundException;
+import com.example.gymyou.logging.TransactionContext;
 import com.example.gymyou.repository.TraineeRepository;
 import com.example.gymyou.repository.TrainerRepository;
+import com.example.gymyou.repository.UserRepository;
 import lombok.AllArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 import java.security.SecureRandom;
@@ -12,8 +16,10 @@ import java.util.List;
 import java.util.Objects;
 
 @AllArgsConstructor
+@Slf4j
 @Service
-public class UsernamePasswordServiceImpl implements UsernamePasswordService {
+public class UserServiceImpl implements UserService {
+    private UserRepository userRepository;
     private TraineeRepository traineeRepository;
     private TrainerRepository trainerRepository;
 
@@ -77,6 +83,22 @@ public class UsernamePasswordServiceImpl implements UsernamePasswordService {
             password.append(possibleChars.charAt(secureRandom.nextInt(possibleChars.length())));
         }
         return password.toString();
+    }
+
+    @Override
+    public void changePassword(String username, String newPassword) {
+        log.info("txId={} [UserService] Changing password of username {}",
+                TransactionContext.getTransactionId(), username);
+
+        UserEntity userEntity = userRepository.findByUsername(username)
+                .orElseThrow(() -> {
+                    log.info("txId={} [UserService] User not found for changing password: {}",
+                            TransactionContext.getTransactionId(), username);
+                    return new UserNotFoundException(
+                            String.format("User not found for changing password: %s", username));
+                });
+        userEntity.setPassword(newPassword);
+        userRepository.save(userEntity);
     }
 
     private static String capitalize(String string) {

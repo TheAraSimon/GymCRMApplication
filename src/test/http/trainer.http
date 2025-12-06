@@ -9,12 +9,12 @@ Content-Type: application/json
 }
 
 ### Get trainer profile by username
-GET http://localhost:8080/gymyou/api/trainers/Alex.Ronaldo26
-Authorization: Basic QWxleC5Sb25hbGRvMjY6UGFzc3dvcmQy
+GET http://localhost:8080/gymyou/api/trainers/Alex.Ronaldo1
+Authorization: Basic QWxleC5Sb25hbGRvMTpBaUpLY0VLb3Zr
 
 ### Update trainer profile
-PUT http://localhost:8080/gymyou/api/trainers/Alex.Ronaldo26
-Authorization: Basic QWxleC5Sb25hbGRvMjY6UGFzc3dvcmQy
+PUT http://localhost:8080/gymyou/api/trainers/Alex.Ronaldo1
+Authorization: Basic QWxleC5Sb25hbGRvMTpBaUpLY0VLb3Zr
 Content-Type: application/json
 
 {
@@ -25,16 +25,16 @@ Content-Type: application/json
 }
 
 ### Get trainer trainings (without filters)
-GET http://localhost:8080/gymyou/api/trainers/Alex.Ronaldo26/trainings
-Authorization: Basic QWxleC5Sb25hbGRvMjY6UGFzc3dvcmQy
+GET http://localhost:8080/gymyou/api/trainers/Alex.Ronaldo1/trainings
+Authorization: Basic QWxleC5Sb25hbGRvMTpBaUpLY0VLb3Zr
 
 ### Get trainer trainings (with filters)
-GET http://localhost:8080/gymyou/api/trainers/Alex.Ronaldo26/trainings?from=2025-01-01&to=2025-12-31&traineeName=Ara
-Authorization: Basic QWxleC5Sb25hbGRvMjY6UGFzc3dvcmQy
+GET http://localhost:8080/gymyou/api/trainers/Alex.Ronaldo1/trainings?from=2025-01-01&to=2025-12-31&traineeName=Ara
+Authorization: Basic QWxleC5Sb25hbGRvMTpBaUpLY0VLb3Zr
 
 ### Activate trainer
-PATCH http://localhost:8080/gymyou/api/trainers/Alex.Ronaldo26/activation
-Authorization: Basic QWxleC5Sb25hbGRvMjY6UGFzc3dvcmQy
+PATCH http://localhost:8080/gymyou/api/trainers/Alex.Ronaldo1/activation
+Authorization: Basic QWxleC5Sb25hbGRvMTpBaUpLY0VLb3Zr
 Content-Type: application/json
 
 {
@@ -42,8 +42,8 @@ Content-Type: application/json
 }
 
 ### Deactivate trainer
-PATCH http://localhost:8080/gymyou/api/trainers/Alex.Ronaldo26/activation
-Authorization: Basic QWxleC5Sb25hbGRvMjY6UGFzc3dvcmQy
+PATCH http://localhost:8080/gymyou/api/trainers/Alex.Ronaldo1/activation
+Authorization: Basic QWxleC5Sb25hbGRvMTpBaUpLY0VLb3Zr
 Content-Type: application/json
 
 {

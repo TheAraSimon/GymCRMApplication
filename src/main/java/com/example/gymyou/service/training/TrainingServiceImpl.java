@@ -11,7 +11,6 @@ import com.example.gymyou.model.TrainingTypeName;
 import com.example.gymyou.repository.TraineeRepository;
 import com.example.gymyou.repository.TrainerRepository;
 import com.example.gymyou.repository.TrainingRepository;
-import com.example.gymyou.service.users.UserAuthenticationService;
 import com.example.gymyou.service.mappers.training.TrainingEntityToTrainingMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -26,7 +25,6 @@ import java.util.List;
 @Slf4j
 @RequiredArgsConstructor
 public class TrainingServiceImpl implements TrainingService {
-    private final UserAuthenticationService userAuthenticationService;
     private final TraineeRepository traineeRepository;
     private final TrainerRepository trainerRepository;
     private final TrainingRepository trainingRepository;
@@ -34,10 +32,9 @@ public class TrainingServiceImpl implements TrainingService {
 
     @Override
     @Transactional
-    public Training create(String username, String password, String traineeUsername, String trainerUsername,
+    public Training create(String traineeUsername, String trainerUsername,
                            String trainingName, LocalDate trainingDate, TrainingTypeName trainingType,
                            Integer trainingDurationMinutes) {
-        userAuthenticationService.authenticateUser(username, password);
         log.info("txId={} [TrainingService] Creating training '{}' for trainee={} trainer={}",
                 TransactionContext.getTransactionId(), trainingName, traineeUsername, trainerUsername);
 
@@ -70,8 +67,7 @@ public class TrainingServiceImpl implements TrainingService {
 
     @Override
     @Transactional(readOnly = true)
-    public List<Training> findTraineeTrainings(String traineeUsername, String password, TraineeFilter traineeFilter) {
-        userAuthenticationService.authenticateUser(traineeUsername, password);
+    public List<Training> findTraineeTrainings(String traineeUsername, TraineeFilter traineeFilter) {
         log.info("txId={} [TrainingService] Fetching trainings for trainee={}",
                 TransactionContext.getTransactionId(), traineeUsername);
 
@@ -99,8 +95,7 @@ public class TrainingServiceImpl implements TrainingService {
 
     @Override
     @Transactional(readOnly = true)
-    public List<Training> findTrainerTrainings(String trainerUsername, String password, TrainerFilter trainerFilter) {
-        userAuthenticationService.authenticateUser(trainerUsername, password);
+    public List<Training> findTrainerTrainings(String trainerUsername, TrainerFilter trainerFilter) {
         log.info("txId={} [TrainingService] Fetching trainings for trainer={}",
                 TransactionContext.getTransactionId(), trainerUsername);
 
@@ -126,8 +121,7 @@ public class TrainingServiceImpl implements TrainingService {
     }
 
     @Override
-    public List<TrainingTypeName> getTrainingTypes(String username, String password) {
-        userAuthenticationService.authenticateUser(username, password);
+    public List<TrainingTypeName> getTrainingTypes() {
         return Arrays.stream(TrainingTypeName.values()).toList();
     }
 }

@@ -8,6 +8,9 @@ import lombok.Data;
 @Data
 @ApiModel("Change password request")
 public class ChangePasswordRequest {
+    @NotBlank
+    @ApiModelProperty("Username")
+    private String username;
 
     @NotBlank
     @ApiModelProperty(value = "New password", required = true)

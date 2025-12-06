@@ -5,7 +5,7 @@ Content-Type: application/json
 
 {
   "traineeUsername": "Ara.Simon",
-  "trainerUsername": "Alex.Ronaldo26",
+  "trainerUsername": "Alex.Ronaldo1",
   "trainingName": "Morning FITNESS",
   "trainingDate": "2025-12-01",
   "trainingType": "FITNESS",
@@ -14,5 +14,5 @@ Content-Type: application/json
 
 ### Get list of available training types (auth required)
 GET http://localhost:8080/gymyou/api/trainings/types
-Authorization: Basic QWxleC5Sb25hbGRvMjY6UGFzc3dvcmQy
+Authorization: Basic QWxleC5Sb25hbGRvMTpBaUpLY0VLb3Zr
 Accept: application/json

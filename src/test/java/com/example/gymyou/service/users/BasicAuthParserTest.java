@@ -95,26 +95,5 @@ class BasicAuthParserTest {
 
         assertEquals("Invalid Basic users format", e.getMessage());
     }
-
-    @Test
-    void givenSameUserInPathAndCredentials_whenEnsureSameUser_thenNoException() {
-        Credentials credentials = new Credentials("Ara.Simon", "pwd");
-
-        assertDoesNotThrow(() ->
-                parser.ensureSameUser("Ara.Simon", credentials)
-        );
-    }
-
-    @Test
-    void givenDifferentUserInPathAndCredentials_whenEnsureSameUser_thenThrowsAuthenticationException() {
-        Credentials credentials = new Credentials("Ara.Simon", "pwd");
-
-        AuthenticationException e = assertThrows(
-                AuthenticationException.class,
-                () -> parser.ensureSameUser("Other.User", credentials)
-        );
-
-        assertEquals("Cannot operate on another user's profile", e.getMessage());
-    }
 }
 

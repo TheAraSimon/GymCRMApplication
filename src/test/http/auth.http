@@ -1,12 +1,13 @@
 ### Login as trainee/trainer
 GET http://localhost:8080/gymyou/api/login
-Authorization: Basic QXJhLlNpbW9uOlBhc3N3b3JkMQ==
+Authorization: Basic QXJhLlNpbW9uOjZYaGJXMUJrYlo=
 
 ### Change password for currently authenticated trainee/trainer
 PUT http://localhost:8080/gymyou/api/change-password
-Authorization: Basic QXJhLlNpbW9uOm5TU0t0d3o0akw=
+Authorization: Basic QXJhLlNpbW9uOjZYaGJXMUJrYlo=
 Content-Type: application/json
 
 {
+  "username": "Alex.Ronaldo1",
   "newPassword": "Password1"
 }

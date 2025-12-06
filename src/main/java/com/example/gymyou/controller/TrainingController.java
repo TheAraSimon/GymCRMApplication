@@ -3,8 +3,6 @@ package com.example.gymyou.controller;
 import com.example.gymyou.dto.training.AddTrainingRequest;
 import com.example.gymyou.dto.training.TrainingTypeResponse;
 import com.example.gymyou.logging.TransactionContext;
-import com.example.gymyou.service.users.BasicAuthParser;
-import com.example.gymyou.service.users.Credentials;
 import com.example.gymyou.service.training.TrainingService;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
@@ -23,21 +21,16 @@ import java.util.List;
 @Slf4j
 public class TrainingController {
     private final TrainingService trainingService;
-    private final BasicAuthParser basicAuthParser;
 
     @PostMapping("/add")
     @ApiOperation("Add training (users required)")
     public ResponseEntity<Void> addTraining(
-            @RequestHeader("Authorization") String authorization,
             @Valid @RequestBody AddTrainingRequest request
     ) {
-        Credentials credentials = basicAuthParser.parse(authorization);
-        log.info("txId={} [TrainingController] Add training for: {}",
-                TransactionContext.getTransactionId(), credentials.username());
+        log.info("txId={} [TrainingController] Add training",
+                TransactionContext.getTransactionId());
 
         trainingService.create(
-                credentials.username(),
-                credentials.password(),
                 request.getTraineeUsername(),
                 request.getTrainerUsername(),
                 request.getTrainingName(),
@@ -51,11 +44,10 @@ public class TrainingController {
 
     @GetMapping("/types")
     @ApiOperation("Get list of available training types (users required)")
-    public List<TrainingTypeResponse> getTrainingTypes(@RequestHeader("Authorization") String authorization) {
-        Credentials credentials = basicAuthParser.parse(authorization);
-        log.info("txId={} [TrainingController] Get list of available training types for: {}",
-                TransactionContext.getTransactionId(), credentials.username());
-        return trainingService.getTrainingTypes(credentials.username(), credentials.password()).stream()
+    public List<TrainingTypeResponse> getTrainingTypes() {
+        log.info("txId={} [TrainingController] Get list of available training types",
+                TransactionContext.getTransactionId());
+        return trainingService.getTrainingTypes().stream()
                 .map(TrainingTypeResponse::new)
                 .toList();
     }

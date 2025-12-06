@@ -3,6 +3,7 @@ package com.example.gymyou.config;
 import com.example.gymyou.logging.RestLoggingFilter;
 import com.example.gymyou.logging.TransactionIdFilter;
 import jakarta.servlet.Filter;
+import org.springframework.web.filter.DelegatingFilterProxy;
 import org.springframework.web.servlet.support.AbstractAnnotationConfigDispatcherServletInitializer;
 
 public class MainWebAppInitializer extends AbstractAnnotationConfigDispatcherServletInitializer {
@@ -31,6 +32,7 @@ public class MainWebAppInitializer extends AbstractAnnotationConfigDispatcherSer
     protected Filter[] getServletFilters() {
         return new Filter[]{
                 new TransactionIdFilter(),
+                new DelegatingFilterProxy("authenticationFilter"),
                 new RestLoggingFilter()
         };
     }

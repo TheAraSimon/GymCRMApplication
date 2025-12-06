@@ -93,6 +93,7 @@ public class GlobalExceptionHandler {
     }
 
     @ExceptionHandler({
+            UserNotFoundException.class,
             TraineeNotFoundException.class,
             TrainerNotFoundException.class,
             TrainingNotFoundException.class,
