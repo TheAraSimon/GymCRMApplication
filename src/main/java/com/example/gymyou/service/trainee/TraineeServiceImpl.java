@@ -5,6 +5,7 @@ import com.example.gymyou.entity.TrainerEntity;
 import com.example.gymyou.exception.TraineeNotFoundException;
 import com.example.gymyou.exception.TrainerNotFoundException;
 import com.example.gymyou.logging.TransactionContext;
+import com.example.gymyou.metrics.GymyouMetrics;
 import com.example.gymyou.model.Trainee;
 import com.example.gymyou.model.Trainer;
 import com.example.gymyou.repository.TraineeRepository;
@@ -26,6 +27,7 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class TraineeServiceImpl implements TraineeService {
 
+    private final GymyouMetrics metrics;
     private final TraineeRepository traineeRepository;
     private final TrainerRepository trainerRepository;
     private final UserService userService;
@@ -45,6 +47,7 @@ public class TraineeServiceImpl implements TraineeService {
         traineeEntity.setActive(true);
         traineeEntity.setDateOfBirth(dateOfBirth);
         traineeEntity.setAddress(address);
+        metrics.incrementTraineeRegistration();
         return traineeEntityToTraineeMapper.mapTraineeEntityToTrainee(traineeRepository.save(traineeEntity));
     }
 

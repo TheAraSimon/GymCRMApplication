@@ -2,6 +2,7 @@ package com.example.gymyou.service.users;
 
 import com.example.gymyou.entity.UserEntity;
 import com.example.gymyou.exception.AuthenticationException;
+import com.example.gymyou.metrics.GymyouMetrics;
 import com.example.gymyou.repository.UserRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -16,6 +17,8 @@ import static org.mockito.Mockito.*;
 class UserAuthenticationServiceTest {
 
     @Mock
+    private GymyouMetrics metrics;
+    @Mock
     private UserRepository userRepository;
 
     private UserAuthenticationService userAuthenticationService;
@@ -23,7 +26,7 @@ class UserAuthenticationServiceTest {
     @BeforeEach
     void setUp() {
         MockitoAnnotations.openMocks(this);
-        userAuthenticationService = new UserAuthenticationService(userRepository);
+        userAuthenticationService = new UserAuthenticationService(metrics, userRepository);
     }
 
     private UserEntity activeUser(String password) {

@@ -1,7 +1,7 @@
 # GymYou
 
-Small training management service built on pure Spring with Spring Data JPA + Hibernate, PostgreSQL, CSV seeding, and
-unit tests.
+Small training management service built with Spring Boot, Spring Data JPA + Hibernate, PostgreSQL / H2,
+Actuator (health & metrics) and unit tests.
 
 ---
 
@@ -19,7 +19,7 @@ Domain features:
 - Many-to-many relation between Trainee and Trainer
 - Trainings linked to both Trainee and Trainer
 - Username & password generation service
-- Authentication layer (Trainee / Trainer / generic User)
+- Basic Authentication layer (Trainee / Trainer / generic User)
 - Optional CSV-based initial data seeding
 
 ---
@@ -27,15 +27,15 @@ Domain features:
 ## Main Technologies
 
 - Java 21
-- Spring Core (Java config)
-- Spring Web MVC (no Spring Boot)
+- Spring Boot 3
+- Spring Web (REST)
 - Spring Data JPA + Hibernate
-- PostgreSQL
+- PostgreSQL (dev / prod)
+- H2 (local / tests)
+- Spring Boot Actuator + Micrometer + Prometheus
 - JUnit 5 + Mockito
 - Lombok
-- OpenCSV
-- SLF4J (simple logger)
-- Packaged as **WAR** for deployment to **Apache Tomcat** (Jakarta Servlet 6+)
+- SLF4J + Logback
 
 ---
 
@@ -54,24 +54,29 @@ Domain features:
         - Finding trainers not assigned to a specific trainee
         - Filtering trainings by username and optional criteria (dates, names, type)
 - **Services**
-    - Trainee & Trainer services split into:
-        - `*ServiceWithoutPassword` – pure business logic
-        - `*ServiceImpl` – decorator, that adds authentication and delegates
+    - Trainee & Trainer services with the required business logic
     - Training services with:
         - Creating a training
         - Getting trainee/trainer trainings by username and filter
-    - `UserAuthenticationService` to authenticate generic user / trainee / trainer
-- **CSV seeding**
-    - `CsvSeeder` is a `BeanPostProcessor` that:
-        - At context startup reads CSV files (trainees/trainers/trainings)
-        - Calls corresponding services to insert data
+    - UserAuthenticationService and UserService to authenticate generic user / trainee / trainer
+- **Init file for database**
+    - File with init data for developer profile
     - Controlled by application properties
 - **Testing**
     - Unit tests for:
+        - Controller
+        - Exception
         - Service layer
-        - Username/password generator
-        - CsvSeeder behavior
     - JUnit 5, Mockito
+- **Observability (Actuator + Prometheus)**
+    - Spring Boot Actuator is enabled:
+      - /actuator/health (with details)
+      - /actuator/metrics
+      - /actuator/prometheus
+    - Micrometer + Prometheus:
+      - Standard JVM / HTTP / datasource metrics
+      - Custom business metrics (e.g. number of users, trainings, etc.)
+    - Custom health indicators (e.g. database health, domain-specific checks).
 
 ---
 
@@ -105,47 +110,48 @@ Optional but recommended:
 ---
 
 ## Configuration
+## Profiles & Environments
 
-### Database Setup. Start PostgreSQL (example via Docker)
+The application uses Spring profiles:
+
+- **`local`**
+    - H2 in-memory DB
+    - Used for local development
+    - H2 Console available at `/h2-console`
+- **`dev`**
+    - PostgreSQL running in Docker
+    - Schema and data initialized via `schema.sql` + `data.sql`
+- **`prod`**
+    - PostgreSQL for production/staging
+    - Configuration is expected via external properties / environment variables
+
+### Database Setup. Start PostgreSQL (example for dev profile, Docker)
 
 ```bash
 docker run --name gymyou-postgres \
-  -e POSTGRES_USER=gymyouuser \
-  -e POSTGRES_PASSWORD=gymyoupassword \
+  -e POSTGRES_USER=gymyou_dev \
+  -e POSTGRES_PASSWORD=gymyou_dev_password \
   -e POSTGRES_DB=gymyou \
   -p 5432:5432 \
   -d postgres:16
 ```
-
-### Create schema
-
-The schema is defined in:
-src/main/resources/schema.sql
-
-Go to the project root:
-
-```bash
-psql -h localhost -p 5432 -U gymyouuser -d gymyou \
--f src/main/resources/schema.sql
-```
-
-Then enter the password (if password is changed in properties - change it here as well): gymyoupassword
 
 ### Properties
 
 All relevant properties are in:
 src/main/resources/application.properties
 
-### CSV seeding
+### Init file for dev profile
 
-app.seed.csv.enabled=true # enable/disable CSV seeding
-app.seed.csv.dir=classpath:/seed/ # where to load CSV from
+spring.sql.init.mode=always # enable/disable init data
 
-### Database
+---
 
-db.url=jdbc:postgresql://localhost:5432/gymyou
-db.username=gymyouuser
-db.password=gymyoupassword
+## Actuator, Health & Metrics
+
+Health: GET http://localhost:8080/actuator/health
+Metrics list: GET http://localhost:8080/actuator/metrics
+Prometheus: GET http://localhost:8080/actuator/prometheus
 
 ### Building the WAR
 
@@ -161,5 +167,4 @@ db.password=gymyoupassword
 
 ## Run
 
-This is not a Spring Boot app. You can start it with running the server as service via terminal:
-/opt/homebrew/opt/tomcat/bin/catalina run
+This is a Spring Boot app. You can start it with running GymyouApplication class.

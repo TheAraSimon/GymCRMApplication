@@ -1,13 +1,13 @@
 package com.example.gymyou;
 
-import org.springframework.context.ApplicationContext;
-import org.springframework.context.annotation.AnnotationConfigApplicationContext;
+import org.springframework.boot.SpringApplication;
+import org.springframework.boot.autoconfigure.SpringBootApplication;
 
+@SpringBootApplication
 public class GymyouApplication {
 
     public static void main(String[] args) {
-        ApplicationContext context =
-                new AnnotationConfigApplicationContext("com.example.gymyou");
+        SpringApplication.run(GymyouApplication.class, args);
     }
 
 }

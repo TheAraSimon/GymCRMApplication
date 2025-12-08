@@ -3,6 +3,7 @@ package com.example.gymyou.service.trainer;
 import com.example.gymyou.entity.TrainerEntity;
 import com.example.gymyou.exception.TrainerNotFoundException;
 import com.example.gymyou.logging.TransactionContext;
+import com.example.gymyou.metrics.GymyouMetrics;
 import com.example.gymyou.model.Trainee;
 import com.example.gymyou.model.Trainer;
 import com.example.gymyou.model.TrainingTypeName;
@@ -24,6 +25,7 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class TrainerServiceImpl implements TrainerService {
 
+    private final GymyouMetrics metrics;
     private final TrainerRepository trainerRepository;
     private final UserService userService;
     private final TrainerEntityToTrainerMapper trainerEntityToTrainerMapper;
@@ -41,6 +43,7 @@ public class TrainerServiceImpl implements TrainerService {
         trainerEntity.setPassword(userService.generatePassword());
         trainerEntity.setActive(true);
         trainerEntity.setSpecialization(specialization);
+        metrics.incrementTrainerRegistration();
         return trainerEntityToTrainerMapper.mapTrainerEntityToTrainer(trainerRepository.save(trainerEntity));
     }
 

@@ -23,22 +23,25 @@ public class AuthenticationFilter extends OncePerRequestFilter {
     private final UserAuthenticationService userAuthenticationService;
 
     @Override
+    protected boolean shouldNotFilter(HttpServletRequest request) {
+        String path = request.getRequestURI();
+
+        return path.startsWith("/h2-console") ||
+                path.equals("/api/trainees/registration") ||
+                path.equals("/api/trainers/registration") ||
+                path.startsWith("/api/login") ||
+                path.startsWith("/actuator/health") ||
+                path.startsWith("/actuator/metrics") ||
+                path.startsWith("/actuator/prometheus");
+    }
+
+    @Override
     protected void doFilterInternal(HttpServletRequest request,
                                     HttpServletResponse response,
                                     FilterChain filterChain)
             throws ServletException, IOException {
 
         String authHeader = request.getHeader("Authorization");
-        String contextPath = request.getContextPath();
-
-        String path = request.getRequestURI();
-        if (path.equals(contextPath.concat("/api/trainees/registration")) ||
-                path.equals(contextPath.concat("/api/trainers/registration")) ||
-                path.startsWith(contextPath.concat("/api/login"))) {
-
-            filterChain.doFilter(request, response);
-            return;
-        }
 
         Credentials credentials = basicAuthParser.parse(authHeader);
         log.info("txId={} [AuthenticationFilter] Auth for user={}",
