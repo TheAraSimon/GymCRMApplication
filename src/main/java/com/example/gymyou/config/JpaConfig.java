@@ -1,11 +1,10 @@
 package com.example.gymyou.config;
 
-import jakarta.annotation.PostConstruct;
+import com.zaxxer.hikari.HikariDataSource;
 import jakarta.persistence.EntityManagerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.*;
 import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
-import org.springframework.jdbc.datasource.init.ResourceDatabasePopulator;
 import org.springframework.orm.jpa.*;
 import org.springframework.orm.jpa.vendor.HibernateJpaVendorAdapter;
 import org.springframework.transaction.PlatformTransactionManager;
@@ -24,32 +23,20 @@ import java.util.Properties;
         "com.example.gymyou.exception",
         "com.example.gymyou.model"
 })
-@RequiredArgsConstructor
 public class JpaConfig {
-
-    private final DataSource dataSource;
-
-    @Value("${app.db.init.enabled:true}")
-    private boolean dbInitEnabled;
-
-    @PostConstruct
-    public void initDatabase() {
-        if (!dbInitEnabled) {
-            System.out.println("DB initialization disabled");
-            return;
-        }
-
-        System.out.println("Executing schema.sql and data.sql ...");
-
-        ResourceDatabasePopulator resourceDatabasePopulator = new ResourceDatabasePopulator();
-        resourceDatabasePopulator.addScript(new ClassPathResource("schema.sql"));
-        resourceDatabasePopulator.addScript(new ClassPathResource("data.sql"));
-        resourceDatabasePopulator.setSeparator(";");
-        resourceDatabasePopulator.setContinueOnError(false);
-
-        resourceDatabasePopulator.execute(dataSource);
+    @Bean
+    public DataSource dataSource(
+            @Value("${db.url}") String url,
+            @Value("${db.username}") String username,
+            @Value("${db.password}") String password
+    ) {
+        HikariDataSource dataSource = new HikariDataSource();
+        dataSource.setJdbcUrl(url);
+        dataSource.setUsername(username);
+        dataSource.setPassword(password);
+        dataSource.setDriverClassName("org.postgresql.Driver");
+        return dataSource;
     }
-
 
     @Bean
     public LocalContainerEntityManagerFactoryBean entityManagerFactory(
@@ -59,7 +46,9 @@ public class JpaConfig {
         HibernateJpaVendorAdapter vendorAdapter = new HibernateJpaVendorAdapter();
 
         Properties jpaProperties = new Properties();
-        jpaProperties.setProperty("hibernate.format_sql", "false");
+        jpaProperties.setProperty("hibernate.format_sql", "true");
+        jpaProperties.setProperty("hibernate.dialect", "org.hibernate.dialect.PostgreSQLDialect");
+        jpaProperties.setProperty("hibernate.hbm2ddl.auto", ddlAuto);
 
         if (dbInitEnabled) {
             jpaProperties.setProperty("hibernate.hbm2ddl.import_files", "data.sql");
@@ -77,4 +66,5 @@ public class JpaConfig {
     public PlatformTransactionManager transactionManager(EntityManagerFactory entityManagerFactoryBean) {
         return new JpaTransactionManager(entityManagerFactoryBean);
     }
+
 }
