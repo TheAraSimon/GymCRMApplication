@@ -2,10 +2,8 @@ package com.example.gymyou.config;
 
 import jakarta.annotation.PostConstruct;
 import jakarta.persistence.EntityManagerFactory;
-import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.*;
-import org.springframework.core.io.ClassPathResource;
 import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
 import org.springframework.jdbc.datasource.init.ResourceDatabasePopulator;
 import org.springframework.orm.jpa.*;
@@ -54,13 +52,20 @@ public class JpaConfig {
 
 
     @Bean
-    public LocalContainerEntityManagerFactoryBean entityManagerFactory(DataSource dataSource) {
+    public LocalContainerEntityManagerFactoryBean entityManagerFactory(
+            DataSource dataSource,
+            @Value("${hibernate.hbm2ddl.auto}") String ddlAuto,
+            @Value("${app.db.init.enabled}") boolean dbInitEnabled) {
         HibernateJpaVendorAdapter vendorAdapter = new HibernateJpaVendorAdapter();
 
         Properties jpaProperties = new Properties();
         jpaProperties.setProperty("hibernate.format_sql", "false");
 
-        LocalContainerEntityManagerFactoryBean entityManagerFactoryBean = new LocalContainerEntityManagerFactoryBean();
+        if (dbInitEnabled) {
+            jpaProperties.setProperty("hibernate.hbm2ddl.import_files", "data.sql");
+        }
+        LocalContainerEntityManagerFactoryBean entityManagerFactoryBean =
+                new LocalContainerEntityManagerFactoryBean();
         entityManagerFactoryBean.setDataSource(dataSource);
         entityManagerFactoryBean.setPackagesToScan("com.example.gymyou.entity");
         entityManagerFactoryBean.setJpaVendorAdapter(vendorAdapter);

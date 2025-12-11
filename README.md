@@ -1,7 +1,7 @@
 # GymYou
 
-Small training management service built on pure Spring with Spring Data JPA + Hibernate, PostgreSQL, CSV seeding, and
-unit tests.
+Small training management service built on pure Spring with Spring Data JPA + Hibernate, PostgreSQL,
+SQL-based initial data seeding (`data.sql`), and unit tests.
 
 ---
 
@@ -20,7 +20,7 @@ Domain features:
 - Trainings linked to both Trainee and Trainer
 - Username & password generation service
 - Authentication layer (Trainee / Trainer / generic User)
-- Optional CSV-based initial data seeding
+- Optional SQL-based initial data seeding via `data.sql`
 
 ---
 
@@ -33,7 +33,6 @@ Domain features:
 - PostgreSQL
 - JUnit 5 + Mockito
 - Lombok
-- OpenCSV
 - SLF4J (simple logger)
 - Packaged as **WAR** for deployment to **Apache Tomcat** (Jakarta Servlet 6+)
 
@@ -61,16 +60,15 @@ Domain features:
         - Creating a training
         - Getting trainee/trainer trainings by username and filter
     - `UserAuthenticationService` to authenticate generic user / trainee / trainer
-- **CSV seeding**
-    - `CsvSeeder` is a `BeanPostProcessor` that:
-        - At context startup reads CSV files (trainees/trainers/trainings)
-        - Calls corresponding services to insert data
-    - Controlled by application properties
+- **SQL-based initial data (`data.sql`)**
+    - Schema is created automatically by Hibernate (`hibernate.hbm2ddl.auto`, e.g. `create`)
+    - Optional initial data is loaded from `src/main/resources/data.sql`
+    - Seeding is controlled by an application property (e.g. `app.db.init.enabled=true/false`)
+
 - **Testing**
     - Unit tests for:
         - Service layer
         - Username/password generator
-        - CsvSeeder behavior
     - JUnit 5, Mockito
 
 ---
@@ -85,7 +83,7 @@ Domain features:
 - Trainings linked to both Trainee and Trainer
 - Username & password generation service
 - Authentication layer
-- Optional CSV-based initial data seeding
+- Optional SQL-based initial data seeding via `data.sql`
 
 ## Prerequisites
 
@@ -97,10 +95,7 @@ Domain features:
 
 Optional but recommended:
 
-- CSV seed files in `src/main/resources/seed/`:
-    - `trainees.csv`
-    - `trainers.csv`
-    - `trainings.csv`
+- Customize initial data in `src/main/resources/data.sql` if you need predefined users/trainees/trainers/trainings.
 
 ---
 
@@ -117,29 +112,10 @@ docker run --name gymyou-postgres \
   -d postgres:16
 ```
 
-### Create schema
-
-The schema is defined in:
-src/main/resources/schema.sql
-
-Go to the project root:
-
-```bash
-psql -h localhost -p 5432 -U gymyouuser -d gymyou \
--f src/main/resources/schema.sql
-```
-
-Then enter the password (if password is changed in properties - change it here as well): gymyoupassword
-
 ### Properties
 
 All relevant properties are in:
 src/main/resources/application.properties
-
-### CSV seeding
-
-app.seed.csv.enabled=true # enable/disable CSV seeding
-app.seed.csv.dir=classpath:/seed/ # where to load CSV from
 
 ### Database
 
