@@ -8,6 +8,7 @@ import com.example.gymyou.repository.TrainerRepository;
 import com.example.gymyou.repository.UserRepository;
 import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
 import java.security.SecureRandom;
@@ -22,6 +23,7 @@ public class UserServiceImpl implements UserService {
     private UserRepository userRepository;
     private TraineeRepository traineeRepository;
     private TrainerRepository trainerRepository;
+    private final PasswordEncoder passwordEncoder;
 
     @Override
     public String generateUsername(String firstName, String lastName) {
@@ -97,7 +99,8 @@ public class UserServiceImpl implements UserService {
                     return new UserNotFoundException(
                             String.format("User not found for changing password: %s", username));
                 });
-        userEntity.setPassword(newPassword);
+        String encoded = passwordEncoder.encode(newPassword);
+        userEntity.setPassword(encoded);
         userRepository.save(userEntity);
     }
 

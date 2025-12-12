@@ -7,10 +7,9 @@ import com.example.gymyou.metrics.GymyouMetrics;
 import com.example.gymyou.repository.UserRepository;
 import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
-import java.util.Objects;
 
 @AllArgsConstructor
 @Service
@@ -19,9 +18,10 @@ public class UserAuthenticationService {
 
     private final GymyouMetrics metrics;
     private final UserRepository userRepository;
+    private final PasswordEncoder passwordEncoder;
 
     @Transactional(readOnly = true)
-    public UserEntity authenticate(String username, String password) {
+    public UserEntity authenticate(String username, String rawPassword) {
         UserEntity userEntity = userRepository.findByUsername(username).
                 orElseThrow(() -> {
                     log.info("txId={} [UserAuthenticationService] User not found: {}",
@@ -29,7 +29,7 @@ public class UserAuthenticationService {
                     metrics.incrementLoginFailure();
                     return new AuthenticationException(String.format("User not found: %s", username));
                 });
-        if (!Objects.equals(userEntity.getPassword(), password)) {
+        if (!passwordEncoder.matches(rawPassword, userEntity.getPassword())) {
             log.info("txId={} [UserAuthenticationService] Bad credentials: {}",
                     TransactionContext.getTransactionId(), username);
             metrics.incrementLoginFailure();
