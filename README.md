@@ -139,3 +139,8 @@ db.password=gymyoupassword
 
 This is not a Spring Boot app. You can start it with running the server as service via terminal:
 /opt/homebrew/opt/tomcat/bin/catalina run
+
+## Checking REST API using Swagger and OpenAPI
+
+Follow the link below:
+http://localhost:8080/gymyou/swagger-ui/index.html

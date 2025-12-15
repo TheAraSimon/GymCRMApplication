@@ -1,15 +1,14 @@
 package com.example.gymyou.dto.auth;
 
-import io.swagger.annotations.ApiModel;
-import io.swagger.annotations.ApiModelProperty;
+import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotNull;
 import lombok.Data;
 
 @Data
-@ApiModel("Activate/Deactivate request")
+@Schema(description = "Activate/Deactivate request")
 public class ChangeActiveStatusRequest {
 
     @NotNull
-    @ApiModelProperty(value = "Is active", required = true)
+    @Schema(description = "Is active")
     private Boolean active;
 }

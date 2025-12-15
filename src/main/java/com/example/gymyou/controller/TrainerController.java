@@ -18,8 +18,8 @@ import com.example.gymyou.service.mappers.training.TrainingToTrainingResponseMap
 import com.example.gymyou.service.trainer.TrainerService;
 import com.example.gymyou.service.training.TrainerFilter;
 import com.example.gymyou.service.training.TrainingService;
-import io.swagger.annotations.Api;
-import io.swagger.annotations.ApiOperation;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -35,7 +35,7 @@ import java.util.stream.Collectors;
 @RestController
 @RequiredArgsConstructor
 @RequestMapping("/api/trainers")
-@Api(tags = "Trainers")
+@Tag(name = "Trainers")
 @Slf4j
 public class TrainerController {
 
@@ -47,7 +47,7 @@ public class TrainerController {
 
     @PostMapping("/registration")
     @SkipUserCheck
-    @ApiOperation("Register new trainer")
+    @Operation(summary = "Register new trainer")
     public UserRegistrationResponse registerTrainer(
             @Valid @RequestBody TrainerRegistrationRequest request
     ) {
@@ -65,7 +65,7 @@ public class TrainerController {
 
     @GetMapping("/{username}")
     @SkipUserCheck
-    @ApiOperation("Get trainer profile by username (users required)")
+    @Operation(summary = "Get trainer profile by username (users required)")
     public TrainerProfileResponse getTrainerProfile(
             @PathVariable("username") String username) {
         log.info("txId={} [TrainerController] Get trainer profile by username: {}",
@@ -83,7 +83,7 @@ public class TrainerController {
     }
 
     @PutMapping("/{username}")
-    @ApiOperation("Update trainer profile (users required, specialization is read-only)")
+    @Operation(summary = "Update trainer profile (users required, specialization is read-only)")
     public TrainerProfileResponse updateTrainerProfile(
             @PathVariable("username") String username,
             @Valid @RequestBody TrainerUpdateRequest trainerUpdateRequest
@@ -107,7 +107,7 @@ public class TrainerController {
     }
 
     @GetMapping("/{username}/trainings")
-    @ApiOperation("Get trainer trainings list with optional filters (users required)")
+    @Operation(summary = "Get trainer trainings list with optional filters (users required)")
     public List<TrainingResponse> getTrainerTrainings(
             @PathVariable("username") String username,
             @RequestParam(name = "from", required = false)
@@ -127,7 +127,7 @@ public class TrainerController {
     }
 
     @PatchMapping("/{username}/activation")
-    @ApiOperation("Activate or de-activate trainer (users required, non-idempotent)")
+    @Operation(summary = "Activate or de-activate trainer (users required, non-idempotent)")
     public ResponseEntity<Void> changeActivation(
             @PathVariable("username") String username,
             @Valid @RequestBody ChangeActiveStatusRequest request

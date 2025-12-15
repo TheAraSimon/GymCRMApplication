@@ -6,8 +6,8 @@ import com.example.gymyou.service.users.BasicAuthParser;
 import com.example.gymyou.service.users.Credentials;
 import com.example.gymyou.service.users.UserAuthenticationService;
 import com.example.gymyou.service.users.UserService;
-import io.swagger.annotations.Api;
-import io.swagger.annotations.ApiOperation;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -16,7 +16,7 @@ import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequestMapping("/api")
-@Api(tags = "Authentication & Registration")
+@Tag(name = "Authentication & Registration")
 @RequiredArgsConstructor
 @Slf4j
 public class AuthController {
@@ -26,7 +26,7 @@ public class AuthController {
     private final UserService userService;
 
     @GetMapping("/login")
-    @ApiOperation("Login using Basic Authorization header")
+    @Operation(summary = "Login using Basic Authorization header")
     public ResponseEntity<Void> login(
             @RequestHeader("Authorization") String authorization
     ) {
@@ -38,7 +38,7 @@ public class AuthController {
     }
 
     @PutMapping("/change-password")
-    @ApiOperation("Change password for currently authenticated user")
+    @Operation(summary = "Change password for currently authenticated user")
     public ResponseEntity<Void> changePassword(@Valid @RequestBody ChangePasswordRequest changePasswordRequest) {
         log.info("txId={} [AuthController] Change password for currently authenticated user: {}",
                 TransactionContext.getTransactionId(), changePasswordRequest.getUsername());

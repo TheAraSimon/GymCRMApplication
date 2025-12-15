@@ -1,23 +1,22 @@
 package com.example.gymyou.dto.trainer;
 
 import com.example.gymyou.model.TrainingTypeName;
-import io.swagger.annotations.ApiModel;
-import io.swagger.annotations.ApiModelProperty;
+import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 
 @Data
-@ApiModel("Trainer short representation")
+@Schema(description = "Trainer short representation")
 public class TrainerProfileSummaryResponse {
 
-    @ApiModelProperty("Trainer username")
+    @Schema(description = "Trainer username")
     private String username;
 
-    @ApiModelProperty("Trainer first name")
+    @Schema(description = "Trainer first name")
     private String firstName;
 
-    @ApiModelProperty("Trainer last name")
+    @Schema(description = "Trainer last name")
     private String lastName;
 
-    @ApiModelProperty("Trainer specialization")
+    @Schema(description = "Trainer specialization")
     private TrainingTypeName specialization;
 }

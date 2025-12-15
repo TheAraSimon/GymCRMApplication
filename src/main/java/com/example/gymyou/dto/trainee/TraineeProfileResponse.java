@@ -3,37 +3,36 @@ package com.example.gymyou.dto.trainee;
 import com.example.gymyou.dto.trainer.TrainerProfileSummaryResponse;
 import com.fasterxml.jackson.annotation.JsonFormat;
 import com.fasterxml.jackson.annotation.JsonInclude;
-import io.swagger.annotations.ApiModel;
-import io.swagger.annotations.ApiModelProperty;
+import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 
 import java.time.LocalDate;
 import java.util.Set;
 
 @Data
-@ApiModel("Trainee profile response")
+@Schema(description = "Trainee profile response")
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public class TraineeProfileResponse {
 
-    @ApiModelProperty("Username")
+    @Schema(description = "Username")
     private String username;
 
-    @ApiModelProperty("First name")
+    @Schema(description = "First name")
     private String firstName;
 
-    @ApiModelProperty("Last name")
+    @Schema(description = "Last name")
     private String lastName;
 
-    @ApiModelProperty("Date of birth")
+    @Schema(description = "Date of birth")
     @JsonFormat(pattern = "yyyy-MM-dd")
     private LocalDate dateOfBirth;
 
-    @ApiModelProperty("Address")
+    @Schema(description = "Address")
     private String address;
 
-    @ApiModelProperty("Is profile active")
+    @Schema(description = "Is profile active")
     private boolean active;
 
-    @ApiModelProperty("Assigned trainers")
+    @Schema(description = "Assigned trainers")
     private Set<TrainerProfileSummaryResponse> trainers;
 }

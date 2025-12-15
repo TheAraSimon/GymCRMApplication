@@ -1,7 +1,6 @@
 package com.example.gymyou.dto.trainer;
 
-import io.swagger.annotations.ApiModel;
-import io.swagger.annotations.ApiModelProperty;
+import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 
@@ -9,9 +8,9 @@ import java.util.List;
 
 @Data
 @AllArgsConstructor
-@ApiModel("Trainers list response")
+@Schema(description = "Trainers list response")
 public class TrainersListResponse {
 
-    @ApiModelProperty("Trainers")
+    @Schema(description = "Trainers")
     private List<TrainerProfileSummaryResponse> trainers;
 }

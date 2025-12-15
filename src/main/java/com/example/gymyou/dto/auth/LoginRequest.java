@@ -1,19 +1,18 @@
 package com.example.gymyou.dto.auth;
 
-import io.swagger.annotations.ApiModel;
-import io.swagger.annotations.ApiModelProperty;
+import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotBlank;
 import lombok.Data;
 
 @Data
-@ApiModel("Login request")
+@Schema(description = "Login request")
 public class LoginRequest {
 
     @NotBlank
-    @ApiModelProperty(value = "Username", required = true)
+    @Schema(description = "Username")
     private String username;
 
     @NotBlank
-    @ApiModelProperty(value = "Password", required = true)
+    @Schema(description = "Password")
     private String password;
 }

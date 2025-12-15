@@ -2,8 +2,7 @@ package com.example.gymyou.dto.auth;
 
 import com.fasterxml.jackson.annotation.JsonFormat;
 import com.fasterxml.jackson.annotation.JsonInclude;
-import io.swagger.annotations.ApiModel;
-import io.swagger.annotations.ApiModelProperty;
+import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.PastOrPresent;
 import lombok.Data;
@@ -11,23 +10,23 @@ import lombok.Data;
 import java.time.LocalDate;
 
 @Data
-@ApiModel("Trainee registration request")
+@Schema(description = "Trainee registration request")
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public class TraineeRegistrationRequest {
 
     @NotBlank
-    @ApiModelProperty(value = "First name", required = true)
+    @Schema(description = "First name")
     private String firstName;
 
     @NotBlank
-    @ApiModelProperty(value = "Last name", required = true)
+    @Schema(description = "Last name")
     private String lastName;
 
-    @ApiModelProperty(value = "Date of birth (yyyy-MM-dd)", example = "1990-01-01")
+    @Schema(description = "Date of birth (yyyy-MM-dd)", example = "1990-01-01")
     @JsonFormat(pattern = "yyyy-MM-dd")
     @PastOrPresent
     private LocalDate dateOfBirth;
 
-    @ApiModelProperty(value = "Address")
+    @Schema(description = "Address")
     private String address;
 }
