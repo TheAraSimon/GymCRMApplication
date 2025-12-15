@@ -6,9 +6,9 @@ import org.springframework.boot.actuate.health.Health;
 import org.springframework.boot.actuate.health.HealthIndicator;
 import org.springframework.stereotype.Component;
 
-@Component("traineeDatabase")
+@Component("traineeHealthIndicator")
 @RequiredArgsConstructor
-public class TraineeDatabaseHealthIndicator implements HealthIndicator {
+public class TraineeHealthIndicator implements HealthIndicator {
 
     private final TraineeRepository traineeRepository;
 

@@ -26,7 +26,7 @@ public class TrainingEntityToTrainingMapper {
 
         Optional.ofNullable(trainerEntity)
                 .ifPresent(trainer -> {
-                    String fullName = trainerEntity.getFirstName() + " " + trainerEntity.getLastName();
+                    String fullName = String.join(" ",trainerEntity.getFirstName(), trainerEntity.getLastName());
                     training.setTrainerName(fullName);
                 });
 
@@ -34,7 +34,7 @@ public class TrainingEntityToTrainingMapper {
 
         Optional.ofNullable(traineeEntity)
                 .ifPresent(trainee -> {
-                    String fullName = traineeEntity.getFirstName() + " " + traineeEntity.getLastName();
+                    String fullName = String.join(" ", traineeEntity.getFirstName(), traineeEntity.getLastName());
                     training.setTraineeName(fullName);
                 });
 

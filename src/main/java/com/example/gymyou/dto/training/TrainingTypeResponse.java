@@ -1,16 +1,15 @@
 package com.example.gymyou.dto.training;
 
 import com.example.gymyou.model.TrainingTypeName;
-import io.swagger.annotations.ApiModel;
-import io.swagger.annotations.ApiModelProperty;
+import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 
 @Data
 @AllArgsConstructor
-@ApiModel("Training type response")
+@Schema(description = "Training type response")
 public class TrainingTypeResponse {
 
-    @ApiModelProperty("Training type name")
+    @Schema(description = "Training type name")
     private TrainingTypeName name;
 }

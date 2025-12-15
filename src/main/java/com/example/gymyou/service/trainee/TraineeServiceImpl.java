@@ -5,7 +5,6 @@ import com.example.gymyou.entity.TrainerEntity;
 import com.example.gymyou.exception.TraineeNotFoundException;
 import com.example.gymyou.exception.TrainerNotFoundException;
 import com.example.gymyou.logging.TransactionContext;
-import com.example.gymyou.metrics.GymyouMetrics;
 import com.example.gymyou.model.Trainee;
 import com.example.gymyou.model.Trainer;
 import com.example.gymyou.repository.TraineeRepository;
@@ -13,8 +12,10 @@ import com.example.gymyou.repository.TrainerRepository;
 import com.example.gymyou.service.mappers.trainee.TraineeEntityToTraineeMapper;
 import com.example.gymyou.service.mappers.trainer.TrainerEntityToTrainerMapper;
 import com.example.gymyou.service.users.UserService;
+import io.micrometer.core.instrument.Counter;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -27,7 +28,8 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class TraineeServiceImpl implements TraineeService {
 
-    private final GymyouMetrics metrics;
+    @Qualifier("traineeRegistrationCounter")
+    private final Counter traineeRegistrationCounter;
     private final TraineeRepository traineeRepository;
     private final TrainerRepository trainerRepository;
     private final UserService userService;
@@ -47,7 +49,7 @@ public class TraineeServiceImpl implements TraineeService {
         traineeEntity.setActive(true);
         traineeEntity.setDateOfBirth(dateOfBirth);
         traineeEntity.setAddress(address);
-        metrics.incrementTraineeRegistration();
+        traineeRegistrationCounter.increment();
         return traineeEntityToTraineeMapper.mapTraineeEntityToTrainee(traineeRepository.save(traineeEntity));
     }
 

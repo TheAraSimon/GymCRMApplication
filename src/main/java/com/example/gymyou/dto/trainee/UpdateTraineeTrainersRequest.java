@@ -1,17 +1,16 @@
 package com.example.gymyou.dto.trainee;
 
-import io.swagger.annotations.ApiModel;
-import io.swagger.annotations.ApiModelProperty;
+import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotEmpty;
 import lombok.Data;
 
 import java.util.List;
 
 @Data
-@ApiModel("Update trainee trainers list request")
+@Schema(description = "Update trainee trainers list request")
 public class UpdateTraineeTrainersRequest {
 
     @NotEmpty
-    @ApiModelProperty(value = "List of trainer usernames", required = true)
+    @Schema(description = "List of trainer usernames")
     private List<String> trainerUsernames;
 }

@@ -1,30 +1,28 @@
 package com.example.gymyou.dto.trainer;
 
 import com.example.gymyou.model.TrainingTypeName;
-import io.swagger.annotations.ApiModel;
-import io.swagger.annotations.ApiModelProperty;
+import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import lombok.Data;
 
 @Data
-@ApiModel("Update trainer profile request")
+@Schema(description = "Update trainer profile request")
 public class TrainerUpdateRequest {
 
     @NotBlank
-    @ApiModelProperty(value = "First name", required = true)
+    @Schema(description = "First name")
     private String firstName;
 
     @NotBlank
-    @ApiModelProperty(value = "Last name", required = true)
+    @Schema(description = "Last name")
     private String lastName;
 
     @NotNull
-    @ApiModelProperty(value = "Specialization (training type)", required = true,
-            example = "FITNESS")
+    @Schema(description = "Specialization (training type)", example = "FITNESS")
     private TrainingTypeName specialization;
 
     @NotNull
-    @ApiModelProperty(value = "Is active", required = true)
+    @Schema(description = "Is active")
     private Boolean active;
 }
