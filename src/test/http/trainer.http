@@ -9,32 +9,32 @@ Content-Type: application/json
 }
 
 ### Get trainer profile by username
-GET http://localhost:8080/api/trainers/Alex.Ronaldo1
-Authorization: Basic QWxleC5Sb25hbGRvMTpQYXNzd29yZDI=
+GET http://localhost:8080/api/trainers/Ara.Simon
+Authorization: Bearer eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJBcmEuU2ltb24iLCJpYXQiOjE3NjYwMTE5NjcsImV4cCI6MTc2NjAxNTU2N30.LGquyE_njUKTYLoFKk24uNbyo5EayXc_TLqEk42PKLw
 
 ### Update trainer profile
-PUT http://localhost:8080/api/trainers/Alex.Ronaldo1
-Authorization: Basic QWxleC5Sb25hbGRvMTpQYXNzd29yZDI=
+PUT http://localhost:8080/api/trainers/Ara.Simon
+Authorization: Bearer eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJBcmEuU2ltb24iLCJpYXQiOjE3NjYwMTE5NjcsImV4cCI6MTc2NjAxNTU2N30.LGquyE_njUKTYLoFKk24uNbyo5EayXc_TLqEk42PKLw
 Content-Type: application/json
 
 {
-  "firstName": "Alex",
-  "lastName": "Ronaldo",
+  "firstName": "Ara",
+  "lastName": "Simon",
   "specialization": "FITNESS",
   "active": true
 }
 
 ### Get trainer trainings (without filters)
-GET http://localhost:8080/api/trainers/Alex.Ronaldo1/trainings
-Authorization: Basic QWxleC5Sb25hbGRvMTpQYXNzd29yZDI=
+GET http://localhost:8080/api/trainers/Ara.Simon/trainings
+Authorization: Bearer eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJBcmEuU2ltb24iLCJpYXQiOjE3NjYwMTE5NjcsImV4cCI6MTc2NjAxNTU2N30.LGquyE_njUKTYLoFKk24uNbyo5EayXc_TLqEk42PKLw
 
 ### Get trainer trainings (with filters)
-GET http://localhost:8080/api/trainers/Alex.Ronaldo1/trainings?from=2025-01-01&to=2025-12-31&traineeName=Ara
-Authorization: Basic QWxleC5Sb25hbGRvMTpBaUpLY0VLb3Zr
+GET http://localhost:8080/api/trainers/Ara.Simon/trainings?from=2025-01-01&to=2025-12-31&traineeName=Ara
+Authorization: Bearer eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJBcmEuU2ltb24iLCJpYXQiOjE3NjYwMTE5NjcsImV4cCI6MTc2NjAxNTU2N30.LGquyE_njUKTYLoFKk24uNbyo5EayXc_TLqEk42PKLw
 
 ### Activate trainer
-PATCH http://localhost:8080/api/trainers/Alex.Ronaldo1/activation
-Authorization: Basic QWxleC5Sb25hbGRvMTpBaUpLY0VLb3Zr
+PATCH http://localhost:8080/api/trainers/Ara.Simon/activation
+Authorization: Bearer eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJBcmEuU2ltb24iLCJpYXQiOjE3NjYwMTE5NjcsImV4cCI6MTc2NjAxNTU2N30.LGquyE_njUKTYLoFKk24uNbyo5EayXc_TLqEk42PKLw
 Content-Type: application/json
 
 {
@@ -42,8 +42,8 @@ Content-Type: application/json
 }
 
 ### Deactivate trainer
-PATCH http://localhost:8080/api/trainers/Alex.Ronaldo1/activation
-Authorization: Basic QWxleC5Sb25hbGRvMTpBaUpLY0VLb3Zr
+PATCH http://localhost:8080/api/trainers/Ara.Simon/activation
+Authorization: Bearer eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJBcmEuU2ltb24iLCJpYXQiOjE3NjYwMTE5NjcsImV4cCI6MTc2NjAxNTU2N30.LGquyE_njUKTYLoFKk24uNbyo5EayXc_TLqEk42PKLw
 Content-Type: application/json
 
 {

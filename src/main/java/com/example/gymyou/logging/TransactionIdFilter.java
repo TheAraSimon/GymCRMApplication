@@ -8,10 +8,15 @@ import org.springframework.stereotype.Component;
 
 import java.io.IOException;
 import java.util.UUID;
+import java.util.concurrent.atomic.LongAdder;
 
 @Slf4j
 @Component
 public class TransactionIdFilter implements Filter {
+
+    private final LongAdder requests = new LongAdder();
+    public void increment() { requests.increment(); }
+    public long drain() { long v = requests.sum(); requests.reset(); return v; }
 
     @Override
     public void doFilter(
@@ -19,6 +24,7 @@ public class TransactionIdFilter implements Filter {
             ServletResponse response,
             FilterChain filterChain
     ) throws ServletException, IOException {
+        increment();
 
         HttpServletRequest httpReq = (HttpServletRequest) request;
         HttpServletResponse httpRes = (HttpServletResponse) response;

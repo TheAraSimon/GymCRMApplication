@@ -1,13 +1,18 @@
 ### Login as trainee/trainer
-GET http://localhost:8080/api/login
-Authorization: Basic QWxleC5Sb25hbGRvMTpQYXNzd29yZDI=
-
-### Change password for currently authenticated trainee/trainer
-PUT http://localhost:8080/api/change-password
-Authorization: Basic QWxleC5Sb25hbGRvMTpRczJBMVMyVUg0
+POST http://localhost:8080/api/login
 Content-Type: application/json
 
 {
   "username": "Ara.Simon",
-  "newPassword": "Password2"
+  "password": "Password"
+}
+
+### Change password for currently authenticated trainee/trainer
+PUT http://localhost:8080/api/change-password
+Authorization: Bearer eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJBcmEuU2ltb24iLCJpYXQiOjE3NjYwMTE5MDUsImV4cCI6MTc2NjAxNTUwNX0.FkFDl8fs_sYSklnE4VV78Kk-nh_HMdbqToHkqbZLxwU
+Content-Type: application/json
+
+{
+  "username": "Ara.Simon",
+  "newPassword": "Password"
 }

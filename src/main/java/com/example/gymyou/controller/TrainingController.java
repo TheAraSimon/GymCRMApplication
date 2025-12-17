@@ -4,8 +4,9 @@ import com.example.gymyou.dto.training.AddTrainingRequest;
 import com.example.gymyou.dto.training.TrainingTypeResponse;
 import com.example.gymyou.logging.TransactionContext;
 import com.example.gymyou.service.training.TrainingService;
-import io.swagger.annotations.Api;
-import io.swagger.annotations.ApiOperation;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -16,14 +17,15 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/api/trainings")
-@Api(tags = "Trainings")
+@Tag(name = "Trainings")
 @RequiredArgsConstructor
 @Slf4j
 public class TrainingController {
     private final TrainingService trainingService;
 
     @PostMapping("/add")
-    @ApiOperation("Add training (users required)")
+    @Operation(summary = "Add training (users required)")
+    @SecurityRequirement(name = "bearerAuth")
     public ResponseEntity<Void> addTraining(
             @Valid @RequestBody AddTrainingRequest request
     ) {
@@ -43,7 +45,8 @@ public class TrainingController {
     }
 
     @GetMapping("/types")
-    @ApiOperation("Get list of available training types (users required)")
+    @Operation(summary = "Get list of available training types (users required)")
+    @SecurityRequirement(name = "bearerAuth")
     public List<TrainingTypeResponse> getTrainingTypes() {
         log.info("txId={} [TrainingController] Get list of available training types",
                 TransactionContext.getTransactionId());

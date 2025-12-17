@@ -20,9 +20,9 @@ import java.util.Objects;
 @Slf4j
 @Service
 public class UserServiceImpl implements UserService {
-    private UserRepository userRepository;
-    private TraineeRepository traineeRepository;
-    private TrainerRepository trainerRepository;
+    private final UserRepository userRepository;
+    private final TraineeRepository traineeRepository;
+    private final TrainerRepository trainerRepository;
     private final PasswordEncoder passwordEncoder;
 
     @Override

@@ -5,7 +5,6 @@ import com.example.gymyou.entity.TrainerEntity;
 import com.example.gymyou.exception.TraineeNotFoundException;
 import com.example.gymyou.exception.TrainerNotFoundException;
 import com.example.gymyou.logging.TransactionContext;
-import com.example.gymyou.metrics.GymyouMetrics;
 import com.example.gymyou.model.Trainee;
 import com.example.gymyou.model.Trainer;
 import com.example.gymyou.repository.TraineeRepository;
@@ -13,8 +12,10 @@ import com.example.gymyou.repository.TrainerRepository;
 import com.example.gymyou.service.mappers.trainee.TraineeEntityToTraineeMapper;
 import com.example.gymyou.service.mappers.trainer.TrainerEntityToTrainerMapper;
 import com.example.gymyou.service.users.UserService;
-import lombok.RequiredArgsConstructor;
+import io.micrometer.core.instrument.Counter;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -24,15 +25,32 @@ import java.util.stream.Collectors;
 
 @Service
 @Slf4j
-@RequiredArgsConstructor
 public class TraineeServiceImpl implements TraineeService {
-
-    private final GymyouMetrics metrics;
+    private final Counter traineeRegistrationCounter;
     private final TraineeRepository traineeRepository;
     private final TrainerRepository trainerRepository;
     private final UserService userService;
     private final TraineeEntityToTraineeMapper traineeEntityToTraineeMapper;
     private final TrainerEntityToTrainerMapper trainerEntityToTrainerMapper;
+    private final PasswordEncoder passwordEncoder;
+
+    public TraineeServiceImpl(
+            @Qualifier("traineeRegistrationCounter") Counter traineeRegistrationCounter,
+            TraineeRepository traineeRepository,
+            TrainerRepository trainerRepository,
+            UserService userService,
+            TraineeEntityToTraineeMapper traineeEntityToTraineeMapper,
+            TrainerEntityToTrainerMapper trainerEntityToTrainerMapper,
+            PasswordEncoder passwordEncoder
+    ) {
+        this.traineeRegistrationCounter = traineeRegistrationCounter;
+        this.traineeRepository = traineeRepository;
+        this.trainerRepository = trainerRepository;
+        this.userService = userService;
+        this.traineeEntityToTraineeMapper = traineeEntityToTraineeMapper;
+        this.trainerEntityToTrainerMapper = trainerEntityToTrainerMapper;
+        this.passwordEncoder = passwordEncoder;
+    }
 
     @Override
     @Transactional
@@ -43,12 +61,16 @@ public class TraineeServiceImpl implements TraineeService {
         traineeEntity.setFirstName(firstName);
         traineeEntity.setLastName(lastName);
         traineeEntity.setUsername(userService.generateUsername(firstName, lastName));
-        traineeEntity.setPassword(userService.generatePassword());
+        String rawPassword = userService.generatePassword();
+        traineeEntity.setPassword(passwordEncoder.encode(rawPassword));
         traineeEntity.setActive(true);
         traineeEntity.setDateOfBirth(dateOfBirth);
         traineeEntity.setAddress(address);
-        metrics.incrementTraineeRegistration();
-        return traineeEntityToTraineeMapper.mapTraineeEntityToTrainee(traineeRepository.save(traineeEntity));
+        traineeRegistrationCounter.increment();
+        TraineeEntity savedTraineeEntity = traineeRepository.save(traineeEntity);
+        Trainee trainee = traineeEntityToTraineeMapper.mapTraineeEntityToTrainee(savedTraineeEntity);
+        trainee.setPassword(rawPassword);
+        return trainee;
     }
 
     @Override
