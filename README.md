@@ -1,7 +1,7 @@
 # GymYou
 
-Small training management service built on pure Spring with Spring Data JPA + Hibernate, PostgreSQL,
-SQL-based initial data seeding (`data.sql`), and unit tests.
+Small training management service built with Spring Boot, Spring Data JPA + Hibernate, PostgreSQL / H2,
+Actuator (health & metrics) and unit tests.
 
 ---
 
@@ -19,22 +19,23 @@ Domain features:
 - Many-to-many relation between Trainee and Trainer
 - Trainings linked to both Trainee and Trainer
 - Username & password generation service
-- Authentication layer (Trainee / Trainer / generic User)
-- Optional SQL-based initial data seeding via `data.sql`
+- Basic Authentication layer (Trainee / Trainer / generic User)
+- Optional CSV-based initial data seeding
 
 ---
 
 ## Main Technologies
 
 - Java 21
-- Spring Core (Java config)
-- Spring Web MVC (no Spring Boot)
+- Spring Boot 3
+- Spring Web (REST)
 - Spring Data JPA + Hibernate
-- PostgreSQL
+- PostgreSQL (dev / prod)
+- H2 (local / tests)
+- Spring Boot Actuator + Micrometer + Prometheus
 - JUnit 5 + Mockito
 - Lombok
-- SLF4J (simple logger)
-- Packaged as **WAR** for deployment to **Apache Tomcat** (Jakarta Servlet 6+)
+- SLF4J + Logback
 
 ---
 
@@ -53,23 +54,29 @@ Domain features:
         - Finding trainers not assigned to a specific trainee
         - Filtering trainings by username and optional criteria (dates, names, type)
 - **Services**
-    - Trainee & Trainer services split into:
-        - `*ServiceWithoutPassword` – pure business logic
-        - `*ServiceImpl` – decorator, that adds authentication and delegates
+    - Trainee & Trainer services with the required business logic
     - Training services with:
         - Creating a training
         - Getting trainee/trainer trainings by username and filter
-    - `UserAuthenticationService` to authenticate generic user / trainee / trainer
-- **SQL-based initial data (`data.sql`)**
-    - Schema is created automatically by Hibernate (`hibernate.hbm2ddl.auto`, e.g. `create`)
-    - Optional initial data is loaded from `src/main/resources/data.sql`
-    - Seeding is controlled by an application property (e.g. `app.db.init.enabled=true/false`)
-
+    - UserAuthenticationService and UserService to authenticate generic user / trainee / trainer
+- **Init file for database**
+    - File with init data for developer profile
+    - Controlled by application properties
 - **Testing**
     - Unit tests for:
+        - Controller
+        - Exception
         - Service layer
-        - Username/password generator
     - JUnit 5, Mockito
+- **Observability (Actuator + Prometheus)**
+    - Spring Boot Actuator is enabled:
+      - /actuator/health (with details)
+      - /actuator/metrics
+      - /actuator/prometheus
+    - Micrometer + Prometheus:
+      - Standard JVM / HTTP / datasource metrics
+      - Custom business metrics (e.g. number of users, trainings, etc.)
+    - Custom health indicators (e.g. database health, domain-specific checks).
 
 ---
 
@@ -83,7 +90,7 @@ Domain features:
 - Trainings linked to both Trainee and Trainer
 - Username & password generation service
 - Authentication layer
-- Optional SQL-based initial data seeding via `data.sql`
+- Optional CSV-based initial data seeding
 
 ## Prerequisites
 
@@ -95,18 +102,35 @@ Domain features:
 
 Optional but recommended:
 
-- Customize initial data in `src/main/resources/data.sql` if you need predefined users/trainees/trainers/trainings.
+- CSV seed files in `src/main/resources/seed/`:
+    - `trainees.csv`
+    - `trainers.csv`
+    - `trainings.csv`
 
 ---
 
 ## Configuration
+## Profiles & Environments
 
-### Database Setup. Start PostgreSQL (example via Docker)
+The application uses Spring profiles:
+
+- **`local`**
+    - H2 in-memory DB
+    - Used for local development
+    - H2 Console available at `/h2-console`
+- **`dev`**
+    - PostgreSQL running in Docker
+    - Schema and data initialized via `schema.sql` + `data.sql`
+- **`prod`**
+    - PostgreSQL for production/staging
+    - Configuration is expected via external properties / environment variables
+
+### Database Setup. Start PostgreSQL (example for dev profile, Docker)
 
 ```bash
 docker run --name gymyou-postgres \
-  -e POSTGRES_USER=gymyouuser \
-  -e POSTGRES_PASSWORD=gymyoupassword \
+  -e POSTGRES_USER=gymyou_dev \
+  -e POSTGRES_PASSWORD=gymyou_dev_password \
   -e POSTGRES_DB=gymyou \
   -p 5432:5432 \
   -d postgres:16
@@ -117,11 +141,17 @@ docker run --name gymyou-postgres \
 All relevant properties are in:
 src/main/resources/application.properties
 
-### Database
+### Init file for dev profile
 
-db.url=jdbc:postgresql://localhost:5432/gymyou
-db.username=gymyouuser
-db.password=gymyoupassword
+spring.sql.init.mode=always # enable/disable init data
+
+---
+
+## Actuator, Health & Metrics
+
+Health: GET http://localhost:8080/actuator/health
+Metrics list: GET http://localhost:8080/actuator/metrics
+Prometheus: GET http://localhost:8080/actuator/prometheus
 
 ### Building the WAR
 
@@ -137,10 +167,4 @@ db.password=gymyoupassword
 
 ## Run
 
-This is not a Spring Boot app. You can start it with running the server as service via terminal:
-/opt/homebrew/opt/tomcat/bin/catalina run
-
-## Checking REST API using Swagger and OpenAPI
-
-Follow the link below:
-http://localhost:8080/gymyou/swagger-ui/index.html
+This is a Spring Boot app. You can start it with running GymyouApplication class.

@@ -1,5 +1,5 @@
 ### Add training (auth required)
-POST http://localhost:8080/gymyou/api/trainings/add
+POST http://localhost:8080/api/trainings/add
 Authorization: Basic QXJhLlNpbW9uOlBhc3N3b3JkMQ==
 Content-Type: application/json
 
@@ -13,6 +13,6 @@ Content-Type: application/json
 }
 
 ### Get list of available training types (auth required)
-GET http://localhost:8080/gymyou/api/trainings/types
+GET http://localhost:8080/api/trainings/types
 Authorization: Basic QWxleC5Sb25hbGRvMTpBaUpLY0VLb3Zr
 Accept: application/json

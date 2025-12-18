@@ -2,6 +2,7 @@ package com.example.gymyou.service.trainer;
 
 import com.example.gymyou.entity.TrainerEntity;
 import com.example.gymyou.exception.TrainerNotFoundException;
+import com.example.gymyou.metrics.GymyouMetrics;
 import com.example.gymyou.model.Trainer;
 import com.example.gymyou.model.TrainingTypeName;
 import com.example.gymyou.repository.TrainerRepository;
@@ -18,6 +19,9 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
 class TrainerServiceImplTest {
+
+    @Mock
+    private GymyouMetrics metrics;
 
     @Mock
     private TrainerRepository trainerRepository;
@@ -37,6 +41,7 @@ class TrainerServiceImplTest {
     void setUp() {
         MockitoAnnotations.openMocks(this);
         trainerService = new TrainerServiceImpl(
+                metrics,
                 trainerRepository,
                 userService,
                 trainerMapper,
