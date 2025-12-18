@@ -47,27 +47,27 @@ class TrainingServiceImplTest {
     }
 
     private TraineeEntity trainee(String username) {
-        TraineeEntity e = new TraineeEntity();
-        e.setId(1L);
-        e.setUsername(username);
-        return e;
+        TraineeEntity traineeEntity = new TraineeEntity();
+        traineeEntity.setId(1L);
+        traineeEntity.setUsername(username);
+        return traineeEntity;
     }
 
     private TrainerEntity trainer(String username) {
-        TrainerEntity e = new TrainerEntity();
-        e.setId(2L);
-        e.setUsername(username);
-        return e;
+        TrainerEntity trainerEntity = new TrainerEntity();
+        trainerEntity.setId(2L);
+        trainerEntity.setUsername(username);
+        return trainerEntity;
     }
 
     private TrainingEntity trainingEntity() {
-        TrainingEntity e = new TrainingEntity();
-        e.setId(100L);
-        e.setTrainingName("Test");
-        e.setTrainingType(TrainingTypeName.FITNESS);
-        e.setTrainingDuration(60);
-        e.setTrainingDate(LocalDate.of(2024, 1, 10));
-        return e;
+        TrainingEntity trainingEntity = new TrainingEntity();
+        trainingEntity.setId(100L);
+        trainingEntity.setTrainingName("Test");
+        trainingEntity.setTrainingType(TrainingTypeName.FITNESS);
+        trainingEntity.setTrainingDuration(60);
+        trainingEntity.setTrainingDate(LocalDate.of(2024, 1, 10));
+        return trainingEntity;
     }
 
     @Test
@@ -75,19 +75,19 @@ class TrainingServiceImplTest {
         String traineeUsername = "trainee.u";
         String trainerUsername = "trainer.u";
 
-        TraineeEntity trainee = trainee(traineeUsername);
-        TrainerEntity trainer = trainer(trainerUsername);
+        TraineeEntity traineeEntity = trainee(traineeUsername);
+        TrainerEntity trainerEntity = trainer(trainerUsername);
 
         when(traineeRepository.findByUsername(traineeUsername))
-                .thenReturn(Optional.of(trainee));
+                .thenReturn(Optional.of(traineeEntity));
         when(trainerRepository.findByUsername(trainerUsername))
-                .thenReturn(Optional.of(trainer));
+                .thenReturn(Optional.of(trainerEntity));
 
-        TrainingEntity saved = trainingEntity();
-        when(trainingRepository.save(any())).thenReturn(saved);
+        TrainingEntity savedTrainingEntity = trainingEntity();
+        when(trainingRepository.save(any())).thenReturn(savedTrainingEntity);
 
-        Training mapped = new Training();
-        when(trainingMapper.mapTrainingEntityToTraining(saved)).thenReturn(mapped);
+        Training mappedTrainingEntity = new Training();
+        when(trainingMapper.mapTrainingEntityToTraining(savedTrainingEntity)).thenReturn(mappedTrainingEntity);
 
         Training result = trainingService.create(
                 traineeUsername,
@@ -98,18 +98,18 @@ class TrainingServiceImplTest {
                 45
         );
 
-        assertSame(mapped, result);
+        assertSame(mappedTrainingEntity, result);
         verify(traineeRepository).findByUsername(traineeUsername);
         verify(trainerRepository).findByUsername(trainerUsername);
         verify(trainingRepository).save(any());
-        verify(trainingMapper).mapTrainingEntityToTraining(saved);
+        verify(trainingMapper).mapTrainingEntityToTraining(savedTrainingEntity);
 
         ArgumentCaptor<TrainingEntity> captor = ArgumentCaptor.forClass(TrainingEntity.class);
         verify(trainingRepository).save(captor.capture());
         TrainingEntity toSave = captor.getValue();
 
-        assertSame(trainee, toSave.getTrainee());
-        assertSame(trainer, toSave.getTrainer());
+        assertSame(traineeEntity, toSave.getTrainee());
+        assertSame(trainerEntity, toSave.getTrainer());
         assertEquals("Cardio", toSave.getTrainingName());
     }
 
@@ -156,14 +156,14 @@ class TrainingServiceImplTest {
     @Test
     void givenFilter_whenFindTraineeTrainings_thenReturnsMappedEntities() {
         String trainee = "trainee.u";
-        TraineeFilter filter = new TraineeFilter(
+        TraineeFilter traineeFilter = new TraineeFilter(
                 LocalDate.of(2024,1,1),
                 LocalDate.of(2024,1,31),
                 "Alex",
                 TrainingTypeName.FITNESS
         );
 
-        TrainingEntity entity = trainingEntity();
+        TrainingEntity trainingEntity = trainingEntity();
 
         when(trainingRepository.findTraineeTrainings(
                 eq(trainee),
@@ -171,27 +171,27 @@ class TrainingServiceImplTest {
                 eq(LocalDate.of(2024,1,31)),
                 eq("%Alex%"),
                 eq(TrainingTypeName.FITNESS)
-        )).thenReturn(List.of(entity));
+        )).thenReturn(List.of(trainingEntity));
 
-        Training mapped = new Training();
-        when(trainingMapper.mapTrainingEntityToTraining(entity)).thenReturn(mapped);
+        Training training = new Training();
+        when(trainingMapper.mapTrainingEntityToTraining(trainingEntity)).thenReturn(training);
 
-        List<Training> result = trainingService.findTraineeTrainings(trainee, filter);
+        List<Training> result = trainingService.findTraineeTrainings(trainee, traineeFilter);
 
         assertEquals(1, result.size());
-        assertSame(mapped, result.getFirst());
+        assertSame(training, result.getFirst());
     }
 
     @Test
     void givenNullFilter_whenFindTraineeTrainings_thenPassesNullsToRepository() {
         String trainee = "trainee.u";
 
-        TrainingEntity entity = trainingEntity();
+        TrainingEntity trainingEntity = trainingEntity();
         when(trainingRepository.findTraineeTrainings(
                 trainee, null, null, null, null
-        )).thenReturn(List.of(entity));
+        )).thenReturn(List.of(trainingEntity));
 
-        when(trainingMapper.mapTrainingEntityToTraining(entity))
+        when(trainingMapper.mapTrainingEntityToTraining(trainingEntity))
                 .thenReturn(new Training());
 
         List<Training> result = trainingService.findTraineeTrainings(trainee, null);
@@ -202,40 +202,40 @@ class TrainingServiceImplTest {
     @Test
     void givenFilter_whenFindTrainerTrainings_thenReturnsMappedEntities() {
         String trainer = "trainer.u";
-        TrainerFilter filter = new TrainerFilter(
+        TrainerFilter trainerFilter = new TrainerFilter(
                 LocalDate.of(2024,2,1),
                 LocalDate.of(2024,2,28),
                 "Pete"
         );
 
-        TrainingEntity entity = trainingEntity();
+        TrainingEntity trainingEntity = trainingEntity();
 
         when(trainingRepository.findTrainerTrainings(
                 eq(trainer),
                 eq(LocalDate.of(2024,2,1)),
                 eq(LocalDate.of(2024,2,28)),
                 eq("%Pete%")
-        )).thenReturn(List.of(entity));
+        )).thenReturn(List.of(trainingEntity));
 
-        Training mapped = new Training();
-        when(trainingMapper.mapTrainingEntityToTraining(entity)).thenReturn(mapped);
+        Training training = new Training();
+        when(trainingMapper.mapTrainingEntityToTraining(trainingEntity)).thenReturn(training);
 
-        List<Training> result = trainingService.findTrainerTrainings(trainer, filter);
+        List<Training> result = trainingService.findTrainerTrainings(trainer, trainerFilter);
 
         assertEquals(1, result.size());
-        assertSame(mapped, result.getFirst());
+        assertSame(training, result.getFirst());
     }
 
     @Test
     void givenEmptyFilter_whenFindTrainerTrainings_thenPassesNulls() {
         String trainer = "trainer.u";
 
-        TrainingEntity entity = trainingEntity();
+        TrainingEntity trainingEntity = trainingEntity();
         when(trainingRepository.findTrainerTrainings(
                 trainer, null, null, null
-        )).thenReturn(List.of(entity));
+        )).thenReturn(List.of(trainingEntity));
 
-        when(trainingMapper.mapTrainingEntityToTraining(entity))
+        when(trainingMapper.mapTrainingEntityToTraining(trainingEntity))
                 .thenReturn(new Training());
 
         List<Training> result = trainingService.findTrainerTrainings(trainer, null);

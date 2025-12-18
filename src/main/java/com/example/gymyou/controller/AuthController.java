@@ -9,10 +9,13 @@ import com.example.gymyou.service.users.UserService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -39,20 +42,25 @@ public class AuthController {
     @PostMapping("/logout")
     @Operation(summary = "Logout")
     @SecurityRequirement(name = "bearerAuth")
-    public ResponseEntity<Void> logout(String jwtToken) {
-        userAuthenticationService.logout(jwtToken);
-        log.info("txId={} [AuthController] Logout",
-                TransactionContext.getTransactionId());
+    public ResponseEntity<Void> logout(HttpServletRequest request) {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        String username = authentication.getName();
+        String authorizationHeader = request.getHeader("Authorization");
+        userAuthenticationService.logout(authorizationHeader);
+        log.info("txId={} [AuthController] Logout by username: {}",
+                TransactionContext.getTransactionId(), username);
         return ResponseEntity.ok().build();
     }
 
     @PutMapping("/change-password")
-    @Operation(summary = "Change password for currently authenticated user")
+    @Operation(summary = "Change password")
     @SecurityRequirement(name = "bearerAuth")
     public ResponseEntity<Void> changePassword(@Valid @RequestBody ChangePasswordRequest changePasswordRequest) {
         log.info("txId={} [AuthController] Change password for currently authenticated user: {}",
                 TransactionContext.getTransactionId(), changePasswordRequest.getUsername());
-        userService.changePassword(changePasswordRequest.getUsername(), changePasswordRequest.getNewPassword());
+        userService.changePassword(changePasswordRequest.getUsername(),
+                changePasswordRequest.getOldPassword(),
+                changePasswordRequest.getNewPassword());
         return ResponseEntity.ok().build();
     }
 }

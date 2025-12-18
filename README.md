@@ -1,7 +1,7 @@
 # GymYou
 
-Small training management service built with Spring Boot, Spring Data JPA + Hibernate, PostgreSQL / H2,
-Actuator (health & metrics) and unit tests.
+Training management service built with Spring Boot, Spring Security (JWT), Spring Data JPA + Hibernate,
+PostgreSQL / H2, Spring Boot Actuator (Health & Metrics) and unit tests.
 
 ---
 
@@ -12,6 +12,7 @@ GymYou manages:
 - Trainees
 - Trainers
 - Trainings
+- Authentication & Authorization
 
 Domain features:
 
@@ -19,8 +20,10 @@ Domain features:
 - Many-to-many relation between Trainee and Trainer
 - Trainings linked to both Trainee and Trainer
 - Username & password generation service
-- Basic Authentication layer (Trainee / Trainer / generic User)
-- Optional CSV-based initial data seeding
+- JWT-based authentication with Spring Security
+- Token revocation (blacklist)
+- Brute-force protection for login
+- Optional data seeding for dev profile
 
 ---
 
@@ -29,6 +32,7 @@ Domain features:
 - Java 21
 - Spring Boot 3
 - Spring Web (REST)
+- Spring Security 6 (JWT, Filters, AuthenticationManager)
 - Spring Data JPA + Hibernate
 - PostgreSQL (dev / prod)
 - H2 (local / tests)
@@ -66,6 +70,7 @@ Domain features:
     - Unit tests for:
         - Controller
         - Exception
+        - Security
         - Service layer
     - JUnit 5, Mockito
 - **Observability (Actuator + Prometheus)**
@@ -77,6 +82,16 @@ Domain features:
       - Standard JVM / HTTP / datasource metrics
       - Custom business metrics (e.g. number of users, trainings, etc.)
     - Custom health indicators (e.g. database health, domain-specific checks).
+- **UserAuthenticationService**
+    - Login with AuthenticationManager
+    - JWT generation
+    - Logout with token revocation
+    - Login failure tracking
+    - Brute-force lockout handling
+    - Stateless authentication
+    - JWT signed with HS256
+    - Centralized JwtAuthenticationFilter
+    - SecurityContext populated per request
 
 ---
 
@@ -90,7 +105,6 @@ Domain features:
 - Trainings linked to both Trainee and Trainer
 - Username & password generation service
 - Authentication layer
-- Optional CSV-based initial data seeding
 
 ## Prerequisites
 
@@ -99,13 +113,6 @@ Domain features:
 - Lombok (IDE plugin enabled)
 - PostgreSQL: running locally or in Docker
 - Apache Tomcat 10.1+ / 11+** (Jakarta Servlet 5/6) for running the REST API
-
-Optional but recommended:
-
-- CSV seed files in `src/main/resources/seed/`:
-    - `trainees.csv`
-    - `trainers.csv`
-    - `trainings.csv`
 
 ---
 
@@ -152,16 +159,6 @@ spring.sql.init.mode=always # enable/disable init data
 Health: GET http://localhost:8080/actuator/health
 Metrics list: GET http://localhost:8080/actuator/metrics
 Prometheus: GET http://localhost:8080/actuator/prometheus
-
-### Building the WAR
-
-- Create WAR file mvn clean package (in target folder you will see target/gymyou-0.0.1-SNAPSHOT.war)
-- Create the copy of WAS file with better naming using command below:
-  cp target/gymyou-0.0.1-SNAPSHOT.war target/gymyou.war
-- Move the WAR to Tomcat folder.
-  For example the folder for MAC is: /opt/homebrew/opt/tomcat/libexec
-  Folder for applications in Tomcat is here: /opt/homebrew/opt/tomcat/libexec/webapps
-  Copy the file to that directory: cp target/gymyou.war /opt/homebrew/opt/tomcat/libexec/webapps/
 
 ---
 

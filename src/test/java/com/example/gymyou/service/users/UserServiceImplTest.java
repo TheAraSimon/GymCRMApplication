@@ -3,6 +3,7 @@ package com.example.gymyou.service.users;
 import com.example.gymyou.entity.TraineeEntity;
 import com.example.gymyou.entity.TrainerEntity;
 import com.example.gymyou.entity.UserEntity;
+import com.example.gymyou.exception.AuthenticationException;
 import com.example.gymyou.exception.UserNotFoundException;
 import com.example.gymyou.repository.TraineeRepository;
 import com.example.gymyou.repository.TrainerRepository;
@@ -11,6 +12,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
+import org.springframework.security.crypto.password.PasswordEncoder;
 
 import java.util.*;
 
@@ -25,6 +27,8 @@ class UserServiceImplTest {
     private TraineeRepository traineeRepository;
     @Mock
     private TrainerRepository trainerRepository;
+    @Mock
+    private PasswordEncoder passwordEncoder;
 
     private UserServiceImpl userService;
 
@@ -35,7 +39,8 @@ class UserServiceImplTest {
         userService = new UserServiceImpl(
                 userRepository,
                 traineeRepository,
-                trainerRepository
+                trainerRepository,
+                passwordEncoder
         );
     }
 
@@ -86,20 +91,20 @@ class UserServiceImplTest {
 
     @Test
     void givenBlankName_whenGenerateUsername_thenThrows() {
-        IllegalArgumentException ex =
+        IllegalArgumentException illegalArgumentException =
                 assertThrows(IllegalArgumentException.class, () ->
                         userService.generateUsername("   ", "Parker"));
 
-        assertEquals("Name part must not be blank", ex.getMessage());
+        assertEquals("Name part must not be blank", illegalArgumentException.getMessage());
     }
 
     @Test
     void givenOnlyNonLetters_whenGenerateUsername_thenThrows() {
-        IllegalArgumentException ex =
+        IllegalArgumentException illegalArgumentException =
                 assertThrows(IllegalArgumentException.class, () ->
                         userService.generateUsername("###", "Parker"));
 
-        assertEquals("Name part contains only no valid characters", ex.getMessage());
+        assertEquals("Name part contains only no valid characters", illegalArgumentException.getMessage());
     }
 
     @Test
@@ -128,32 +133,94 @@ class UserServiceImplTest {
     }
 
     @Test
-    void givenExistingUser_whenChangePassword_thenUpdatesPassword() {
+    void givenExistingUserAndCorrectOldPassword_whenChangePassword_thenEncodesAndSaves() {
         UserEntity userEntity = new UserEntity();
         userEntity.setUsername("User1");
-        userEntity.setPassword("oldPassword");
+        userEntity.setPassword("encoded-old");
 
-        when(userRepository.findByUsername("User1"))
-                .thenReturn(Optional.of(userEntity));
+        when(userRepository.findByUsername("User1")).thenReturn(Optional.of(userEntity));
+        when(passwordEncoder.matches("oldPwd", "encoded-old")).thenReturn(true);
+        when(passwordEncoder.matches("newPwd", "encoded-old")).thenReturn(false);
+        when(passwordEncoder.encode("newPwd")).thenReturn("encoded-new");
 
-        userService.changePassword("User1", "newPassword");
+        userService.changePassword("User1", "oldPwd", "newPwd");
 
-        assertEquals("newPassword", userEntity.getPassword());
+        assertEquals("encoded-new", userEntity.getPassword());
         verify(userRepository).save(userEntity);
+        verify(passwordEncoder).matches("oldPwd", "encoded-old");
+        verify(passwordEncoder).encode("newPwd");
     }
 
     @Test
-    void givenMissingUser_whenChangePassword_thenThrows() {
-        when(userRepository.findByUsername("missing"))
-                .thenReturn(Optional.empty());
+    void givenMissingUser_whenChangePassword_thenThrowsUserNotFound() {
+        when(userRepository.findByUsername("missing")).thenReturn(Optional.empty());
 
-        UserNotFoundException ex =
-                assertThrows(UserNotFoundException.class,
-                        () -> userService.changePassword("missing", "pwd"));
-
-        assertEquals(
-                "User not found for changing password: missing",
-                ex.getMessage()
+        UserNotFoundException userNotFoundException = assertThrows(
+                UserNotFoundException.class,
+                () -> userService.changePassword("missing", "old", "new")
         );
+
+        assertEquals("User not found for changing password: missing", userNotFoundException.getMessage());
+        verify(userRepository).findByUsername("missing");
+        verifyNoInteractions(passwordEncoder);
+        verify(userRepository, never()).save(any());
+    }
+
+    @Test
+    void givenWrongOldPassword_whenChangePassword_thenThrowsAuthenticationException() {
+        UserEntity userEntity = new UserEntity();
+        userEntity.setUsername("User1");
+        userEntity.setPassword("encoded-old");
+
+        when(userRepository.findByUsername("User1")).thenReturn(Optional.of(userEntity));
+        when(passwordEncoder.matches("wrongOld", "encoded-old")).thenReturn(false);
+
+        AuthenticationException authenticationException = assertThrows(
+                AuthenticationException.class,
+                () -> userService.changePassword("User1", "wrongOld", "newPwd")
+        );
+
+        assertEquals("Old password is incorrect", authenticationException.getMessage());
+        verify(userRepository, never()).save(any());
+        verify(passwordEncoder, never()).encode(any());
+    }
+
+    @Test
+    void givenBlankNewPassword_whenChangePassword_thenThrowsIllegalArgumentException() {
+        UserEntity userEntity = new UserEntity();
+        userEntity.setUsername("User1");
+        userEntity.setPassword("encoded-old");
+
+        when(userRepository.findByUsername("User1")).thenReturn(Optional.of(userEntity));
+        when(passwordEncoder.matches("oldPwd", "encoded-old")).thenReturn(true);
+
+        IllegalArgumentException illegalArgumentException = assertThrows(
+                IllegalArgumentException.class,
+                () -> userService.changePassword("User1", "oldPwd", "   ")
+        );
+
+        assertEquals("New password must not be blank", illegalArgumentException.getMessage());
+        verify(userRepository, never()).save(any());
+        verify(passwordEncoder, never()).encode(any());
+    }
+
+    @Test
+    void givenNewPasswordEqualsOld_whenChangePassword_thenThrowsIllegalArgumentException() {
+        UserEntity userEntity = new UserEntity();
+        userEntity.setUsername("User1");
+        userEntity.setPassword("encoded-old");
+
+        when(userRepository.findByUsername("User1")).thenReturn(Optional.of(userEntity));
+        when(passwordEncoder.matches("oldPwd", "encoded-old")).thenReturn(true);
+        when(passwordEncoder.matches("oldPwd", "encoded-old")).thenReturn(true);
+
+        IllegalArgumentException ex = assertThrows(
+                IllegalArgumentException.class,
+                () -> userService.changePassword("User1", "oldPwd", "oldPwd")
+        );
+
+        assertEquals("New password must be different from old password", ex.getMessage());
+        verify(userRepository, never()).save(any());
+        verify(passwordEncoder, never()).encode(any());
     }
 }

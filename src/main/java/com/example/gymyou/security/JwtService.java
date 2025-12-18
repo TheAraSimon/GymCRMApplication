@@ -46,7 +46,9 @@ public class JwtService {
     }
 
     public String extractToken(String authorizationHeader) {
-        if (authorizationHeader == null) return null;
+        if (authorizationHeader == null) {
+            return null;
+        }
 
         String trimmed = authorizationHeader.trim();
         if (!trimmed.regionMatches(true, 0, "Bearer ", 0, 7)) {
@@ -99,17 +101,17 @@ public class JwtService {
             throw new IllegalStateException("app.jwt.secret is not set");
         }
 
-        String s = secretValue.trim();
+        String secret = secretValue.trim();
 
         try {
-            byte[] decoded = Decoders.BASE64.decode(s);
+            byte[] decoded = Decoders.BASE64.decode(secret);
             if (decoded.length >= 32) {
                 return decoded;
             }
         } catch (IllegalArgumentException ignored) {
         }
 
-        byte[] raw = s.getBytes(StandardCharsets.UTF_8);
+        byte[] raw = secret.getBytes(StandardCharsets.UTF_8);
         if (raw.length < 32) {
             throw new IllegalStateException(
                     "app.jwt.secret is too short for HS256. Use 32+ bytes (prefer Base64).");

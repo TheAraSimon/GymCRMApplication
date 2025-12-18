@@ -72,7 +72,8 @@ public class GlobalExceptionHandler {
     @ExceptionHandler({
             IllegalArgumentException.class,
             MethodArgumentTypeMismatchException.class,
-            MissingServletRequestParameterException.class
+            MissingServletRequestParameterException.class,
+            IllegalStateException.class
     })
     public ResponseEntity<ApiErrorResponse> handleBadRequest(
             Exception ex,
