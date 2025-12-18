@@ -1,6 +1,7 @@
 package com.example.gymyou.repository;
 
 import com.example.gymyou.entity.TrainerEntity;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -23,4 +24,7 @@ public interface TrainerRepository extends JpaRepository<TrainerEntity, Long> {
                 )
             """)
     List<TrainerEntity> findNotAssignedToTrainee(@Param("username") String username);
+
+    @EntityGraph(attributePaths = {"trainees"})
+    Optional<TrainerEntity> findWithTraineesByUsername(String username);
 }

@@ -2,6 +2,7 @@ package com.example.gymyou.service.users;
 
 import com.example.gymyou.entity.UserEntity;
 import com.example.gymyou.exception.AuthenticationException;
+import com.example.gymyou.logging.TransactionContext;
 import com.example.gymyou.repository.UserRepository;
 import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -21,15 +22,13 @@ public class UserAuthenticationService {
     public UserEntity authenticate(String username, String password) {
         UserEntity userEntity = userRepository.findByUsername(username).
                 orElseThrow(() -> {
-                    log.info("User not found: {}", username);
+                    log.info("txId={} [UserAuthenticationService] User not found: {}",
+                            TransactionContext.getTransactionId(), username);
                     return new AuthenticationException(String.format("User not found: %s", username));
                 });
-        if (!userEntity.isActive()) {
-            log.info("Profile is inactive: {}", username);
-            throw new AuthenticationException("Profile is inactive");
-        }
         if (!Objects.equals(userEntity.getPassword(), password)) {
-            log.info("Bad credentials: {}", username);
+            log.info("txId={} [UserAuthenticationService] Bad credentials: {}",
+                    TransactionContext.getTransactionId(), username);
             throw new AuthenticationException("Bad credentials");
         }
         return userEntity;

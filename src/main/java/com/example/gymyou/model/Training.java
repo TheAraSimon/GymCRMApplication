@@ -13,4 +13,7 @@ public class Training {
     private TrainingTypeName trainingType;
     private LocalDate trainingDate;
     private Integer trainingDurationMinutes;
+
+    private String trainerName;
+    private String traineeName;
 }

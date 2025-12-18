@@ -16,12 +16,10 @@ public interface TrainingRepository extends JpaRepository<TrainingEntity, Long> 
                 join fetch t.trainee trn
                 join fetch t.trainer trr
                 where trn.username = :username
-                  and (:fromDate is null or t.trainingDate >= :fromDate)
-                  and (:toDate   is null or t.trainingDate <= :toDate)
-                  and (:trainerName is null or
-                       trr.firstName like concat('%', :trainerName, '%') or
-                       trr.lastName  like concat('%', :trainerName, '%'))
-                  and (:trainingType is null or t.trainingType = :trainingType)
+                    and t.trainingDate >= coalesce(:fromDate, t.trainingDate)
+                    and t.trainingDate <= coalesce(:toDate,   t.trainingDate)
+                    and (:trainerName is null or trr.firstName like :trainerName or trr.lastName  like :trainerName)
+                    and t.trainingType = coalesce(:trainingType, t.trainingType)
             """)
     List<TrainingEntity> findTraineeTrainings(
             @Param("username") String traineeUsername,
@@ -37,11 +35,9 @@ public interface TrainingRepository extends JpaRepository<TrainingEntity, Long> 
                 join fetch t.trainer trr
                 join fetch t.trainee trn
                 where trr.username = :username
-                  and (:fromDate is null or t.trainingDate >= :fromDate)
-                  and (:toDate   is null or t.trainingDate <= :toDate)
-                  and (:traineeName is null or
-                       trn.firstName like concat('%', :traineeName, '%') or
-                       trn.lastName  like concat('%', :traineeName, '%'))
+                    and t.trainingDate >= coalesce(:fromDate, t.trainingDate)
+                    and t.trainingDate <= coalesce(:toDate,   t.trainingDate)
+                    and (:traineeName is null or trn.firstName like :traineeName or trn.lastName like :traineeName)
             """)
     List<TrainingEntity> findTrainerTrainings(
             @Param("username") String trainerUsername,

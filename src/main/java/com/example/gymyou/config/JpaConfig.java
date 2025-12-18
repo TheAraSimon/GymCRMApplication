@@ -17,9 +17,13 @@ import java.util.Properties;
 @EnableTransactionManagement
 @EnableJpaRepositories(basePackages = "com.example.gymyou.repository")
 @PropertySource("classpath:application.properties")
-@ComponentScan("com.example.gymyou")
+@ComponentScan(basePackages = {
+        "com.example.gymyou.service",
+        "com.example.gymyou.logging",
+        "com.example.gymyou.exception",
+        "com.example.gymyou.model"
+})
 public class JpaConfig {
-
     @Bean
     public DataSource dataSource(
             @Value("${db.url}") String url,
@@ -62,4 +66,5 @@ public class JpaConfig {
     public PlatformTransactionManager transactionManager(EntityManagerFactory entityManagerFactoryBean) {
         return new JpaTransactionManager(entityManagerFactoryBean);
     }
+
 }

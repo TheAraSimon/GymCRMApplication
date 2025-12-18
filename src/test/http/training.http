@@ -1,0 +1,18 @@
+### Add training (auth required)
+POST http://localhost:8080/gymyou/api/trainings/add
+Authorization: Basic QXJhLlNpbW9uOlBhc3N3b3JkMQ==
+Content-Type: application/json
+
+{
+  "traineeUsername": "Ara.Simon",
+  "trainerUsername": "Alex.Ronaldo1",
+  "trainingName": "Morning FITNESS",
+  "trainingDate": "2025-12-01",
+  "trainingType": "FITNESS",
+  "durationMinutes": 60
+}
+
+### Get list of available training types (auth required)
+GET http://localhost:8080/gymyou/api/trainings/types
+Authorization: Basic QWxleC5Sb25hbGRvMTpBaUpLY0VLb3Zr
+Accept: application/json

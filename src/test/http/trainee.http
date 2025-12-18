@@ -1,0 +1,74 @@
+### Registration new trainee
+POST http://localhost:8080/gymyou/api/trainees/registration
+Content-Type: application/json
+
+{
+  "firstName": "Ara",
+  "lastName": "Simon",
+  "dateOfBirth": "1990-01-01",
+  "address": "Paris"
+}
+
+### Get trainee profile by username
+GET http://localhost:8080/gymyou/api/trainees/Ara.Simon
+Authorization: Basic QXJhLlNpbW9uOlBhc3N3b3JkMQ==
+
+### Update trainee profile
+PUT http://localhost:8080/gymyou/api/trainees/Ara.Simon
+Authorization: Basic QXJhLlNpbW9uOlBhc3N3b3JkMQ==
+Content-Type: application/json
+
+{
+  "firstName": "Ara",
+  "lastName": "Simon",
+  "dateOfBirth": "1991-01-01",
+  "address": "Sevan",
+  "active": false
+}
+
+### Delete trainee
+DELETE http://localhost:8080/gymyou/api/trainees/Ara.Simon
+Authorization: Basic QXJhLlNpbW9uOlBhc3N3b3JkMQ==
+
+### Get not assigned trainers for trainee
+GET http://localhost:8080/gymyou/api/trainees/Ara.Simon/trainers/not-assigned
+Authorization: Basic QXJhLlNpbW9uOlBhc3N3b3JkMQ==
+
+### Update trainee’s trainers list
+PUT http://localhost:8080/gymyou/api/trainees/Ara.Simon/trainers
+Authorization: Basic QXJhLlNpbW9uOlBhc3N3b3JkMQ==
+Content-Type: application/json
+
+{
+  "trainerUsernames": [
+    "Alex.Ronaldo",
+    "Lionel.Nessi"
+  ]
+}
+
+### Get trainee trainings (without filters)
+GET http://localhost:8080/gymyou/api/trainees/Ara.Simon/trainings
+Authorization: Basic QXJhLlNpbW9uOlBhc3N3b3JkMQ==
+
+### Get trainee trainings (with filters)
+GET http://localhost:8080/gymyou/api/trainees/Ara.Simon/trainings?from=2025-01-01&to=2025-12-31&
+    trainerName=Alex&trainingType=FITNESS
+Authorization: Basic QXJhLlNpbW9uOlBhc3N3b3JkMQ==
+
+### Activate trainee
+PATCH http://localhost:8080/gymyou/api/trainees/Ara.Simon/activation
+Authorization: Basic QXJhLlNpbW9uOlBhc3N3b3JkMQ==
+Content-Type: application/json
+
+{
+  "active": true
+}
+
+### Deactivate trainee
+PATCH http://localhost:8080/gymyou/api/trainees/Ara.Simon/activation
+Authorization: Basic QXJhLlNpbW9uOlBhc3N3b3JkMQ==
+Content-Type: application/json
+
+{
+  "active": false
+}
