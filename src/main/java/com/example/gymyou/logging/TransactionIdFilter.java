@@ -30,8 +30,7 @@ public class TransactionIdFilter implements Filter {
         HttpServletResponse httpRes = (HttpServletResponse) response;
 
         String txId = UUID.randomUUID().toString();
-
-        TransactionContext.setTransactionId(UUID.randomUUID().toString());
+        TransactionContext.setTransactionId(txId);
 
         try {
             log.info("txId={} START {} {}", txId, httpReq.getMethod(), httpReq.getRequestURI());
@@ -42,4 +41,5 @@ public class TransactionIdFilter implements Filter {
             TransactionContext.clear();
         }
     }
+
 }

@@ -23,7 +23,7 @@ import java.util.List;
 public class TrainingController {
     private final TrainingService trainingService;
 
-    @PostMapping("/add")
+    @PostMapping("")
     @Operation(summary = "Add training (users required)")
     @SecurityRequirement(name = "bearerAuth")
     public ResponseEntity<Void> addTraining(
