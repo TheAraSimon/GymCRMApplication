@@ -1,5 +1,6 @@
 package com.example.gymyou.security;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 import java.time.Duration;
@@ -9,8 +10,16 @@ import java.util.concurrent.ConcurrentHashMap;
 @Service
 public class BruteForceProtector {
 
-    private static final int MAX_ATTEMPTS = 3;
-    private static final Duration LOCK_TIME = Duration.ofMinutes(5);
+    private final int maxAttempts;
+    private final Duration lockTime;
+
+    public BruteForceProtector(
+            @Value("${app.security.bruteforce.max-attempts}") int maxAttempts,
+            @Value("${app.security.bruteforce.lock-minutes}") long lockMinutes
+    ) {
+        this.maxAttempts = maxAttempts;
+        this.lockTime = Duration.ofMinutes(lockMinutes);
+    }
 
     private final ConcurrentHashMap<String, AttemptInfo> attempts = new ConcurrentHashMap<>();
 
@@ -50,8 +59,8 @@ public class BruteForceProtector {
 
             int failed = attemptInfo.failed + 1;
 
-            if (failed >= MAX_ATTEMPTS) {
-                return new AttemptInfo(0, now.plus(LOCK_TIME));
+            if (failed >= maxAttempts) {
+                return new AttemptInfo(0, now.plus(lockTime));
             }
 
             return new AttemptInfo(failed, null);

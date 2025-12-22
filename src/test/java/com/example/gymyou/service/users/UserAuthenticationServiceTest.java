@@ -3,7 +3,6 @@ package com.example.gymyou.service.users;
 import com.example.gymyou.exception.AuthenticationException;
 import com.example.gymyou.security.BruteForceProtector;
 import com.example.gymyou.security.JwtService;
-import com.example.gymyou.security.TokenBlacklistService;
 import io.micrometer.core.instrument.Counter;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -30,10 +29,6 @@ class UserAuthenticationServiceTest {
 
     @Mock
     private JwtService jwtService;
-
-    @Mock
-    private TokenBlacklistService tokenBlacklistService;
-
     private UserAuthenticationService service;
 
     @BeforeEach
@@ -43,8 +38,7 @@ class UserAuthenticationServiceTest {
                 loginFailureCounter,
                 authenticationManager,
                 bruteForceProtector,
-                jwtService,
-                tokenBlacklistService
+                jwtService
         );
     }
 
@@ -62,7 +56,7 @@ class UserAuthenticationServiceTest {
         verify(bruteForceProtector).isLocked("user");
         verify(bruteForceProtector).lockedUntil("user");
 
-        verifyNoInteractions(authenticationManager, jwtService, loginFailureCounter, tokenBlacklistService);
+        verifyNoInteractions(authenticationManager, jwtService, loginFailureCounter);
         verify(bruteForceProtector, never()).onSuccess(anyString());
         verify(bruteForceProtector, never()).onFailure(anyString());
     }
@@ -89,7 +83,6 @@ class UserAuthenticationServiceTest {
 
         verify(bruteForceProtector, never()).onFailure(anyString());
         verify(loginFailureCounter, never()).increment();
-        verifyNoInteractions(tokenBlacklistService);
     }
 
     @Test
@@ -115,7 +108,6 @@ class UserAuthenticationServiceTest {
 
         verify(bruteForceProtector, never()).onSuccess(anyString());
         verify(jwtService, never()).generateToken(anyString());
-        verifyNoInteractions(tokenBlacklistService);
     }
 
     @Test
@@ -144,31 +136,5 @@ class UserAuthenticationServiceTest {
 
         verify(bruteForceProtector, never()).onSuccess(anyString());
         verify(jwtService, never()).generateToken(anyString());
-        verifyNoInteractions(tokenBlacklistService);
-    }
-
-
-    @Test
-    void givenNullOrNonBearerHeader_whenLogout_thenDoesNothing() {
-        when(jwtService.extractToken(null)).thenReturn(null);
-
-        service.logout(null);
-
-        verify(jwtService).extractToken(null);
-        verifyNoInteractions(tokenBlacklistService);
-        verify(jwtService, never()).extractExpiration(anyString());
-    }
-
-    @Test
-    void givenBearerHeader_whenLogout_thenRevokesTokenWithExpiration() {
-        when(jwtService.extractToken("Bearer abc")).thenReturn("abc");
-        Instant exp = Instant.parse("2025-12-18T01:00:00Z");
-        when(jwtService.extractExpiration("abc")).thenReturn(exp);
-
-        service.logout("Bearer abc");
-
-        verify(jwtService).extractToken("Bearer abc");
-        verify(jwtService).extractExpiration("abc");
-        verify(tokenBlacklistService).revoke("abc", exp);
     }
 }

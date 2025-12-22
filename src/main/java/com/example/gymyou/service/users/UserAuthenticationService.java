@@ -4,7 +4,6 @@ import com.example.gymyou.exception.AuthenticationException;
 import com.example.gymyou.logging.TransactionContext;
 import com.example.gymyou.security.BruteForceProtector;
 import com.example.gymyou.security.JwtService;
-import com.example.gymyou.security.TokenBlacklistService;
 import io.micrometer.core.instrument.Counter;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -14,7 +13,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
-import java.util.Optional;
 
 @Service
 @Slf4j
@@ -25,20 +23,17 @@ public class UserAuthenticationService {
     private final AuthenticationManager authenticationManager;
     private final BruteForceProtector bruteForceProtector;
     private final JwtService jwtService;
-    private final TokenBlacklistService tokenBlacklistService;
 
     public UserAuthenticationService(
             @Qualifier("loginFailureCounter") Counter loginFailureCounter,
             AuthenticationManager authenticationManager,
             BruteForceProtector bruteForceProtector,
-            JwtService jwtService,
-            TokenBlacklistService tokenBlacklistService
+            JwtService jwtService
     ) {
         this.loginFailureCounter = loginFailureCounter;
         this.authenticationManager = authenticationManager;
         this.bruteForceProtector = bruteForceProtector;
         this.jwtService = jwtService;
-        this.tokenBlacklistService = tokenBlacklistService;
     }
 
     @Transactional
@@ -66,13 +61,5 @@ public class UserAuthenticationService {
             }
             throw new AuthenticationException("Bad credentials");
         }
-    }
-
-    public void logout(String authorizationHeader) {
-        Optional.ofNullable(jwtService.extractToken(authorizationHeader))
-                .ifPresent(token -> tokenBlacklistService.revoke(
-                        token,
-                        jwtService.extractExpiration(token)
-                ));
     }
 }
