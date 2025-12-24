@@ -1,6 +1,6 @@
 package com.example.gymyou.security;
 
-import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.stereotype.Service;
 
 import java.time.Duration;
@@ -8,20 +8,17 @@ import java.time.Instant;
 import java.util.concurrent.ConcurrentHashMap;
 
 @Service
+@EnableConfigurationProperties(BruteForceProperties.class)
 public class BruteForceProtector {
 
     private final int maxAttempts;
     private final Duration lockTime;
-
-    public BruteForceProtector(
-            @Value("${app.security.bruteforce.max-attempts}") int maxAttempts,
-            @Value("${app.security.bruteforce.lock-minutes}") long lockMinutes
-    ) {
-        this.maxAttempts = maxAttempts;
-        this.lockTime = Duration.ofMinutes(lockMinutes);
-    }
-
     private final ConcurrentHashMap<String, AttemptInfo> attempts = new ConcurrentHashMap<>();
+
+    public BruteForceProtector(BruteForceProperties properties) {
+        this.maxAttempts = properties.getMaxAttempts();
+        this.lockTime = properties.getLockMinutes();
+    }
 
     public boolean isLocked(String username) {
         AttemptInfo attemptInfo = attempts.get(username);

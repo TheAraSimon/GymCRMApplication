@@ -6,7 +6,6 @@ import org.junit.jupiter.api.Test;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
 import org.springframework.security.core.userdetails.UserDetails;
-import org.springframework.test.util.ReflectionTestUtils;
 
 import java.time.Instant;
 import java.util.Base64;
@@ -25,15 +24,10 @@ class JwtServiceTest {
     void setUp() {
         MockitoAnnotations.openMocks(this);
 
-        jwtService = new JwtService();
-
         String rawSecret = "0123456789abcdef0123456789abcdef";
         String base64Secret = Base64.getEncoder().encodeToString(rawSecret.getBytes());
 
-        ReflectionTestUtils.setField(jwtService, "secret", base64Secret);
-        ReflectionTestUtils.setField(jwtService, "expirationMs", 60_000L);
-
-        jwtService.init();
+        jwtService = new JwtService(base64Secret, 60_000L);
     }
 
     @Test
@@ -107,14 +101,12 @@ class JwtServiceTest {
 
     @Test
     void givenNullToken_whenIsTokenValid_thenReturnsFalse() {
-        when(userDetails.getUsername()).thenReturn("user.u");
         assertFalse(jwtService.isTokenValid(null, userDetails));
         verifyNoInteractions(userDetails);
     }
 
     @Test
     void givenBlankToken_whenIsTokenValid_thenReturnsFalse() {
-        when(userDetails.getUsername()).thenReturn("user.u");
         assertFalse(jwtService.isTokenValid("   ", userDetails));
         verifyNoInteractions(userDetails);
     }
@@ -127,8 +119,6 @@ class JwtServiceTest {
 
     @Test
     void givenGarbageToken_whenIsTokenValid_thenReturnsFalse() {
-        when(userDetails.getUsername()).thenReturn("user.u");
-
         boolean result = jwtService.isTokenValid("not-a-jwt", userDetails);
 
         assertFalse(result);
@@ -156,17 +146,12 @@ class JwtServiceTest {
 
     @Test
     void givenExpiredToken_whenIsExpired_thenThrowsExpiredJwtException() {
-        JwtService shortLivedJwtService = new JwtService();
-
         String rawSecret = "0123456789abcdef0123456789abcdef";
         String base64Secret = Base64.getEncoder().encodeToString(rawSecret.getBytes());
 
-        ReflectionTestUtils.setField(shortLivedJwtService, "secret", base64Secret);
-        ReflectionTestUtils.setField(shortLivedJwtService, "expirationMs", 1L);
+        JwtService jwtService = new JwtService(base64Secret, 1L);
 
-        shortLivedJwtService.init();
-
-        String token = shortLivedJwtService.generateToken("user.u");
+        String token = jwtService.generateToken("user.u");
 
         try {
             Thread.sleep(25);
@@ -175,49 +160,44 @@ class JwtServiceTest {
             fail("Test interrupted");
         }
 
-        assertThrows(io.jsonwebtoken.ExpiredJwtException.class, () -> shortLivedJwtService.isExpired(token));
+        assertThrows(io.jsonwebtoken.ExpiredJwtException.class, () -> jwtService.isExpired(token));
     }
 
 
     @Test
-    void givenJwtServiceWithNullSecret_whenInit_thenThrows() {
-        JwtService service = new JwtService();
-        ReflectionTestUtils.setField(service, "secret", null);
-        ReflectionTestUtils.setField(service, "expirationMs", 1L);
-
-        IllegalStateException ex = assertThrows(IllegalStateException.class, service::init);
+    void givenNullSecret_whenCreateJwtService_thenThrows() {
+        IllegalStateException ex = assertThrows(
+                IllegalStateException.class,
+                () -> new JwtService(null, 60_000L)
+        );
         assertEquals("app.jwt.secret is not set", ex.getMessage());
     }
 
     @Test
-    void givenJwtServiceWithTooShortSecret_whenInit_thenThrows() {
-        JwtService service = new JwtService();
+    void givenTooShortSecret_whenCreateJwtService_thenThrows() {
         String base64Short = Base64.getEncoder().encodeToString("short".getBytes());
 
-        ReflectionTestUtils.setField(service, "secret", base64Short);
-        ReflectionTestUtils.setField(service, "expirationMs", 1L);
-
-        IllegalStateException ex = assertThrows(IllegalStateException.class, service::init);
-        assertEquals("app.jwt.secret is too short for HS256. Use 32+ bytes (prefer Base64).", ex.getMessage());
+        IllegalStateException ex = assertThrows(
+                IllegalStateException.class,
+                () -> new JwtService(base64Short, 60_000L)
+        );
+        assertEquals(
+                "app.jwt.secret is too short for HS256. Use 32+ bytes (prefer Base64).",
+                ex.getMessage()
+        );
     }
-
 
     @Test
     void givenTokenSignedWithDifferentKey_whenExtractUsername_thenThrowsJwtException() {
-        JwtService serviceA = new JwtService();
-        String rawSecretA = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
-        String base64SecretA = Base64.getEncoder().encodeToString(rawSecretA.getBytes());
-        ReflectionTestUtils.setField(serviceA, "secret", base64SecretA);
-        ReflectionTestUtils.setField(serviceA, "expirationMs", 60_000L);
-        serviceA.init();
+        String base64SecretA = Base64.getEncoder()
+                .encodeToString("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa".getBytes());
+        JwtService serviceA = new JwtService(base64SecretA, 60_000L);
+
         String token = serviceA.generateToken("user.u");
 
-        JwtService serviceB = new JwtService();
-        String rawSecretB = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
-        String base64SecretB = Base64.getEncoder().encodeToString(rawSecretB.getBytes());
-        ReflectionTestUtils.setField(serviceB, "secret", base64SecretB);
-        ReflectionTestUtils.setField(serviceB, "expirationMs", 60_000L);
-        serviceB.init();
+        String base64SecretB = Base64.getEncoder()
+                .encodeToString("bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb".getBytes());
+        JwtService serviceB = new JwtService(base64SecretB, 60_000L);
 
         assertThrows(JwtException.class, () -> serviceB.extractUsername(token));
     }

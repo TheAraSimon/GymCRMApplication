@@ -40,6 +40,7 @@ Domain features:
 - JUnit 5 + Mockito
 - Lombok
 - SLF4J + Logback
+- Swagger and OpenAPI
 
 ---
 
@@ -75,12 +76,12 @@ Domain features:
     - JUnit 5, Mockito
 - **Observability (Actuator + Prometheus)**
     - Spring Boot Actuator is enabled:
-      - /actuator/health (with details)
-      - /actuator/metrics
-      - /actuator/prometheus
+        - /actuator/health (with details)
+        - /actuator/metrics
+        - /actuator/prometheus
     - Micrometer + Prometheus:
-      - Standard JVM / HTTP / datasource metrics
-      - Custom business metrics (e.g. number of users, trainings, etc.)
+        - Standard JVM / HTTP / datasource metrics
+        - Custom business metrics (e.g. number of users, trainings, etc.)
     - Custom health indicators (e.g. database health, domain-specific checks).
 - **UserAuthenticationService**
     - Login with AuthenticationManager
@@ -117,6 +118,7 @@ Domain features:
 ---
 
 ## Configuration
+
 ## Profiles & Environments
 
 The application uses Spring profiles:

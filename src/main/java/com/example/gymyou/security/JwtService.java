@@ -6,7 +6,6 @@ import io.jsonwebtoken.JwtException;
 import io.jsonwebtoken.SignatureAlgorithm;
 import io.jsonwebtoken.io.Decoders;
 import io.jsonwebtoken.security.Keys;
-import jakarta.annotation.PostConstruct;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Component;
@@ -19,18 +18,15 @@ import java.util.Date;
 @Component
 public class JwtService {
 
-    @Value("${app.jwt.secret}")
-    private String secret;
+    private final long expirationMs;
+    private final Key key;
 
-    @Value("${app.jwt.expiration-ms}")
-    private long expirationMs;
-
-    private Key key;
-
-    @PostConstruct
-    void init() {
-        byte[] keyBytes = decodeSecret(secret);
-        this.key = Keys.hmacShaKeyFor(keyBytes);
+    public JwtService(
+            @Value("${app.jwt.secret}") String secret,
+            @Value("${app.jwt.expiration-ms}") long expirationMs
+    ) {
+        this.expirationMs = expirationMs;
+        this.key = Keys.hmacShaKeyFor(decodeSecret(secret));
     }
 
     public String generateToken(String username) {
