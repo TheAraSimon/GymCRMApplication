@@ -9,7 +9,6 @@ import com.example.gymyou.dto.trainee.UpdateTraineeTrainersRequest;
 import com.example.gymyou.dto.trainee.UpdateTraineeTrainersResponse;
 import com.example.gymyou.dto.trainer.TrainerProfileSummaryResponse;
 import com.example.gymyou.dto.training.TrainingResponse;
-import com.example.gymyou.logging.SkipUserCheck;
 import com.example.gymyou.logging.TransactionContext;
 import com.example.gymyou.model.Trainee;
 import com.example.gymyou.model.Trainer;
@@ -22,6 +21,7 @@ import com.example.gymyou.service.trainee.TraineeService;
 import com.example.gymyou.service.training.TraineeFilter;
 import com.example.gymyou.service.training.TrainingService;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -49,7 +49,6 @@ public class TraineeController {
     private final TrainingToTrainingResponseMapper trainingToTrainingResponseMapper;
 
     @PostMapping("/registration")
-    @SkipUserCheck
     @Operation(summary = "Register new trainee")
     public UserRegistrationResponse registerTrainee(
             @Valid @RequestBody TraineeRegistrationRequest request
@@ -68,8 +67,8 @@ public class TraineeController {
     }
 
     @GetMapping("/{username}")
-    @SkipUserCheck
     @Operation(summary = "Get trainee profile by username (users required)")
+    @SecurityRequirement(name = "bearerAuth")
     public TraineeProfileResponse getTraineeProfile(
             @PathVariable("username") String username
     ) {
@@ -89,6 +88,7 @@ public class TraineeController {
 
     @PutMapping("/{username}")
     @Operation(summary = "Update trainee profile by username (users required)")
+    @SecurityRequirement(name = "bearerAuth")
     public TraineeProfileResponse updateTraineeProfile(
             @PathVariable("username") String username,
             @Valid @RequestBody TraineeUpdateRequest traineeUpdateRequest
@@ -115,6 +115,7 @@ public class TraineeController {
 
     @DeleteMapping("/{username}")
     @Operation(summary = "Delete trainee profile by username (users required)")
+    @SecurityRequirement(name = "bearerAuth")
     public ResponseEntity<Void> deleteTrainee(
             @PathVariable("username") String username
     ) {
@@ -127,6 +128,7 @@ public class TraineeController {
 
     @GetMapping("/{username}/trainers/not-assigned")
     @Operation(summary = "Get list of active trainers not assigned to specified trainee (users required)")
+    @SecurityRequirement(name = "bearerAuth")
     public List<TrainerProfileSummaryResponse> getNotAssignedTrainers(
             @PathVariable("username") String username
     ) {
@@ -141,6 +143,7 @@ public class TraineeController {
 
     @PutMapping("/{username}/trainers")
     @Operation(summary = "Update trainee's trainers list (users required)")
+    @SecurityRequirement(name = "bearerAuth")
     public UpdateTraineeTrainersResponse updateTraineeTrainers(
             @PathVariable("username") String username,
             @Valid @RequestBody UpdateTraineeTrainersRequest updateTraineeTrainersRequest
@@ -161,6 +164,7 @@ public class TraineeController {
 
     @GetMapping("/{username}/trainings")
     @Operation(summary = "Get trainee trainings list with optional filters (users required)")
+    @SecurityRequirement(name = "bearerAuth")
     public List<TrainingResponse> getTraineeTrainings(
             @PathVariable("username") String username,
             @RequestParam(name = "from", required = false)
@@ -183,6 +187,7 @@ public class TraineeController {
 
     @PatchMapping("/{username}/activation")
     @Operation(summary = "Activate or de-activate trainee (users required, non-idempotent)")
+    @SecurityRequirement(name = "bearerAuth")
     public ResponseEntity<Void> changeActivation(
             @PathVariable("username") String username,
             @Valid @RequestBody ChangeActiveStatusRequest request

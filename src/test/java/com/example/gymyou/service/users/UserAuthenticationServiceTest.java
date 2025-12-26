@@ -1,15 +1,17 @@
 package com.example.gymyou.service.users;
 
-import com.example.gymyou.entity.UserEntity;
 import com.example.gymyou.exception.AuthenticationException;
-import com.example.gymyou.metrics.GymyouMetrics;
-import com.example.gymyou.repository.UserRepository;
+import com.example.gymyou.security.BruteForceProtector;
+import com.example.gymyou.security.JwtService;
+import io.micrometer.core.instrument.Counter;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.mockito.Mock;
-import org.mockito.MockitoAnnotations;
+import org.mockito.*;
+import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 
-import java.util.Optional;
+import java.time.Instant;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
@@ -17,71 +19,122 @@ import static org.mockito.Mockito.*;
 class UserAuthenticationServiceTest {
 
     @Mock
-    private GymyouMetrics metrics;
-    @Mock
-    private UserRepository userRepository;
+    private Counter loginFailureCounter;
 
-    private UserAuthenticationService userAuthenticationService;
+    @Mock
+    private AuthenticationManager authenticationManager;
+
+    @Mock
+    private BruteForceProtector bruteForceProtector;
+
+    @Mock
+    private JwtService jwtService;
+    private UserAuthenticationService service;
 
     @BeforeEach
     void setUp() {
         MockitoAnnotations.openMocks(this);
-        userAuthenticationService = new UserAuthenticationService(metrics, userRepository);
-    }
-
-    private UserEntity activeUser(String password) {
-        UserEntity userEntity = new UserEntity();
-        userEntity.setId(1L);
-        userEntity.setUsername("active.user");
-        userEntity.setPassword(password);
-        userEntity.setActive(true);
-        return userEntity;
+        service = new UserAuthenticationService(
+                loginFailureCounter,
+                authenticationManager,
+                bruteForceProtector,
+                jwtService
+        );
     }
 
     @Test
-    void givenActiveUserWithCorrectPassword_whenAuthenticate_thenReturnsUserEntity() {
-        UserEntity userEntity = activeUser("pwd");
-        when(userRepository.findByUsername("user1")).thenReturn(Optional.of(userEntity));
+    void givenLockedUser_whenLogin_thenThrowsLocked() {
+        when(bruteForceProtector.isLocked("user")).thenReturn(true);
+        when(bruteForceProtector.lockedUntil("user")).thenReturn(Instant.parse("2025-12-18T00:00:00Z"));
 
-        UserEntity result = userAuthenticationService.authenticate("user1", "pwd");
-
-        assertSame(userEntity, result);
-        verify(userRepository).findByUsername("user1");
-    }
-
-    @Test
-    void givenMissingUser_whenAuthenticate_thenThrowsAuthenticationException() {
-        when(userRepository.findByUsername("missing")).thenReturn(Optional.empty());
-
-        AuthenticationException e = assertThrows(
+        AuthenticationException authenticationException = assertThrows(
                 AuthenticationException.class,
-                () -> userAuthenticationService.authenticate("missing", "pwd")
+                () -> service.login("user", "pwd")
         );
 
-        assertEquals("User not found: missing", e.getMessage());
-        verify(userRepository).findByUsername("missing");
+        assertEquals("User is locked. Try again later.", authenticationException.getMessage());
+        verify(bruteForceProtector).isLocked("user");
+        verify(bruteForceProtector).lockedUntil("user");
+
+        verifyNoInteractions(authenticationManager, jwtService, loginFailureCounter);
+        verify(bruteForceProtector, never()).onSuccess(anyString());
+        verify(bruteForceProtector, never()).onFailure(anyString());
     }
 
     @Test
-    void givenActiveUserWithWrongPassword_whenAuthenticate_thenThrowsAuthenticationException() {
-        UserEntity userEntity = activeUser("correct");
-        when(userRepository.findByUsername("user1")).thenReturn(Optional.of(userEntity));
+    void givenValidCredentials_whenLogin_thenAuthenticatesResetsBruteForceAndReturnsJwt() {
+        when(bruteForceProtector.isLocked("user")).thenReturn(false);
+        when(jwtService.generateToken("user")).thenReturn("jwt-token");
 
-        AuthenticationException e = assertThrows(
+        String token = service.login("user", "pwd");
+
+        assertEquals("jwt-token", token);
+
+        ArgumentCaptor<UsernamePasswordAuthenticationToken> captor =
+                ArgumentCaptor.forClass(UsernamePasswordAuthenticationToken.class);
+        verify(authenticationManager).authenticate(captor.capture());
+
+        UsernamePasswordAuthenticationToken authToken = captor.getValue();
+        assertEquals("user", authToken.getPrincipal());
+        assertEquals("pwd", authToken.getCredentials());
+
+        verify(bruteForceProtector).onSuccess("user");
+        verify(jwtService).generateToken("user");
+
+        verify(bruteForceProtector, never()).onFailure(anyString());
+        verify(loginFailureCounter, never()).increment();
+    }
+
+    @Test
+    void givenBadCredentials_whenLogin_andNotLockedAfterFailure_thenIncrementsCounterCallsOnFailureAndThrowsBadCredentials() {
+        when(bruteForceProtector.isLocked("user")).thenReturn(false);
+        doThrow(new BadCredentialsException("bad"))
+                .when(authenticationManager)
+                .authenticate(any(UsernamePasswordAuthenticationToken.class));
+
+        when(bruteForceProtector.isLocked("user")).thenReturn(false);
+
+        AuthenticationException authenticationException = assertThrows(
                 AuthenticationException.class,
-                () -> userAuthenticationService.authenticate("user1", "wrong")
+                () -> service.login("user", "wrong")
         );
 
-        assertEquals("Bad credentials", e.getMessage());
-        verify(userRepository).findByUsername("user1");
+        assertEquals("Bad credentials", authenticationException.getMessage());
+
+        verify(authenticationManager).authenticate(any(UsernamePasswordAuthenticationToken.class));
+        verify(loginFailureCounter).increment();
+        verify(bruteForceProtector).onFailure("user");
+        verify(bruteForceProtector, atLeastOnce()).isLocked("user");
+
+        verify(bruteForceProtector, never()).onSuccess(anyString());
+        verify(jwtService, never()).generateToken(anyString());
     }
 
     @Test
-    void givenValidUser_whenAuthenticateUser_thenNoException() {
-        UserEntity userEntity = activeUser("pwd");
-        when(userRepository.findByUsername("user1")).thenReturn(Optional.of(userEntity));
+    void givenBadCredentials_whenLogin_andLockedAfterFailure_thenThrowsLocked() {
+        when(bruteForceProtector.isLocked("user")).thenReturn(false, true);
 
-        assertDoesNotThrow(() -> userAuthenticationService.authenticateUser("user1", "pwd"));
-        verify(userRepository).findByUsername("user1");
+        doThrow(new BadCredentialsException("bad"))
+                .when(authenticationManager)
+                .authenticate(any(UsernamePasswordAuthenticationToken.class));
+
+        when(bruteForceProtector.lockedUntil("user"))
+                .thenReturn(Instant.parse("2025-12-18T00:05:00Z"));
+
+        AuthenticationException ex = assertThrows(
+                AuthenticationException.class,
+                () -> service.login("user", "wrong")
+        );
+
+        assertEquals("User is locked. Try again later.", ex.getMessage());
+
+        verify(authenticationManager).authenticate(any(UsernamePasswordAuthenticationToken.class));
+        verify(loginFailureCounter).increment();
+        verify(bruteForceProtector).onFailure("user");
+        verify(bruteForceProtector, times(2)).isLocked("user");
+        verify(bruteForceProtector).lockedUntil("user");
+
+        verify(bruteForceProtector, never()).onSuccess(anyString());
+        verify(jwtService, never()).generateToken(anyString());
     }
 }

@@ -21,10 +21,10 @@ public class TrafficReadinessMonitor {
 
     @Scheduled(fixedRate = 60_000, initialDelay = 0)
     public void sample() {
-        long rpm = filter.drain();
-        lastMinuteRequests.set(rpm);
+        long requestsPerMinute = filter.drain();
+        lastMinuteRequests.set(requestsPerMinute);
 
-        if (rpm > maxRequestsPerMinute) {
+        if (requestsPerMinute > maxRequestsPerMinute) {
             AvailabilityChangeEvent.publish(applicationContext, ReadinessState.REFUSING_TRAFFIC);
         } else {
             AvailabilityChangeEvent.publish(applicationContext, ReadinessState.ACCEPTING_TRAFFIC);

@@ -11,9 +11,9 @@ import com.example.gymyou.service.mappers.trainee.TraineeEntityToTraineeMapper;
 import com.example.gymyou.service.mappers.trainer.TrainerEntityToTrainerMapper;
 import com.example.gymyou.service.users.UserService;
 import io.micrometer.core.instrument.Counter;
-import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -23,15 +23,29 @@ import java.util.stream.Collectors;
 
 @Service
 @Slf4j
-@RequiredArgsConstructor
 public class TrainerServiceImpl implements TrainerService {
-
-    @Qualifier("trainerRegistrationCounter")
     private final Counter trainerRegistrationCounter;
     private final TrainerRepository trainerRepository;
     private final UserService userService;
     private final TrainerEntityToTrainerMapper trainerEntityToTrainerMapper;
     private final TraineeEntityToTraineeMapper traineeEntityToTraineeMapper;
+    private final PasswordEncoder passwordEncoder;
+
+    public TrainerServiceImpl(
+            @Qualifier("trainerRegistrationCounter") Counter trainerRegistrationCounter,
+            TrainerRepository trainerRepository,
+            UserService userService,
+            TrainerEntityToTrainerMapper trainerEntityToTrainerMapper,
+            TraineeEntityToTraineeMapper traineeEntityToTraineeMapper,
+            PasswordEncoder passwordEncoder
+    ) {
+        this.trainerRegistrationCounter = trainerRegistrationCounter;
+        this.trainerRepository = trainerRepository;
+        this.userService = userService;
+        this.trainerEntityToTrainerMapper = trainerEntityToTrainerMapper;
+        this.traineeEntityToTraineeMapper = traineeEntityToTraineeMapper;
+        this.passwordEncoder = passwordEncoder;
+    }
 
     @Override
     @Transactional
@@ -42,11 +56,15 @@ public class TrainerServiceImpl implements TrainerService {
         trainerEntity.setFirstName(firstName);
         trainerEntity.setLastName(lastName);
         trainerEntity.setUsername(userService.generateUsername(firstName, lastName));
-        trainerEntity.setPassword(userService.generatePassword());
+        String rawPassword = userService.generatePassword();
+        trainerEntity.setPassword(passwordEncoder.encode(rawPassword));
         trainerEntity.setActive(true);
         trainerEntity.setSpecialization(specialization);
         trainerRegistrationCounter.increment();
-        return trainerEntityToTrainerMapper.mapTrainerEntityToTrainer(trainerRepository.save(trainerEntity));
+        TrainerEntity savedTrainerEntity = trainerRepository.save(trainerEntity);
+        Trainer trainer = trainerEntityToTrainerMapper.mapTrainerEntityToTrainer(savedTrainerEntity);
+        trainer.setPassword(rawPassword);
+        return trainer;
     }
 
     @Override

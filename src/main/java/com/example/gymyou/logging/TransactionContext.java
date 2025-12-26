@@ -1,32 +1,30 @@
 package com.example.gymyou.logging;
 
-import lombok.NoArgsConstructor;
+import org.slf4j.MDC;
 
 import java.util.UUID;
 
-@NoArgsConstructor
 public class TransactionContext {
-    private static final ThreadLocal<String> TX_ID_HOLDER = new ThreadLocal<>();
+    private static final String TX_ID = "txId";
 
     public static void setTransactionId(String txId) {
-        TX_ID_HOLDER.set(txId);
+        MDC.put(TX_ID, txId);
     }
 
     public static String getTransactionId() {
-        return TX_ID_HOLDER.get();
+        return MDC.get(TX_ID);
     }
 
     public static String getOrCreateTransactionId() {
-        String current = TX_ID_HOLDER.get();
+        String current = MDC.get(TX_ID);
         if (current == null || current.isBlank()) {
             current = UUID.randomUUID().toString();
-            TX_ID_HOLDER.set(current);
+            MDC.put(TX_ID, current);
         }
         return current;
     }
 
     public static void clear() {
-        TX_ID_HOLDER.remove();
+        MDC.remove(TX_ID);
     }
 }
-

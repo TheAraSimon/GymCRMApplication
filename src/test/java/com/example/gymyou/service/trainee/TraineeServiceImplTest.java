@@ -4,7 +4,6 @@ import com.example.gymyou.entity.TraineeEntity;
 import com.example.gymyou.entity.TrainerEntity;
 import com.example.gymyou.exception.TraineeNotFoundException;
 import com.example.gymyou.exception.TrainerNotFoundException;
-import com.example.gymyou.metrics.GymyouMetrics;
 import com.example.gymyou.model.Trainee;
 import com.example.gymyou.model.Trainer;
 import com.example.gymyou.repository.TraineeRepository;
@@ -12,9 +11,11 @@ import com.example.gymyou.repository.TrainerRepository;
 import com.example.gymyou.service.mappers.trainee.TraineeEntityToTraineeMapper;
 import com.example.gymyou.service.mappers.trainer.TrainerEntityToTrainerMapper;
 import com.example.gymyou.service.users.UserService;
+import io.micrometer.core.instrument.Counter;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.*;
+import org.springframework.security.crypto.password.PasswordEncoder;
 
 import java.time.LocalDate;
 import java.util.*;
@@ -25,7 +26,7 @@ import static org.mockito.Mockito.*;
 class TraineeServiceImplTest {
 
     @Mock
-    private GymyouMetrics metrics;
+    private Counter traineeRegistrationCounter;
 
     @Mock
     private TraineeRepository traineeRepository;
@@ -42,18 +43,22 @@ class TraineeServiceImplTest {
     @Mock
     private TrainerEntityToTrainerMapper trainerMapper;
 
+    @Mock
+    private PasswordEncoder passwordEncoder;
+
     private TraineeServiceImpl traineeService;
 
     @BeforeEach
     void setUp() {
         MockitoAnnotations.openMocks(this);
         traineeService = new TraineeServiceImpl(
-                metrics,
+                traineeRegistrationCounter,
                 traineeRepository,
                 trainerRepository,
                 userService,
                 traineeMapper,
-                trainerMapper
+                trainerMapper,
+                passwordEncoder
         );
     }
 
@@ -63,7 +68,7 @@ class TraineeServiceImplTest {
         traineeEntity.setFirstName("John");
         traineeEntity.setLastName("Doe");
         traineeEntity.setUsername(username);
-        traineeEntity.setPassword("pwd");
+        traineeEntity.setPassword("encodedPwd");
         traineeEntity.setActive(active);
         traineeEntity.setDateOfBirth(dateOfBirth);
         traineeEntity.setAddress(address);
@@ -81,7 +86,7 @@ class TraineeServiceImplTest {
     }
 
     @Test
-    void givenValidInput_whenCreate_thenSavesAndMaps() {
+    void givenValidInput_whenCreate_thenEncodesPasswordIncrementsCounterSavesAndMaps() {
         String firstName = "John";
         String lastName = "Doe";
         LocalDate dateOfBirth = LocalDate.of(1990, 1, 1);
@@ -89,58 +94,111 @@ class TraineeServiceImplTest {
 
         when(userService.generateUsername(firstName, lastName)).thenReturn("John.Doe");
         when(userService.generatePassword()).thenReturn("pwd123");
+        when(passwordEncoder.encode("pwd123")).thenReturn("encodedPwd");
 
-        when(traineeRepository.save(any())).thenAnswer(inv -> {
-            TraineeEntity savedTraineeEntity = inv.getArgument(0);
-            savedTraineeEntity.setId(100L);
-            return savedTraineeEntity;
+        when(traineeRepository.save(any(TraineeEntity.class))).thenAnswer(inv -> {
+            TraineeEntity traineeEntity = inv.getArgument(0);
+            traineeEntity.setId(100L);
+            return traineeEntity;
         });
 
-        Trainee mappedTrainee = new Trainee();
-        when(traineeMapper.mapTraineeEntityToTrainee(any())).thenReturn(mappedTrainee);
+        Trainee trainee = new Trainee();
+        when(traineeMapper.mapTraineeEntityToTrainee(any(TraineeEntity.class))).thenReturn(trainee);
 
         Trainee result = traineeService.create(firstName, lastName, dateOfBirth, address);
 
+        ArgumentCaptor<TraineeEntity> argumentCaptor = ArgumentCaptor.forClass(TraineeEntity.class);
+        verify(traineeRepository).save(argumentCaptor.capture());
+        TraineeEntity savedEntity = argumentCaptor.getValue();
+
+        assertEquals("John", savedEntity.getFirstName());
+        assertEquals("Doe", savedEntity.getLastName());
+        assertEquals("John.Doe", savedEntity.getUsername());
+        assertEquals("encodedPwd", savedEntity.getPassword());
+        assertTrue(savedEntity.isActive());
+        assertEquals(dateOfBirth, savedEntity.getDateOfBirth());
+        assertEquals(address, savedEntity.getAddress());
+
         verify(userService).generateUsername(firstName, lastName);
         verify(userService).generatePassword();
-        verify(traineeRepository).save(any());
-        verify(traineeMapper).mapTraineeEntityToTrainee(any());
+        verify(passwordEncoder).encode("pwd123");
+        verify(traineeRegistrationCounter).increment();
+        verify(traineeMapper).mapTraineeEntityToTrainee(any(TraineeEntity.class));
 
-        assertSame(mappedTrainee, result);
+        assertSame(trainee, result);
+        assertEquals("pwd123", result.getPassword());
     }
 
     @Test
-    void givenExistingTrainee_whenSelectByUsername_thenReturnsMapped() {
+    void givenExistingTrainee_whenGetByUsername_thenReturnsMapped() {
         TraineeEntity traineeEntity = traineeEntity("John.Doe", true, LocalDate.now(), "A");
-        when(traineeRepository.findByUsername("John.Doe"))
-                .thenReturn(Optional.of(traineeEntity));
+        when(traineeRepository.findByUsername("John.Doe")).thenReturn(Optional.of(traineeEntity));
 
-        Trainee mappedTrainee = new Trainee();
-        when(traineeMapper.mapTraineeEntityToTrainee(traineeEntity)).thenReturn(mappedTrainee);
+        Trainee trainee = new Trainee();
+        when(traineeMapper.mapTraineeEntityToTrainee(traineeEntity)).thenReturn(trainee);
 
         Trainee result = traineeService.getTraineeByUsername("John.Doe");
 
-        assertSame(mappedTrainee, result);
+        assertSame(trainee, result);
         verify(traineeRepository).findByUsername("John.Doe");
         verify(traineeMapper).mapTraineeEntityToTrainee(traineeEntity);
+        verifyNoInteractions(trainerRepository, trainerMapper, traineeRegistrationCounter, passwordEncoder);
     }
 
     @Test
-    void givenMissingTrainee_whenSelectByUsername_thenThrows() {
+    void givenMissingTrainee_whenGetByUsername_thenThrows() {
         when(traineeRepository.findByUsername("missing")).thenReturn(Optional.empty());
         assertThrows(TraineeNotFoundException.class,
                 () -> traineeService.getTraineeByUsername("missing"));
     }
 
     @Test
-    void givenExistingTrainee_whenUpdate_thenFieldsUpdated() {
+    void givenExistingTrainee_whenGetTrainersList_thenMapsToModel() {
+        TraineeEntity traineeEntity = traineeEntity("u", true, LocalDate.now(), "A");
+
+        TrainerEntity trainerEntity1 = trainerEntity(1L, "t1");
+        TrainerEntity trainerEntity2 = trainerEntity(2L, "t2");
+
+        traineeEntity.setTrainers(new LinkedHashSet<>(List.of(trainerEntity1, trainerEntity2)));
+
+        when(traineeRepository.findWithTrainersByUsername("u")).thenReturn(Optional.of(traineeEntity));
+
+        Trainer trainer1 = new Trainer();
+        trainer1.setUsername("t1");
+
+        Trainer trainer2 = new Trainer();
+        trainer2.setUsername("t2");
+
+        when(trainerMapper.mapTrainerEntityToTrainer(trainerEntity1)).thenReturn(trainer1);
+        when(trainerMapper.mapTrainerEntityToTrainer(trainerEntity2)).thenReturn(trainer2);
+
+        Set<Trainer> result = traineeService.getTraineesTrainersList("u");
+
+        assertEquals(2, result.size());
+        assertTrue(result.contains(trainer1));
+        assertTrue(result.contains(trainer2));
+
+        verify(traineeRepository).findWithTrainersByUsername("u");
+        verify(trainerMapper).mapTrainerEntityToTrainer(trainerEntity1);
+        verify(trainerMapper).mapTrainerEntityToTrainer(trainerEntity2);
+    }
+
+
+    @Test
+    void givenMissingTrainee_whenGetTrainersList_thenThrows() {
+        when(traineeRepository.findWithTrainersByUsername("missing")).thenReturn(Optional.empty());
+        assertThrows(TraineeNotFoundException.class,
+                () -> traineeService.getTraineesTrainersList("missing"));
+    }
+
+    @Test
+    void givenExistingTrainee_whenUpdate_thenFieldsUpdatedAndSavedAndMapped() {
         TraineeEntity traineeEntity = traineeEntity("John.Doe", true, LocalDate.of(1990, 1, 1), "Old");
-        when(traineeRepository.findByUsername("John.Doe"))
-                .thenReturn(Optional.of(traineeEntity));
+        when(traineeRepository.findByUsername("John.Doe")).thenReturn(Optional.of(traineeEntity));
         when(traineeRepository.save(traineeEntity)).thenReturn(traineeEntity);
 
-        Trainee mappedTrainee = new Trainee();
-        when(traineeMapper.mapTraineeEntityToTrainee(traineeEntity)).thenReturn(mappedTrainee);
+        Trainee mapped = new Trainee();
+        when(traineeMapper.mapTraineeEntityToTrainee(traineeEntity)).thenReturn(mapped);
 
         Trainee result = traineeService.update(
                 "John.Doe",
@@ -152,7 +210,9 @@ class TraineeServiceImplTest {
         assertEquals(LocalDate.of(2000, 12, 12), traineeEntity.getDateOfBirth());
         assertEquals("New", traineeEntity.getAddress());
         assertFalse(traineeEntity.isActive());
-        assertSame(mappedTrainee, result);
+
+        verify(traineeRepository).save(traineeEntity);
+        assertSame(mapped, result);
     }
 
     @Test
@@ -163,7 +223,7 @@ class TraineeServiceImplTest {
     }
 
     @Test
-    void givenInactiveTrainee_whenActivate_thenBecomesActive() {
+    void givenInactiveTrainee_whenActivate_thenBecomesActiveAndSaved() {
         TraineeEntity traineeEntity = traineeEntity("u", false, LocalDate.now(), "A");
         when(traineeRepository.findByUsername("u")).thenReturn(Optional.of(traineeEntity));
 
@@ -183,7 +243,7 @@ class TraineeServiceImplTest {
     }
 
     @Test
-    void givenActiveTrainee_whenDeactivate_thenBecomesInactive() {
+    void givenActiveTrainee_whenDeactivate_thenBecomesInactiveAndSaved() {
         TraineeEntity traineeEntity = traineeEntity("u", true, LocalDate.now(), "A");
         when(traineeRepository.findByUsername("u")).thenReturn(Optional.of(traineeEntity));
 
@@ -220,20 +280,46 @@ class TraineeServiceImplTest {
     }
 
     @Test
-    void givenValidTrainers_whenUpdateTrainers_thenUpdated() {
+    void givenValidTrainers_whenUpdateTrainers_thenUpdatedAndSaved() {
         TraineeEntity traineeEntity = traineeEntity("u", true, LocalDate.now(), "A");
         when(traineeRepository.findWithTrainersByUsername("u")).thenReturn(Optional.of(traineeEntity));
 
-        TrainerEntity traineeEntity1 = trainerEntity(1L, "t1");
-        TrainerEntity traineeEntity2 = trainerEntity(2L, "t2");
+        TrainerEntity t1 = trainerEntity(1L, "t1");
+        TrainerEntity t2 = trainerEntity(2L, "t2");
 
-        when(trainerRepository.findByUsername("t1")).thenReturn(Optional.of(traineeEntity1));
-        when(trainerRepository.findByUsername("t2")).thenReturn(Optional.of(traineeEntity2));
+        when(trainerRepository.findByUsername("t1")).thenReturn(Optional.of(t1));
+        when(trainerRepository.findByUsername("t2")).thenReturn(Optional.of(t2));
 
         traineeService.updateTrainersOfTrainee("u", List.of("t1", "t2"));
 
-        assertEquals(Set.of(traineeEntity1, traineeEntity2), traineeEntity.getTrainers());
+        assertEquals(Set.of(t1, t2), traineeEntity.getTrainers());
         verify(traineeRepository).save(traineeEntity);
+    }
+
+    @Test
+    void givenEmptyTrainerList_whenUpdateTrainers_thenClearsAndSaves() {
+        TraineeEntity traineeEntity = traineeEntity("u", true, LocalDate.now(), "A");
+        traineeEntity.getTrainers().add(trainerEntity(1L, "t1"));
+        when(traineeRepository.findWithTrainersByUsername("u")).thenReturn(Optional.of(traineeEntity));
+
+        traineeService.updateTrainersOfTrainee("u", Collections.emptyList());
+
+        assertTrue(traineeEntity.getTrainers().isEmpty());
+        verify(traineeRepository).save(traineeEntity);
+        verifyNoInteractions(trainerRepository);
+    }
+
+    @Test
+    void givenNullTrainerList_whenUpdateTrainers_thenClearsAndSaves() {
+        TraineeEntity traineeEntity = traineeEntity("u", true, LocalDate.now(), "A");
+        traineeEntity.getTrainers().add(trainerEntity(1L, "t1"));
+        when(traineeRepository.findWithTrainersByUsername("u")).thenReturn(Optional.of(traineeEntity));
+
+        traineeService.updateTrainersOfTrainee("u", null);
+
+        assertTrue(traineeEntity.getTrainers().isEmpty());
+        verify(traineeRepository).save(traineeEntity);
+        verifyNoInteractions(trainerRepository);
     }
 
     @Test
@@ -249,8 +335,7 @@ class TraineeServiceImplTest {
 
     @Test
     void givenMissingTrainee_whenUpdateTrainers_thenThrows() {
-        when(traineeRepository.findWithTrainersByUsername("x"))
-                .thenReturn(Optional.empty());
+        when(traineeRepository.findWithTrainersByUsername("x")).thenReturn(Optional.empty());
 
         assertThrows(TraineeNotFoundException.class,
                 () -> traineeService.updateTrainersOfTrainee("x", List.of("t")));
@@ -258,22 +343,21 @@ class TraineeServiceImplTest {
 
     @Test
     void givenUsername_whenFindNotAssignedTrainers_thenMapped() {
-        TrainerEntity traineeEntity1 = trainerEntity(1L, "t1");
-        TrainerEntity traineeEntity2 = trainerEntity(2L, "t2");
+        TrainerEntity trainerEntity1 = trainerEntity(1L, "t1");
+        TrainerEntity trainerEntity2 = trainerEntity(2L, "t2");
 
-        when(trainerRepository.findNotAssignedToTrainee("u"))
-                .thenReturn(List.of(traineeEntity1, traineeEntity2));
+        when(trainerRepository.findNotAssignedToTrainee("u")).thenReturn(List.of(trainerEntity1, trainerEntity2));
 
-        Trainer mappedTrainer1 = new Trainer();
-        Trainer mappedTrainer2 = new Trainer();
+        Trainer trainer1 = new Trainer();
+        Trainer trainer2 = new Trainer();
 
-        when(trainerMapper.mapTrainerEntityToTrainer(traineeEntity1)).thenReturn(mappedTrainer1);
-        when(trainerMapper.mapTrainerEntityToTrainer(traineeEntity2)).thenReturn(mappedTrainer2);
+        when(trainerMapper.mapTrainerEntityToTrainer(trainerEntity1)).thenReturn(trainer1);
+        when(trainerMapper.mapTrainerEntityToTrainer(trainerEntity2)).thenReturn(trainer2);
 
         List<Trainer> result = traineeService.findNotAssignedTrainersToTrainee("u");
 
         assertEquals(2, result.size());
-        assertSame(mappedTrainer1, result.get(0));
-        assertSame(mappedTrainer2, result.get(1));
+        assertSame(trainer1, result.get(0));
+        assertSame(trainer2, result.get(1));
     }
 }

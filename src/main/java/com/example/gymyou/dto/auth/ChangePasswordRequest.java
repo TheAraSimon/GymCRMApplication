@@ -12,6 +12,10 @@ public class ChangePasswordRequest {
     private String username;
 
     @NotBlank
+    @Schema(description = "Old password")
+    private String oldPassword;
+
+    @NotBlank
     @Schema(description = "New password")
     private String newPassword;
 }

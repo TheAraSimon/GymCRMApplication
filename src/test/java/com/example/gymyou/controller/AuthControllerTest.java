@@ -1,28 +1,26 @@
 package com.example.gymyou.controller;
 
 import com.example.gymyou.dto.auth.ChangePasswordRequest;
-import com.example.gymyou.service.users.BasicAuthParser;
-import com.example.gymyou.service.users.Credentials;
+import com.example.gymyou.dto.auth.LoginRequest;
 import com.example.gymyou.service.users.UserAuthenticationService;
 import com.example.gymyou.service.users.UserService;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.context.SecurityContextHolder;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
 class AuthControllerTest {
 
     @Mock
-    private BasicAuthParser basicAuthParser;
-
-    @Mock
     private UserAuthenticationService userAuthenticationService;
-
     @Mock
     private UserService userService;
 
@@ -31,46 +29,55 @@ class AuthControllerTest {
     @BeforeEach
     void setUp() {
         MockitoAnnotations.openMocks(this);
-        authController = new AuthController(
-                basicAuthParser,
-                userAuthenticationService,
-                userService
-        );
+        authController = new AuthController(userAuthenticationService, userService);
+        SecurityContextHolder.clearContext();
     }
 
-    private Credentials credentials() {
-        return new Credentials("user.u", "pwd");
+    @AfterEach
+    void tearDown() {
+        SecurityContextHolder.clearContext();
+    }
+
+    private LoginRequest loginRequest() {
+        LoginRequest loginRequest = new LoginRequest();
+        loginRequest.setUsername("user.u");
+        loginRequest.setPassword("pwd");
+        return loginRequest;
     }
 
     private ChangePasswordRequest changePasswordRequest() {
-        ChangePasswordRequest request = new ChangePasswordRequest();
-        request.setUsername("user.u");
-        request.setNewPassword("NewPassword1");
-        return request;
+        ChangePasswordRequest changePasswordRequest = new ChangePasswordRequest();
+        changePasswordRequest.setUsername("user.u");
+        changePasswordRequest.setOldPassword("OldPassword1");
+        changePasswordRequest.setNewPassword("NewPassword1");
+        return changePasswordRequest;
     }
 
     @Test
-    void givenValidAuthorizationHeader_whenLogin_thenAuthenticateUserCalledAndOkReturned() {
-        String authHeader = "Basic someBase64";
-        Credentials credentials = credentials();
-        when(basicAuthParser.parse(authHeader)).thenReturn(credentials);
+    void givenValidLoginRequest_whenLogin_thenLoginCalledAndAuthorizationHeaderReturned() {
+        LoginRequest loginRequest = loginRequest();
+        when(userAuthenticationService.login("user.u", "pwd")).thenReturn("jwt-token");
 
-        ResponseEntity<Void> response = authController.login(authHeader);
+        ResponseEntity<Void> response = authController.login(loginRequest);
 
         assertEquals(HttpStatus.OK, response.getStatusCode());
-        verify(basicAuthParser).parse(authHeader);
-        verify(userAuthenticationService).authenticateUser("user.u", "pwd");
+        assertNull(response.getBody(), "Response body must be null");
+
+        String authHeader = response.getHeaders().getFirst(HttpHeaders.AUTHORIZATION);
+        assertEquals("Bearer jwt-token", authHeader);
+
+        verify(userAuthenticationService).login("user.u", "pwd");
         verifyNoInteractions(userService);
     }
 
     @Test
     void givenValidRequest_whenChangePassword_thenUserServiceCalledAndOkReturned() {
-        ChangePasswordRequest request = changePasswordRequest();
+        ChangePasswordRequest changePasswordRequest = changePasswordRequest();
 
-        ResponseEntity<Void> response = authController.changePassword(request);
+        ResponseEntity<Void> response = authController.changePassword(changePasswordRequest);
 
         assertEquals(HttpStatus.OK, response.getStatusCode());
-        verify(userService).changePassword("user.u", "NewPassword1");
-        verifyNoInteractions(basicAuthParser, userAuthenticationService);
+        verify(userService).changePassword("user.u", "OldPassword1", "NewPassword1");
+        verifyNoInteractions(userAuthenticationService);
     }
 }

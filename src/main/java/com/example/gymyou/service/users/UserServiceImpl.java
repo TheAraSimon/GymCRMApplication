@@ -1,6 +1,7 @@
 package com.example.gymyou.service.users;
 
 import com.example.gymyou.entity.UserEntity;
+import com.example.gymyou.exception.AuthenticationException;
 import com.example.gymyou.exception.UserNotFoundException;
 import com.example.gymyou.logging.TransactionContext;
 import com.example.gymyou.repository.TraineeRepository;
@@ -8,6 +9,7 @@ import com.example.gymyou.repository.TrainerRepository;
 import com.example.gymyou.repository.UserRepository;
 import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
 import java.security.SecureRandom;
@@ -19,9 +21,10 @@ import java.util.Objects;
 @Slf4j
 @Service
 public class UserServiceImpl implements UserService {
-    private UserRepository userRepository;
-    private TraineeRepository traineeRepository;
-    private TrainerRepository trainerRepository;
+    private final UserRepository userRepository;
+    private final TraineeRepository traineeRepository;
+    private final TrainerRepository trainerRepository;
+    private final PasswordEncoder passwordEncoder;
 
     @Override
     public String generateUsername(String firstName, String lastName) {
@@ -86,7 +89,7 @@ public class UserServiceImpl implements UserService {
     }
 
     @Override
-    public void changePassword(String username, String newPassword) {
+    public void changePassword(String username, String oldPassword, String newPassword) {
         log.info("txId={} [UserService] Changing password of username {}",
                 TransactionContext.getTransactionId(), username);
 
@@ -97,7 +100,25 @@ public class UserServiceImpl implements UserService {
                     return new UserNotFoundException(
                             String.format("User not found for changing password: %s", username));
                 });
-        userEntity.setPassword(newPassword);
+
+        if (oldPassword == null || oldPassword.isBlank()
+                || !passwordEncoder.matches(oldPassword, userEntity.getPassword())) {
+            log.info("txId={} [UserService] Wrong old password for username {}",
+                    TransactionContext.getTransactionId(), username);
+            throw new AuthenticationException("Old password is incorrect");
+        }
+        if (newPassword == null || newPassword.isBlank()) {
+            log.info("txId={} [UserService] New password must not be blank",
+                    TransactionContext.getTransactionId());
+            throw new IllegalArgumentException("New password must not be blank");
+        }
+        if (passwordEncoder.matches(newPassword, userEntity.getPassword())) {
+            log.info("txId={} [UserService] New password must be different from old password",
+                    TransactionContext.getTransactionId());
+            throw new IllegalArgumentException("New password must be different from old password");
+        }
+        String encoded = passwordEncoder.encode(newPassword);
+        userEntity.setPassword(encoded);
         userRepository.save(userEntity);
     }
 

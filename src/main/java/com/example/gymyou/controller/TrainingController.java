@@ -5,6 +5,7 @@ import com.example.gymyou.dto.training.TrainingTypeResponse;
 import com.example.gymyou.logging.TransactionContext;
 import com.example.gymyou.service.training.TrainingService;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -22,8 +23,9 @@ import java.util.List;
 public class TrainingController {
     private final TrainingService trainingService;
 
-    @PostMapping("/add")
+    @PostMapping("")
     @Operation(summary = "Add training (users required)")
+    @SecurityRequirement(name = "bearerAuth")
     public ResponseEntity<Void> addTraining(
             @Valid @RequestBody AddTrainingRequest request
     ) {
@@ -44,6 +46,7 @@ public class TrainingController {
 
     @GetMapping("/types")
     @Operation(summary = "Get list of available training types (users required)")
+    @SecurityRequirement(name = "bearerAuth")
     public List<TrainingTypeResponse> getTrainingTypes() {
         log.info("txId={} [TrainingController] Get list of available training types",
                 TransactionContext.getTransactionId());

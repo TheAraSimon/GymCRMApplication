@@ -13,6 +13,7 @@ import java.util.concurrent.atomic.LongAdder;
 @Slf4j
 @Component
 public class TransactionIdFilter implements Filter {
+
     private final LongAdder requests = new LongAdder();
     public void increment() { requests.increment(); }
     public long drain() { long v = requests.sum(); requests.reset(); return v; }
@@ -29,8 +30,7 @@ public class TransactionIdFilter implements Filter {
         HttpServletResponse httpRes = (HttpServletResponse) response;
 
         String txId = UUID.randomUUID().toString();
-
-        TransactionContext.setTransactionId(UUID.randomUUID().toString());
+        TransactionContext.setTransactionId(txId);
 
         try {
             log.info("txId={} START {} {}", txId, httpReq.getMethod(), httpReq.getRequestURI());
@@ -41,4 +41,5 @@ public class TransactionIdFilter implements Filter {
             TransactionContext.clear();
         }
     }
+
 }

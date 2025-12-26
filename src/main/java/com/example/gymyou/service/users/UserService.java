@@ -5,5 +5,5 @@ public interface UserService {
 
     String generatePassword();
 
-    void changePassword(String username, String newPassword);
+    void changePassword(String username, String oldPassword, String newPassword);
 }
