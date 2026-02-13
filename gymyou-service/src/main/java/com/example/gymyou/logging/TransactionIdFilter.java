@@ -15,8 +15,16 @@ import java.util.concurrent.atomic.LongAdder;
 public class TransactionIdFilter implements Filter {
 
     private final LongAdder requests = new LongAdder();
-    public void increment() { requests.increment(); }
-    public long drain() { long v = requests.sum(); requests.reset(); return v; }
+
+    public void increment() {
+        requests.increment();
+    }
+
+    public long drain() {
+        long v = requests.sum();
+        requests.reset();
+        return v;
+    }
 
     @Override
     public void doFilter(
@@ -29,15 +37,32 @@ public class TransactionIdFilter implements Filter {
         HttpServletRequest httpReq = (HttpServletRequest) request;
         HttpServletResponse httpRes = (HttpServletResponse) response;
 
-        String txId = UUID.randomUUID().toString();
+        String incoming = httpReq.getHeader(TransactionContext.TX_HEADER);
+
+        String txId = (incoming != null && !incoming.isBlank())
+                ? incoming
+                : UUID.randomUUID().toString();
         TransactionContext.setTransactionId(txId);
 
+        httpRes.setHeader(TransactionContext.TX_HEADER, txId);
+
         try {
-            log.info("txId={} START {} {}", txId, httpReq.getMethod(), httpReq.getRequestURI());
+            log.info("TRANSACTION START service={} method={} uri={} query={} txId={}",
+                    httpReq.getServerName(),
+                    httpReq.getMethod(),
+                    httpReq.getRequestURI(),
+                    httpReq.getQueryString(),
+                    txId);
             filterChain.doFilter(request, response);
         } finally {
-            log.info("txId={} END {} {} status={}",
-                    txId, httpReq.getMethod(), httpReq.getRequestURI(), httpRes.getStatus());
+
+            log.info("TRANSACTION END status={} service={} method={} uri={} query={} txId={}",
+                    httpRes.getStatus(),
+                    httpReq.getServerName(),
+                    httpReq.getMethod(),
+                    httpReq.getRequestURI(),
+                    httpReq.getQueryString(),
+                    txId);
             TransactionContext.clear();
         }
     }

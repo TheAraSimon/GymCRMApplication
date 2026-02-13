@@ -1,16 +1,16 @@
-package org.example.trainerhoursservice.service;
+package org.example.trainerworkloadservice.service;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.example.trainerhoursservice.dto.MonthSummary;
-import org.example.trainerhoursservice.dto.MonthlyWorkloadResponse;
-import org.example.trainerhoursservice.dto.WorkloadEventRequest;
-import org.example.trainerhoursservice.dto.YearSummary;
-import org.example.trainerhoursservice.entity.TrainerEntity;
-import org.example.trainerhoursservice.entity.TrainerMonthlySummaryEntity;
-import org.example.trainerhoursservice.exception.TrainerNotFoundException;
-import org.example.trainerhoursservice.repository.TrainerMonthlySummaryRepository;
-import org.example.trainerhoursservice.repository.TrainerRepository;
+import org.example.trainerworkloadservice.dto.MonthSummary;
+import org.example.trainerworkloadservice.dto.MonthlyWorkloadResponse;
+import org.example.trainerworkloadservice.dto.WorkloadEventRequest;
+import org.example.trainerworkloadservice.dto.YearSummary;
+import org.example.trainerworkloadservice.entity.TrainerEntity;
+import org.example.trainerworkloadservice.entity.TrainerMonthlySummaryEntity;
+import org.example.trainerworkloadservice.exception.TrainerNotFoundException;
+import org.example.trainerworkloadservice.repository.TrainerMonthlySummaryRepository;
+import org.example.trainerworkloadservice.repository.TrainerRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -52,15 +52,15 @@ public class WorkloadService {
         int month = workloadEventRequest.getTrainingDate().getMonthValue();
 
         TrainerMonthlySummaryEntity trainerMonthlySummaryEntity = trainerMonthlySummaryRepository
-                .findByTrainerUsernameAndYearAndMonth(trainerEntity.getUsername(), year, month)
-                        .orElseGet(() -> {
-                            TrainerMonthlySummaryEntity summaryEntity= new TrainerMonthlySummaryEntity();
-                            summaryEntity.setTrainer(finalTrainerEntity);
-                            summaryEntity.setYear(year);
-                            summaryEntity.setMonth(month);
-                            summaryEntity.setTotalMinutes(0);
-                            return summaryEntity;
-                        });
+                .findByTrainer_UsernameAndYearAndMonth(trainerEntity.getUsername(), year, month)
+                .orElseGet(() -> {
+                    TrainerMonthlySummaryEntity summaryEntity = new TrainerMonthlySummaryEntity();
+                    summaryEntity.setTrainer(finalTrainerEntity);
+                    summaryEntity.setYear(year);
+                    summaryEntity.setMonth(month);
+                    summaryEntity.setTotalMinutes(0);
+                    return summaryEntity;
+                });
 
         int delta = workloadEventRequest.getTrainingDurationMinutes();
         if (delta < 0) {

@@ -1,4 +1,4 @@
-package org.example.trainerhoursservice.entity;
+package org.example.trainerworkloadservice.entity;
 
 
 import jakarta.persistence.*;

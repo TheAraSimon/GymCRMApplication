@@ -1,5 +1,8 @@
 package com.example.gymyou.service.training;
 
+import com.example.gymyou.client.trainerworkloadservice.ActionType;
+import com.example.gymyou.client.trainerworkloadservice.TrainerWorkloadServiceClient;
+import com.example.gymyou.client.trainerworkloadservice.WorkloadEventRequest;
 import com.example.gymyou.entity.TraineeEntity;
 import com.example.gymyou.entity.TrainerEntity;
 import com.example.gymyou.entity.TrainingEntity;
@@ -29,6 +32,7 @@ public class TrainingServiceImpl implements TrainingService {
     private final TrainerRepository trainerRepository;
     private final TrainingRepository trainingRepository;
     private final TrainingEntityToTrainingMapper trainingEntityToTrainingMapper;
+    private final TrainerWorkloadServiceClient trainerWorkloadServiceClient;
 
     @Override
     @Transactional
@@ -62,7 +66,19 @@ public class TrainingServiceImpl implements TrainingService {
         trainingEntity.setTrainingType(trainingType);
         trainingEntity.setTrainingDuration(trainingDurationMinutes);
 
-        return trainingEntityToTrainingMapper.mapTrainingEntityToTraining(trainingRepository.save(trainingEntity));
+        TrainingEntity savedTrainingEntity = trainingRepository.save(trainingEntity);
+
+        trainerWorkloadServiceClient.sendEvent(new WorkloadEventRequest(
+                trainerUsername,
+                trainerEntity.getFirstName(),
+                trainerEntity.getLastName(),
+                trainerEntity.isActive(),
+                trainingDate,
+                trainingDurationMinutes,
+                ActionType.ADD
+        ));
+
+        return trainingEntityToTrainingMapper.mapTrainingEntityToTraining(savedTrainingEntity);
     }
 
     @Override

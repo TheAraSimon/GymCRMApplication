@@ -1,4 +1,4 @@
-package org.example.trainerhoursservice.entity;
+package org.example.trainerworkloadservice.entity;
 
 
 import jakarta.persistence.*;
@@ -7,7 +7,7 @@ import lombok.*;
 @Entity
 @Table(
         name = "trainer_monthly_summary",
-        uniqueConstraints = @UniqueConstraint(columnNames = {"trainer_username", "year", "month"})
+        uniqueConstraints = @UniqueConstraint(columnNames = {"trainer_username", "summary_year", "summary_month"})
 )
 @Getter
 @Setter
@@ -23,10 +23,10 @@ public class TrainerMonthlySummaryEntity {
     @JoinColumn(name = "trainer_username", nullable = false)
     private TrainerEntity trainer;
 
-    @Column(name = "year", nullable = false)
+    @Column(name = "summary_year", nullable = false)
     private Integer year;
 
-    @Column(name = "month", nullable = false)
+    @Column(name = "summary_month", nullable = false)
     private Integer month;
 
     @Column(name = "total_minutes", nullable = false)

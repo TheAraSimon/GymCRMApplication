@@ -5,6 +5,7 @@ import org.slf4j.MDC;
 import java.util.UUID;
 
 public class TransactionContext {
+    public static final String TX_HEADER = "X-Transaction-Id";
     private static final String TX_ID = "txId";
 
     public static void setTransactionId(String txId) {
