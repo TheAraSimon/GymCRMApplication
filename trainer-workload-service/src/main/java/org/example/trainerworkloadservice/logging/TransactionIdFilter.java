@@ -7,7 +7,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
 import java.io.IOException;
-import java.util.UUID;
 
 @Slf4j
 @Component
@@ -24,10 +23,13 @@ public class TransactionIdFilter implements Filter {
 
         String incoming = httpReq.getHeader(TransactionContext.TX_HEADER);
 
-        String txId = (incoming != null && !incoming.isBlank())
-                ? incoming
-                : UUID.randomUUID().toString();
-        TransactionContext.setTransactionId(txId);
+        if (incoming != null && !incoming.isBlank()) {
+            TransactionContext.setTransactionId(incoming);
+        } else {
+            TransactionContext.getOrCreateTransactionId();
+        }
+
+        String txId = TransactionContext.getTransactionId();
 
         httpRes.setHeader(TransactionContext.TX_HEADER, txId);
 

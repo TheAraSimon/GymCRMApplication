@@ -9,6 +9,7 @@ import org.example.trainerworkloadservice.dto.YearSummary;
 import org.example.trainerworkloadservice.entity.TrainerEntity;
 import org.example.trainerworkloadservice.entity.TrainerMonthlySummaryEntity;
 import org.example.trainerworkloadservice.exception.TrainerNotFoundException;
+import org.example.trainerworkloadservice.logging.TransactionContext;
 import org.example.trainerworkloadservice.repository.TrainerMonthlySummaryRepository;
 import org.example.trainerworkloadservice.repository.TrainerRepository;
 import org.springframework.stereotype.Service;
@@ -29,6 +30,8 @@ public class WorkloadService {
 
     @Transactional
     public void applyEvent(WorkloadEventRequest workloadEventRequest) {
+        log.info("txId={} [WorkloadService] Applying event for trainer: {}",
+                TransactionContext.getTransactionId(), workloadEventRequest.getTrainerUsername());
 
         TrainerEntity trainerEntity = trainerRepository.findById(workloadEventRequest.getTrainerUsername())
                 .map(trainer -> {
@@ -64,6 +67,8 @@ public class WorkloadService {
 
         int delta = workloadEventRequest.getTrainingDurationMinutes();
         if (delta < 0) {
+            log.warn("txId={} [WorkloadService] Training Duration Minutes must be >= 0",
+                    TransactionContext.getTransactionId());
             throw new IllegalArgumentException("trainingDurationMinutes must be >= 0");
         }
 
@@ -78,9 +83,15 @@ public class WorkloadService {
 
     @Transactional(readOnly = true)
     public MonthlyWorkloadResponse getTrainerMonthlySummary(String username) {
+        log.info("txId={} [TrainingService] Getting monthly summary for trainer: {}",
+                TransactionContext.getTransactionId(), username);
 
         TrainerEntity trainerEntity = trainerRepository.findById(username)
-                .orElseThrow(() -> new TrainerNotFoundException("Trainer not found: " + username));
+                .orElseThrow(() -> {
+                    log.warn("txId={} [WorkloadService] rainer not found: {}",
+                            TransactionContext.getTransactionId(), username);
+                    return new TrainerNotFoundException(String.format("Trainer not found: %s", username));
+                });
 
         List<Object[]> rows = trainerMonthlySummaryRepository.findYearMonthTotals(username);
 

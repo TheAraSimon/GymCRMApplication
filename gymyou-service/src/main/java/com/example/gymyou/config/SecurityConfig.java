@@ -76,6 +76,7 @@ public class SecurityConfig {
                                 "/actuator/metrics/**"
                         ).permitAll()
                         .requestMatchers("/actuator/**").authenticated()
+                        .requestMatchers("/internal/auth/**").permitAll()
                         .anyRequest().authenticated()
                 )
                 .logout(logout -> logout

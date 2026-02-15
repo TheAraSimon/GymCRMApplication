@@ -8,6 +8,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 
 import java.time.LocalDate;
@@ -46,7 +47,8 @@ class TrainingControllerTest {
 
         ResponseEntity<Void> response = trainingController.addTraining(request);
 
-        assertEquals(200, response.getStatusCode().value());
+        assertEquals(HttpStatus.OK, response.getStatusCode());
+        assertNull(response.getBody());
 
         verify(trainingService).create(
                 "trainee.u",
@@ -60,13 +62,27 @@ class TrainingControllerTest {
     }
 
     @Test
-    void givenWhenGetTrainingTypes_thenCallsServiceAndMapsResponses() {
-        TrainingTypeName[] allTrainingTypeNames = TrainingTypeName.values();
-        TrainingTypeName trainingTypeName1 = allTrainingTypeNames[0];
-        TrainingTypeName trainingTypeName2 = allTrainingTypeNames.length > 1 ? allTrainingTypeNames[1] : allTrainingTypeNames[0];
+    void whenDeleteTraining_thenCallsServiceAndReturnsOk() {
+        Long id = 10L;
+
+        ResponseEntity<Void> response = trainingController.deleteTraining(id);
+
+        assertEquals(HttpStatus.OK, response.getStatusCode());
+        assertNull(response.getBody());
+
+        verify(trainingService).delete(10L);
+        verifyNoMoreInteractions(trainingService);
+    }
+
+    @Test
+    void whenGetTrainingTypes_thenCallsServiceAndMapsResponses() {
+        TrainingTypeName type1 = TrainingTypeName.values()[0];
+        TrainingTypeName type2 = TrainingTypeName.values().length > 1
+                ? TrainingTypeName.values()[1]
+                : TrainingTypeName.values()[0];
 
         when(trainingService.getTrainingTypes())
-                .thenReturn(List.of(trainingTypeName1, trainingTypeName2));
+                .thenReturn(List.of(type1, type2));
 
         List<TrainingTypeResponse> result = trainingController.getTrainingTypes();
 
@@ -75,10 +91,8 @@ class TrainingControllerTest {
 
         assertNotNull(result);
         assertEquals(2, result.size());
-        assertNotNull(result.get(0));
-        assertNotNull(result.get(1));
 
-        assertEquals(trainingTypeName1, result.get(0).getName());
-        assertEquals(trainingTypeName2, result.get(1).getName());
+        assertEquals(type1, result.get(0).getName());
+        assertEquals(type2, result.get(1).getName());
     }
 }

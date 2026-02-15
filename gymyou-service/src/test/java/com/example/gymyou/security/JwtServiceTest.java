@@ -43,12 +43,15 @@ class JwtServiceTest {
 
     @Test
     void givenGeneratedToken_whenExtractExpiration_thenNotNullAndInFuture() {
+        Instant before = Instant.now();
         String token = jwtService.generateToken("user.u");
 
         Instant exp = jwtService.extractExpiration(token);
+        Instant after = Instant.now();
 
         assertNotNull(exp);
-        assertTrue(exp.isAfter(Instant.now()));
+        assertTrue(exp.isAfter(after));
+        assertTrue(exp.isBefore(before.plusSeconds(70)));
     }
 
     @Test
@@ -78,6 +81,33 @@ class JwtServiceTest {
     }
 
     @Test
+    void givenBearerWithoutSpaceAfterWord_whenExtractToken_thenReturnsNull() {
+        assertNull(jwtService.extractToken("Bearerjwt"));
+        assertNull(jwtService.extractToken("BEARERjwt"));
+    }
+
+    @Test
+    void givenValidToken_whenIsTokenValidWithoutUserDetails_thenReturnsTrue() {
+        String token = jwtService.generateToken("user.u");
+        assertTrue(jwtService.isTokenValid(token));
+    }
+
+    @Test
+    void givenNullToken_whenIsTokenValidWithoutUserDetails_thenReturnsFalse() {
+        assertFalse(jwtService.isTokenValid(null));
+    }
+
+    @Test
+    void givenBlankToken_whenIsTokenValidWithoutUserDetails_thenReturnsFalse() {
+        assertFalse(jwtService.isTokenValid("   "));
+    }
+
+    @Test
+    void givenGarbageToken_whenIsTokenValidWithoutUserDetails_thenReturnsFalse() {
+        assertFalse(jwtService.isTokenValid("not-a-jwt"));
+    }
+
+    @Test
     void givenValidTokenAndMatchingUser_whenIsTokenValid_thenReturnsTrue() {
         String token = jwtService.generateToken("user.u");
         when(userDetails.getUsername()).thenReturn("user.u");
@@ -100,13 +130,13 @@ class JwtServiceTest {
     }
 
     @Test
-    void givenNullToken_whenIsTokenValid_thenReturnsFalse() {
+    void givenNullToken_whenIsTokenValidWithUserDetails_thenReturnsFalse() {
         assertFalse(jwtService.isTokenValid(null, userDetails));
         verifyNoInteractions(userDetails);
     }
 
     @Test
-    void givenBlankToken_whenIsTokenValid_thenReturnsFalse() {
+    void givenBlankToken_whenIsTokenValidWithUserDetails_thenReturnsFalse() {
         assertFalse(jwtService.isTokenValid("   ", userDetails));
         verifyNoInteractions(userDetails);
     }
@@ -118,11 +148,20 @@ class JwtServiceTest {
     }
 
     @Test
-    void givenGarbageToken_whenIsTokenValid_thenReturnsFalse() {
-        boolean result = jwtService.isTokenValid("not-a-jwt", userDetails);
-
-        assertFalse(result);
+    void givenGarbageToken_whenIsTokenValidWithUserDetails_thenReturnsFalse() {
+        assertFalse(jwtService.isTokenValid("not-a-jwt", userDetails));
         verifyNoInteractions(userDetails);
+    }
+
+    @Test
+    void givenExpiredToken_whenIsTokenValid_thenReturnsFalse() {
+        String rawSecret = "0123456789abcdef0123456789abcdef";
+        String base64Secret = Base64.getEncoder().encodeToString(rawSecret.getBytes());
+
+        JwtService shortLivedService = new JwtService(base64Secret, -1L);
+        String token = shortLivedService.generateToken("user.u");
+
+        assertFalse(shortLivedService.isTokenValid(token));
     }
 
     @Test
@@ -138,10 +177,7 @@ class JwtServiceTest {
     @Test
     void givenFreshToken_whenIsExpired_thenReturnsFalse() {
         String token = jwtService.generateToken("user.u");
-
-        boolean expired = jwtService.isExpired(token);
-
-        assertFalse(expired);
+        assertFalse(jwtService.isExpired(token));
     }
 
     @Test

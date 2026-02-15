@@ -64,6 +64,20 @@ public class JwtService {
         return exp == null ? null : exp.toInstant();
     }
 
+    public boolean isTokenValid(String token) {
+        if (token == null || token.isBlank()) {
+            return false;
+        }
+
+        try {
+            String username = extractUsername(token);
+            return username != null
+                    && !isExpired(token);
+        } catch (JwtException | IllegalArgumentException ex) {
+            return false;
+        }
+    }
+
     public boolean isTokenValid(String token, UserDetails userDetails) {
         if (token == null || token.isBlank() || userDetails == null) return false;
 

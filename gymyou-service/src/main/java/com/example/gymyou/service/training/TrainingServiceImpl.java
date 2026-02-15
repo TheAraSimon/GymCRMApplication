@@ -8,6 +8,7 @@ import com.example.gymyou.entity.TrainerEntity;
 import com.example.gymyou.entity.TrainingEntity;
 import com.example.gymyou.exception.TraineeNotFoundException;
 import com.example.gymyou.exception.TrainerNotFoundException;
+import com.example.gymyou.exception.TrainingNotFoundException;
 import com.example.gymyou.logging.TransactionContext;
 import com.example.gymyou.model.Training;
 import com.example.gymyou.model.TrainingTypeName;
@@ -79,6 +80,33 @@ public class TrainingServiceImpl implements TrainingService {
         ));
 
         return trainingEntityToTrainingMapper.mapTrainingEntityToTraining(savedTrainingEntity);
+    }
+
+    @Override
+    public void delete(Long id) {
+        TrainingEntity trainingEntity = trainingRepository.findById(id)
+                .orElseThrow(() -> {
+                    log.info("txId={} [TrainingService] Training not found for deleting training: {}",
+                            TransactionContext.getTransactionId(), id);
+                    return new TrainingNotFoundException(
+                            String.format("Training not found for deleting training: %s", id));
+                });
+
+        trainerWorkloadServiceClient.sendEvent(new WorkloadEventRequest(
+                trainingEntity.getTrainer().getUsername(),
+                trainingEntity.getTrainer().getFirstName(),
+                trainingEntity.getTrainer().getLastName(),
+                trainingEntity.getTrainer().isActive(),
+                trainingEntity.getTrainingDate(),
+                trainingEntity.getTrainingDuration(),
+                ActionType.DELETE
+        ));
+
+        log.info("txId={} [TrainingService] Deleting training '{}' for trainee={} trainer={}",
+                TransactionContext.getTransactionId(), trainingEntity.getTrainingName(),
+                trainingEntity.getTrainee().getUsername(), trainingEntity.getTrainer().getUsername());
+
+        trainingRepository.delete(trainingEntity);
     }
 
     @Override

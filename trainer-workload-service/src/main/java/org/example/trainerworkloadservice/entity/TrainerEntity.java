@@ -1,6 +1,5 @@
 package org.example.trainerworkloadservice.entity;
 
-
 import jakarta.persistence.*;
 import lombok.*;
 

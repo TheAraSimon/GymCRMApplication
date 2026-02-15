@@ -44,6 +44,18 @@ public class TrainingController {
         return ResponseEntity.ok().build();
     }
 
+    @DeleteMapping("/{id}")
+    @Operation(summary = "Delete training (id required)")
+    @SecurityRequirement(name = "bearerAuth")
+    public ResponseEntity<Void> deleteTraining(
+            @PathVariable("id") Long id
+    ) {
+        log.info("txId={} [TrainingController] Delete training by id: {}",
+                TransactionContext.getTransactionId(), id);
+        trainingService.delete(id);
+        return ResponseEntity.ok().build();
+    }
+
     @GetMapping("/types")
     @Operation(summary = "Get list of available training types (users required)")
     @SecurityRequirement(name = "bearerAuth")

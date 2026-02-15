@@ -1,5 +1,6 @@
 package org.example.trainerworkloadservice.exception;
 
+import feign.FeignException;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.extern.slf4j.Slf4j;
 import org.example.trainerworkloadservice.dto.ApiErrorResponse;
@@ -59,6 +60,24 @@ public class GlobalExceptionHandler {
         return ResponseEntity
                 .status(HttpStatus.NOT_FOUND)
                 .body(buildError(HttpStatus.NOT_FOUND, ex.getMessage(), request));
+    }
+
+    @ExceptionHandler({FeignException.class, UnauthorizedAuthException.class})
+    public ResponseEntity<ApiErrorResponse> handleAuthentication(
+            Exception ex,
+            HttpServletRequest request
+    ) {
+        log.warn("txId={} Request is not authorized: {}",
+                TransactionContext.getTransactionId(), ex.getMessage());
+        ApiErrorResponse apiErrorResponseBody = new ApiErrorResponse(
+                Instant.now(),
+                HttpStatus.UNAUTHORIZED.value(),
+                HttpStatus.UNAUTHORIZED.getReasonPhrase(),
+                ex.getMessage(),
+                request.getRequestURI()
+        );
+
+        return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(apiErrorResponseBody);
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
@@ -128,6 +147,17 @@ public class GlobalExceptionHandler {
         return ResponseEntity
                 .status(HttpStatus.CONFLICT)
                 .body(buildError(HttpStatus.CONFLICT, message, request));
+    }
+
+    @ExceptionHandler(ServiceUnavailableAuthException.class)
+    public ResponseEntity<ApiErrorResponse> handleAuthUnavailable(
+            ServiceUnavailableAuthException ex,
+            HttpServletRequest request
+    ) {
+        log.warn("txId={} Auth service unavailable: {}", txId(), ex.getMessage());
+        return ResponseEntity
+                .status(HttpStatus.SERVICE_UNAVAILABLE)
+                .body(buildError(HttpStatus.SERVICE_UNAVAILABLE, ex.getMessage(), request));
     }
 
     @ExceptionHandler(Exception.class)

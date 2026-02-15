@@ -1,10 +1,14 @@
 package com.example.gymyou.service.training;
 
+import com.example.gymyou.client.trainerworkloadservice.ActionType;
+import com.example.gymyou.client.trainerworkloadservice.TrainerWorkloadServiceClient;
+import com.example.gymyou.client.trainerworkloadservice.WorkloadEventRequest;
 import com.example.gymyou.entity.TraineeEntity;
 import com.example.gymyou.entity.TrainerEntity;
 import com.example.gymyou.entity.TrainingEntity;
 import com.example.gymyou.exception.TraineeNotFoundException;
 import com.example.gymyou.exception.TrainerNotFoundException;
+import com.example.gymyou.exception.TrainingNotFoundException;
 import com.example.gymyou.model.Training;
 import com.example.gymyou.model.TrainingTypeName;
 import com.example.gymyou.repository.TraineeRepository;
@@ -32,6 +36,8 @@ class TrainingServiceImplTest {
     private TrainingRepository trainingRepository;
     @Mock
     private TrainingEntityToTrainingMapper trainingMapper;
+    @Mock
+    private TrainerWorkloadServiceClient trainerWorkloadServiceClient;
 
     private TrainingServiceImpl trainingService;
 
@@ -42,7 +48,8 @@ class TrainingServiceImplTest {
                 traineeRepository,
                 trainerRepository,
                 trainingRepository,
-                trainingMapper
+                trainingMapper,
+                trainerWorkloadServiceClient
         );
     }
 
@@ -57,12 +64,17 @@ class TrainingServiceImplTest {
         TrainerEntity trainerEntity = new TrainerEntity();
         trainerEntity.setId(2L);
         trainerEntity.setUsername(username);
+        trainerEntity.setFirstName("John");
+        trainerEntity.setLastName("Doe");
+        trainerEntity.setActive(true);
         return trainerEntity;
     }
 
-    private TrainingEntity trainingEntity() {
+    private TrainingEntity trainingEntity(TraineeEntity trainee, TrainerEntity trainer) {
         TrainingEntity trainingEntity = new TrainingEntity();
         trainingEntity.setId(100L);
+        trainingEntity.setTrainee(trainee);
+        trainingEntity.setTrainer(trainer);
         trainingEntity.setTrainingName("Test");
         trainingEntity.setTrainingType(TrainingTypeName.FITNESS);
         trainingEntity.setTrainingDuration(60);
@@ -71,9 +83,10 @@ class TrainingServiceImplTest {
     }
 
     @Test
-    void givenValidData_whenCreate_thenSavesTrainingAndReturnsMappedModel() {
+    void givenValidData_whenCreate_thenSavesTrainingSendsAddEventAndReturnsMappedModel() {
         String traineeUsername = "trainee.u";
         String trainerUsername = "trainer.u";
+        LocalDate date = LocalDate.of(2024, 1, 5);
 
         TraineeEntity traineeEntity = trainee(traineeUsername);
         TrainerEntity trainerEntity = trainer(trainerUsername);
@@ -83,8 +96,8 @@ class TrainingServiceImplTest {
         when(trainerRepository.findByUsername(trainerUsername))
                 .thenReturn(Optional.of(trainerEntity));
 
-        TrainingEntity savedTrainingEntity = trainingEntity();
-        when(trainingRepository.save(any())).thenReturn(savedTrainingEntity);
+        TrainingEntity savedTrainingEntity = trainingEntity(traineeEntity, trainerEntity);
+        when(trainingRepository.save(any(TrainingEntity.class))).thenReturn(savedTrainingEntity);
 
         Training mappedTrainingEntity = new Training();
         when(trainingMapper.mapTrainingEntityToTraining(savedTrainingEntity)).thenReturn(mappedTrainingEntity);
@@ -93,154 +106,252 @@ class TrainingServiceImplTest {
                 traineeUsername,
                 trainerUsername,
                 "Cardio",
-                LocalDate.of(2024,1,5),
+                date,
                 TrainingTypeName.FITNESS,
                 45
         );
 
         assertSame(mappedTrainingEntity, result);
-        verify(traineeRepository).findByUsername(traineeUsername);
-        verify(trainerRepository).findByUsername(trainerUsername);
-        verify(trainingRepository).save(any());
-        verify(trainingMapper).mapTrainingEntityToTraining(savedTrainingEntity);
 
-        ArgumentCaptor<TrainingEntity> captor = ArgumentCaptor.forClass(TrainingEntity.class);
-        verify(trainingRepository).save(captor.capture());
-        TrainingEntity toSave = captor.getValue();
+        ArgumentCaptor<TrainingEntity> entityCaptor = ArgumentCaptor.forClass(TrainingEntity.class);
+        verify(trainingRepository).save(entityCaptor.capture());
+        TrainingEntity toSave = entityCaptor.getValue();
 
         assertSame(traineeEntity, toSave.getTrainee());
         assertSame(trainerEntity, toSave.getTrainer());
         assertEquals("Cardio", toSave.getTrainingName());
+        assertEquals(date, toSave.getTrainingDate());
+        assertEquals(TrainingTypeName.FITNESS, toSave.getTrainingType());
+        assertEquals(45, toSave.getTrainingDuration());
+
+        ArgumentCaptor<WorkloadEventRequest> eventCaptor = ArgumentCaptor.forClass(WorkloadEventRequest.class);
+        verify(trainerWorkloadServiceClient).sendEvent(eventCaptor.capture());
+        WorkloadEventRequest event = eventCaptor.getValue();
+
+        assertEquals(trainerUsername, event.getTrainerUsername());
+        assertEquals("John", event.getTrainerFirstName());
+        assertEquals("Doe", event.getTrainerLastName());
+        assertTrue(event.isActive());
+        assertEquals(date, event.getTrainingDate());
+        assertEquals(45, event.getTrainingDurationMinutes());
+        assertEquals(ActionType.ADD, event.getActionType());
+
+        verify(trainingMapper).mapTrainingEntityToTraining(savedTrainingEntity);
+
+        verify(traineeRepository).findByUsername(traineeUsername);
+        verify(trainerRepository).findByUsername(trainerUsername);
+
+        verifyNoMoreInteractions(traineeRepository, trainerRepository, trainingRepository, trainingMapper, trainerWorkloadServiceClient);
     }
 
     @Test
-    void givenMissingTrainee_whenCreate_thenThrowsException() {
-        when(traineeRepository.findByUsername("missing"))
-                .thenReturn(Optional.empty());
+    void givenMissingTrainee_whenCreate_thenThrowsAndDoesNotSaveOrSendEvent() {
+        when(traineeRepository.findByUsername("missing")).thenReturn(Optional.empty());
 
-        assertThrows(TraineeNotFoundException.class,
-                () -> trainingService.create(
-                        "missing",
-                        "trainer",
-                        "Test",
-                        LocalDate.now(),
-                        TrainingTypeName.FITNESS,
-                        30
-                ));
+        assertThrows(TraineeNotFoundException.class, () -> trainingService.create(
+                "missing",
+                "trainer.u",
+                "Test",
+                LocalDate.now(),
+                TrainingTypeName.FITNESS,
+                30
+        ));
 
-        verify(trainerRepository, never()).findByUsername(any());
-        verify(trainingRepository, never()).save(any());
+        verify(traineeRepository).findByUsername("missing");
+        verifyNoInteractions(trainerRepository, trainingRepository, trainingMapper, trainerWorkloadServiceClient);
     }
 
     @Test
-    void givenMissingTrainer_whenCreate_thenThrowsException() {
-        when(traineeRepository.findByUsername("t1"))
-                .thenReturn(Optional.of(trainee("t1")));
+    void givenMissingTrainer_whenCreate_thenThrowsAndDoesNotSaveOrSendEvent() {
+        when(traineeRepository.findByUsername("t1")).thenReturn(Optional.of(trainee("t1")));
+        when(trainerRepository.findByUsername("missing")).thenReturn(Optional.empty());
 
-        when(trainerRepository.findByUsername("missing"))
-                .thenReturn(Optional.empty());
+        assertThrows(TrainerNotFoundException.class, () -> trainingService.create(
+                "t1",
+                "missing",
+                "Test",
+                LocalDate.now(),
+                TrainingTypeName.FITNESS,
+                30
+        ));
 
-        assertThrows(TrainerNotFoundException.class,
-                () -> trainingService.create(
-                        "t1",
-                        "missing",
-                        "Test",
-                        LocalDate.now(),
-                        TrainingTypeName.FITNESS,
-                        30
-                ));
-
-        verify(trainingRepository, never()).save(any());
+        verify(traineeRepository).findByUsername("t1");
+        verify(trainerRepository).findByUsername("missing");
+        verifyNoInteractions(trainingRepository, trainingMapper, trainerWorkloadServiceClient);
     }
 
     @Test
-    void givenFilter_whenFindTraineeTrainings_thenReturnsMappedEntities() {
-        String trainee = "trainee.u";
-        TraineeFilter traineeFilter = new TraineeFilter(
-                LocalDate.of(2024,1,1),
-                LocalDate.of(2024,1,31),
+    void givenExistingTraining_whenDelete_thenSendsDeleteEventAndDeletesEntity() {
+        Long id = 100L;
+
+        TraineeEntity trainee = trainee("trainee.u");
+        TrainerEntity trainer = trainer("trainer.u");
+        TrainingEntity entity = trainingEntity(trainee, trainer);
+        entity.setTrainingDate(LocalDate.of(2024, 3, 1));
+        entity.setTrainingDuration(90);
+
+        when(trainingRepository.findById(id)).thenReturn(Optional.of(entity));
+
+        trainingService.delete(id);
+
+        InOrder inOrder = inOrder(trainingRepository, trainerWorkloadServiceClient);
+        inOrder.verify(trainingRepository).findById(id);
+
+        ArgumentCaptor<WorkloadEventRequest> eventCaptor = ArgumentCaptor.forClass(WorkloadEventRequest.class);
+        inOrder.verify(trainerWorkloadServiceClient).sendEvent(eventCaptor.capture());
+
+        inOrder.verify(trainingRepository).delete(entity);
+
+        WorkloadEventRequest event = eventCaptor.getValue();
+        assertEquals("trainer.u", event.getTrainerUsername());
+        assertEquals("John", event.getTrainerFirstName());
+        assertEquals("Doe", event.getTrainerLastName());
+        assertTrue(event.isActive());
+        assertEquals(LocalDate.of(2024, 3, 1), event.getTrainingDate());
+        assertEquals(90, event.getTrainingDurationMinutes());
+        assertEquals(ActionType.DELETE, event.getActionType());
+
+        verifyNoMoreInteractions(trainingRepository, trainerWorkloadServiceClient);
+        verifyNoInteractions(traineeRepository, trainerRepository, trainingMapper);
+    }
+
+    @Test
+    void givenMissingTraining_whenDelete_thenThrowsAndDoesNotSendEventOrDelete() {
+        when(trainingRepository.findById(999L)).thenReturn(Optional.empty());
+
+        assertThrows(TrainingNotFoundException.class, () -> trainingService.delete(999L));
+
+        verify(trainingRepository).findById(999L);
+        verify(trainingRepository, never()).delete(any(TrainingEntity.class));
+        verifyNoInteractions(trainerWorkloadServiceClient, traineeRepository, trainerRepository, trainingMapper);
+        verifyNoMoreInteractions(trainingRepository);
+    }
+
+    @Test
+    void givenFilter_whenFindTraineeTrainings_thenUsesPatternAndMapsEntities() {
+        String traineeUsername = "trainee.u";
+        TraineeFilter filter = new TraineeFilter(
+                LocalDate.of(2024, 1, 1),
+                LocalDate.of(2024, 1, 31),
                 "Alex",
                 TrainingTypeName.FITNESS
         );
 
-        TrainingEntity trainingEntity = trainingEntity();
+        TrainingEntity entity = trainingEntity(trainee(traineeUsername), trainer("trainer.u"));
 
         when(trainingRepository.findTraineeTrainings(
-                eq(trainee),
-                eq(LocalDate.of(2024,1,1)),
-                eq(LocalDate.of(2024,1,31)),
+                eq(traineeUsername),
+                eq(LocalDate.of(2024, 1, 1)),
+                eq(LocalDate.of(2024, 1, 31)),
                 eq("%Alex%"),
                 eq(TrainingTypeName.FITNESS)
-        )).thenReturn(List.of(trainingEntity));
+        )).thenReturn(List.of(entity));
 
-        Training training = new Training();
-        when(trainingMapper.mapTrainingEntityToTraining(trainingEntity)).thenReturn(training);
+        Training mapped = new Training();
+        when(trainingMapper.mapTrainingEntityToTraining(entity)).thenReturn(mapped);
 
-        List<Training> result = trainingService.findTraineeTrainings(trainee, traineeFilter);
+        List<Training> result = trainingService.findTraineeTrainings(traineeUsername, filter);
 
         assertEquals(1, result.size());
-        assertSame(training, result.getFirst());
+        assertSame(mapped, result.getFirst());
+
+        verify(trainingRepository).findTraineeTrainings(
+                traineeUsername,
+                LocalDate.of(2024, 1, 1),
+                LocalDate.of(2024, 1, 31),
+                "%Alex%",
+                TrainingTypeName.FITNESS
+        );
+        verify(trainingMapper).mapTrainingEntityToTraining(entity);
+
+        verifyNoMoreInteractions(trainingRepository, trainingMapper);
+        verifyNoInteractions(traineeRepository, trainerRepository, trainerWorkloadServiceClient);
     }
 
     @Test
     void givenNullFilter_whenFindTraineeTrainings_thenPassesNullsToRepository() {
-        String trainee = "trainee.u";
+        String traineeUsername = "trainee.u";
 
-        TrainingEntity trainingEntity = trainingEntity();
-        when(trainingRepository.findTraineeTrainings(
-                trainee, null, null, null, null
-        )).thenReturn(List.of(trainingEntity));
+        TrainingEntity entity = trainingEntity(trainee(traineeUsername), trainer("trainer.u"));
 
-        when(trainingMapper.mapTrainingEntityToTraining(trainingEntity))
-                .thenReturn(new Training());
+        when(trainingRepository.findTraineeTrainings(traineeUsername, null, null, null, null))
+                .thenReturn(List.of(entity));
 
-        List<Training> result = trainingService.findTraineeTrainings(trainee, null);
+        Training mapped = new Training();
+        when(trainingMapper.mapTrainingEntityToTraining(entity)).thenReturn(mapped);
+
+        List<Training> result = trainingService.findTraineeTrainings(traineeUsername, null);
 
         assertEquals(1, result.size());
+        assertSame(mapped, result.getFirst());
+
+        verify(trainingRepository).findTraineeTrainings(traineeUsername, null, null, null, null);
+        verify(trainingMapper).mapTrainingEntityToTraining(entity);
+
+        verifyNoMoreInteractions(trainingRepository, trainingMapper);
+        verifyNoInteractions(traineeRepository, trainerRepository, trainerWorkloadServiceClient);
     }
 
     @Test
-    void givenFilter_whenFindTrainerTrainings_thenReturnsMappedEntities() {
-        String trainer = "trainer.u";
-        TrainerFilter trainerFilter = new TrainerFilter(
-                LocalDate.of(2024,2,1),
-                LocalDate.of(2024,2,28),
+    void givenFilter_whenFindTrainerTrainings_thenUsesPatternAndMapsEntities() {
+        String trainerUsername = "trainer.u";
+        TrainerFilter filter = new TrainerFilter(
+                LocalDate.of(2024, 2, 1),
+                LocalDate.of(2024, 2, 28),
                 "Pete"
         );
 
-        TrainingEntity trainingEntity = trainingEntity();
+        TrainingEntity entity = trainingEntity(trainee("trainee.u"), trainer(trainerUsername));
 
         when(trainingRepository.findTrainerTrainings(
-                eq(trainer),
-                eq(LocalDate.of(2024,2,1)),
-                eq(LocalDate.of(2024,2,28)),
+                eq(trainerUsername),
+                eq(LocalDate.of(2024, 2, 1)),
+                eq(LocalDate.of(2024, 2, 28)),
                 eq("%Pete%")
-        )).thenReturn(List.of(trainingEntity));
+        )).thenReturn(List.of(entity));
 
-        Training training = new Training();
-        when(trainingMapper.mapTrainingEntityToTraining(trainingEntity)).thenReturn(training);
+        Training mapped = new Training();
+        when(trainingMapper.mapTrainingEntityToTraining(entity)).thenReturn(mapped);
 
-        List<Training> result = trainingService.findTrainerTrainings(trainer, trainerFilter);
+        List<Training> result = trainingService.findTrainerTrainings(trainerUsername, filter);
 
         assertEquals(1, result.size());
-        assertSame(training, result.getFirst());
+        assertSame(mapped, result.getFirst());
+
+        verify(trainingRepository).findTrainerTrainings(
+                trainerUsername,
+                LocalDate.of(2024, 2, 1),
+                LocalDate.of(2024, 2, 28),
+                "%Pete%"
+        );
+        verify(trainingMapper).mapTrainingEntityToTraining(entity);
+
+        verifyNoMoreInteractions(trainingRepository, trainingMapper);
+        verifyNoInteractions(traineeRepository, trainerRepository, trainerWorkloadServiceClient);
     }
 
     @Test
-    void givenEmptyFilter_whenFindTrainerTrainings_thenPassesNulls() {
-        String trainer = "trainer.u";
+    void givenNullFilter_whenFindTrainerTrainings_thenPassesNullsToRepository() {
+        String trainerUsername = "trainer.u";
 
-        TrainingEntity trainingEntity = trainingEntity();
-        when(trainingRepository.findTrainerTrainings(
-                trainer, null, null, null
-        )).thenReturn(List.of(trainingEntity));
+        TrainingEntity entity = trainingEntity(trainee("trainee.u"), trainer(trainerUsername));
 
-        when(trainingMapper.mapTrainingEntityToTraining(trainingEntity))
-                .thenReturn(new Training());
+        when(trainingRepository.findTrainerTrainings(trainerUsername, null, null, null))
+                .thenReturn(List.of(entity));
 
-        List<Training> result = trainingService.findTrainerTrainings(trainer, null);
+        Training mapped = new Training();
+        when(trainingMapper.mapTrainingEntityToTraining(entity)).thenReturn(mapped);
+
+        List<Training> result = trainingService.findTrainerTrainings(trainerUsername, null);
 
         assertEquals(1, result.size());
+        assertSame(mapped, result.getFirst());
+
+        verify(trainingRepository).findTrainerTrainings(trainerUsername, null, null, null);
+        verify(trainingMapper).mapTrainingEntityToTraining(entity);
+
+        verifyNoMoreInteractions(trainingRepository, trainingMapper);
+        verifyNoInteractions(traineeRepository, trainerRepository, trainerWorkloadServiceClient);
     }
 
     @Test

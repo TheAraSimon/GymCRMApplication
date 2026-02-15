@@ -96,24 +96,58 @@ Domain features:
 
 ---
 
-## Features
-
-- Services for creating/selecting/updating entities
-- Unit tests with JUnit 5 + Mockito
-- Lombok for models and boilerplate reduction
-- Trainee / Trainer profiles with inheritance from a common `UserEntity`
-- Many-to-many relation between Trainee and Trainer
-- Trainings linked to both Trainee and Trainer
-- Username & password generation service
-- Authentication layer
-
 ## Prerequisites
 
 - JDK 21 (or compatible)
 - Maven 3.9+
 - Lombok (IDE plugin enabled)
 - PostgreSQL: running locally or in Docker
-- Apache Tomcat 10.1+ / 11+** (Jakarta Servlet 5/6) for running the REST API
+- Discovery Service must be running
+
+---
+
+## Default Ports
+
+- GymYou: 8080
+- Trainer Workload Service: 8888
+- Discovery Service: 8761
+
+---
+
+## Architecture
+
+GymYou is part of a microservice architecture:
+
+- **Discovery Service** — service registry (Eureka)
+- **Trainer Workload Service** — trainer workload aggregation
+- **GymYou Service** — core domain service (trainees, trainers, trainings, auth)
+
+Integration:
+
+- Registers itself in Discovery Service
+- Sends workload events to Trainer Workload Service
+- Exposes internal token validation endpoint for other services
+
+---
+
+## Inter-Service Communication
+
+### Trainer Workload Integration
+
+When a training is:
+
+- Created → ADD event is sent
+- Deleted → DELETE event is sent
+
+Communication is done via OpenFeign client.
+
+### Internal Token Validation
+
+GymYou exposes:
+
+POST /internal/auth/validate
+
+Used by other services to validate JWT tokens.
 
 ---
 
@@ -133,6 +167,10 @@ The application uses Spring profiles:
 - **`prod`**
     - PostgreSQL for production/staging
     - Configuration is expected via external properties / environment variables
+
+### Eureka (Service Discovery)
+
+GymYou registers itself in Discovery Service.
 
 ### Database Setup. Start PostgreSQL (example for dev profile, Docker)
 

@@ -11,6 +11,8 @@ public interface TrainingService {
                     String trainingName, LocalDate trainingDate, TrainingTypeName trainingType,
                     Integer trainingDurationMinutes);
 
+    void delete(Long id);
+
     List<Training> findTraineeTrainings(String traineeUsername, TraineeFilter traineeFilter);
 
     List<Training> findTrainerTrainings(String trainerUsername, TrainerFilter trainerFilter);
