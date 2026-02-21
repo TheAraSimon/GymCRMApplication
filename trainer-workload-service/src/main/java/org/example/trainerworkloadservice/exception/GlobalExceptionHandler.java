@@ -45,10 +45,10 @@ public class GlobalExceptionHandler {
         String field = err.getField();
         String msg = err.getDefaultMessage();
         Object rejected = err.getRejectedValue();
-        if (rejected != null) {
-            return field + "=" + rejected + " " + msg;
-        }
-        return field + " " + msg;
+
+        return rejected != null
+                ? String.format("%s=%s %s", field, rejected, msg)
+                : String.format("%s %s", field, msg);
     }
 
     @ExceptionHandler(TrainerNotFoundException.class)
@@ -114,12 +114,12 @@ public class GlobalExceptionHandler {
         switch (ex) {
             case HttpMessageNotReadableException exception -> {
                 Throwable root = exception.getMostSpecificCause();
-                message = "Incorrect JSON request: " + root.getMessage();
+                message = String.format("Incorrect JSON request: %s", root.getMessage());
             }
             case MethodArgumentTypeMismatchException exception ->
-                    message = "Invalid parameter '" + exception.getName() + "': " + exception.getValue();
+                    message = String.format("Invalid parameter '%s': %s", exception.getName(), exception.getValue());
             case MissingServletRequestParameterException exception ->
-                    message = "Missing request parameter: " + exception.getParameterName();
+                    message = String.format("Missing request parameter: %s", exception.getParameterName());
             case null, default -> {
                 assert ex != null;
                 message = ex.getMessage();
@@ -140,7 +140,7 @@ public class GlobalExceptionHandler {
     ) {
         Throwable root = ex.getMostSpecificCause();
         String details = root.getMessage();
-        String message = "Data integrity violation: " + details;
+        String message = String.format("Data integrity violation: %s", details);
 
         log.warn("txId={} Conflict: {}", txId(), message);
 
