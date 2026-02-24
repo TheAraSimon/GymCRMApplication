@@ -62,7 +62,7 @@ public class GlobalExceptionHandler {
                 .body(buildError(HttpStatus.NOT_FOUND, ex.getMessage(), request));
     }
 
-    @ExceptionHandler({FeignException.class, UnauthorizedAuthException.class})
+    @ExceptionHandler({FeignException.class})
     public ResponseEntity<ApiErrorResponse> handleAuthentication(
             Exception ex,
             HttpServletRequest request
@@ -147,17 +147,6 @@ public class GlobalExceptionHandler {
         return ResponseEntity
                 .status(HttpStatus.CONFLICT)
                 .body(buildError(HttpStatus.CONFLICT, message, request));
-    }
-
-    @ExceptionHandler(ServiceUnavailableAuthException.class)
-    public ResponseEntity<ApiErrorResponse> handleAuthUnavailable(
-            ServiceUnavailableAuthException ex,
-            HttpServletRequest request
-    ) {
-        log.warn("txId={} Auth service unavailable: {}", txId(), ex.getMessage());
-        return ResponseEntity
-                .status(HttpStatus.SERVICE_UNAVAILABLE)
-                .body(buildError(HttpStatus.SERVICE_UNAVAILABLE, ex.getMessage(), request));
     }
 
     @ExceptionHandler(Exception.class)

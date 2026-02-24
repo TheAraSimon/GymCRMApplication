@@ -70,23 +70,6 @@ class GlobalExceptionHandlerTest {
     }
 
     @Test
-    void whenUnauthorizedAuthException_thenReturns401() {
-        UnauthorizedAuthException ex = new UnauthorizedAuthException("no access");
-
-        ResponseEntity<ApiErrorResponse> response = handler.handleAuthentication(ex, request);
-
-        assertEquals(HttpStatus.UNAUTHORIZED, response.getStatusCode());
-        ApiErrorResponse body = response.getBody();
-        assertNotNull(body);
-
-        assertNotNull(body.getTimestamp());
-        assertEquals(401, body.getStatus());
-        assertEquals("Unauthorized", body.getError());
-        assertEquals("no access", body.getMessage());
-        assertEquals("/api/workload/events", body.getPath());
-    }
-
-    @Test
     void whenValidationFails_thenReturns400AndFormatsFieldErrors() {
         Object target = new Object();
         BeanPropertyBindingResult bindingResult = new BeanPropertyBindingResult(target, "req");
@@ -221,22 +204,6 @@ class GlobalExceptionHandlerTest {
         assertEquals("Conflict", body.getError());
         assertTrue(body.getMessage().startsWith("Data integrity violation: "));
         assertTrue(body.getMessage().contains("duplicate key value"));
-    }
-
-    @Test
-    void whenAuthUnavailable_thenReturns503() {
-        ServiceUnavailableAuthException ex = new ServiceUnavailableAuthException("auth down");
-
-        ResponseEntity<ApiErrorResponse> response = handler.handleAuthUnavailable(ex, request);
-
-        assertEquals(HttpStatus.SERVICE_UNAVAILABLE, response.getStatusCode());
-        ApiErrorResponse body = response.getBody();
-        assertNotNull(body);
-
-        assertEquals(503, body.getStatus());
-        assertEquals("Service Unavailable", body.getError());
-        assertEquals("auth down", body.getMessage());
-        assertEquals("/api/workload/events", body.getPath());
     }
 
     @Test

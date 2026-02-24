@@ -1,7 +1,7 @@
 package com.example.gymyou.service.training;
 
 import com.example.gymyou.client.trainerworkloadservice.ActionType;
-import com.example.gymyou.client.trainerworkloadservice.TrainerWorkloadServiceClient;
+import com.example.gymyou.client.trainerworkloadservice.TrainerWorkloadGateway;
 import com.example.gymyou.client.trainerworkloadservice.WorkloadEventRequest;
 import com.example.gymyou.entity.TraineeEntity;
 import com.example.gymyou.entity.TrainerEntity;
@@ -33,7 +33,7 @@ public class TrainingServiceImpl implements TrainingService {
     private final TrainerRepository trainerRepository;
     private final TrainingRepository trainingRepository;
     private final TrainingEntityToTrainingMapper trainingEntityToTrainingMapper;
-    private final TrainerWorkloadServiceClient trainerWorkloadServiceClient;
+    private final TrainerWorkloadGateway workloadGateway;
 
     @Override
     @Transactional
@@ -69,7 +69,7 @@ public class TrainingServiceImpl implements TrainingService {
 
         TrainingEntity savedTrainingEntity = trainingRepository.save(trainingEntity);
 
-        trainerWorkloadServiceClient.sendEvent(new WorkloadEventRequest(
+        workloadGateway.sendEvent(new WorkloadEventRequest(
                 trainerUsername,
                 trainerEntity.getFirstName(),
                 trainerEntity.getLastName(),
@@ -92,7 +92,7 @@ public class TrainingServiceImpl implements TrainingService {
                             String.format("Training not found for deleting training: %s", id));
                 });
 
-        trainerWorkloadServiceClient.sendEvent(new WorkloadEventRequest(
+        workloadGateway.sendEvent(new WorkloadEventRequest(
                 trainingEntity.getTrainer().getUsername(),
                 trainingEntity.getTrainer().getFirstName(),
                 trainingEntity.getTrainer().getLastName(),

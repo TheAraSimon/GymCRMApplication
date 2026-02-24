@@ -30,8 +30,9 @@ public class WorkloadService {
 
     @Transactional
     public void applyEvent(WorkloadEventRequest workloadEventRequest) {
-        log.info("txId={} [WorkloadService] Applying event for trainer: {}",
-                TransactionContext.getTransactionId(), workloadEventRequest.getTrainerUsername());
+        log.info("txId={} [WorkloadService] Applying {} event for trainer: {}",
+                TransactionContext.getTransactionId(), workloadEventRequest.getActionType(),
+                workloadEventRequest.getTrainerUsername());
 
         TrainerEntity trainerEntity = trainerRepository.findById(workloadEventRequest.getTrainerUsername())
                 .map(trainer -> {

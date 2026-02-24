@@ -19,7 +19,7 @@ Domain features:
     - Year
     - Month
 - Provides summary API grouped by year with monthly breakdown
-- Validates incoming internal requests via token introspection service
+- Validates incoming internal requests via api key
 - Resilient communication with auth service (CircuitBreaker)
 - Centralized global exception handling
 
@@ -72,10 +72,7 @@ Domain features:
         - Year-based grouped monthly summaries
 
 - **Internal Security**
-    - Token validation via GymyouTokenValidationClient
-    - Uses:
-        - TokenIntrospectionService
-        - Circuit breaker fallback
+    - Authorization validation via Api key
     - Handles:
         - Unauthorized (401)
         - Auth service unavailable (503)
