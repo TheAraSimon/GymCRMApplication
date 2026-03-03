@@ -24,6 +24,7 @@ Domain features:
 - Token revocation (blacklist)
 - Brute-force protection for login
 - Optional data seeding for dev profile
+- Trainer workload updates via **event publishing**
 
 ---
 
@@ -41,6 +42,7 @@ Domain features:
 - Lombok
 - SLF4J + Logback
 - Swagger and OpenAPI
+- ActiveMQ
 
 ---
 
@@ -63,6 +65,8 @@ Domain features:
     - Training services with:
         - Creating a training
         - Getting trainee/trainer trainings by username and filter
+        - Deleting a training
+        - Publishing workload events when trainings are created or deleted
     - UserAuthenticationService and UserService to authenticate generic user / trainee / trainer
 - **Init file for database**
     - File with init data for developer profile
@@ -125,7 +129,7 @@ GymYou is part of a microservice architecture:
 Integration:
 
 - Registers itself in Discovery Service
-- Sends workload events to Trainer Workload Service
+- Publishes workload events for Trainer Workload Service
 - Exposes internal token validation endpoint for other services
 
 ---
@@ -136,18 +140,19 @@ Integration:
 
 When a training is:
 
-- Created → ADD event is sent
-- Deleted → DELETE event is sent
+- Created → **ADD** workload event is published
+- Deleted → **DELETE** workload event is published
 
-Communication is done via OpenFeign client.
+Events contain:
 
-### Internal Token Validation
+- trainer username
+- trainer name
+- trainer active status
+- training date
+- training duration
+- action type (ADD / DELETE)
 
-GymYou exposes:
-
-POST /internal/auth/validate
-
-Used by other services to validate JWT tokens.
+Events are published using `WorkloadEventPublisher`.
 
 ---
 
@@ -173,6 +178,8 @@ The application uses Spring profiles:
 GymYou registers itself in Discovery Service.
 
 ### Database Setup. Start PostgreSQL (example for dev profile, Docker)
+
+### Start ActiveMQ message broker
 
 ```bash
 docker run --name gymyou-postgres \

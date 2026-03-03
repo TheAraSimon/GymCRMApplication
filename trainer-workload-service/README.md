@@ -1,7 +1,7 @@
-# Trainer workload service
+# Trainer Workload Service
 
-Trainer workload aggregation service built with Spring Boot, Spring Data JPA, H2, Spring Security
-OpenFeign (internal auth validation), Resilience4j Circuit Breaker and unit tests.
+Trainer workload aggregation service built with Spring Boot, Spring Data JPA, H2, Spring Security, 
+ActiveMQ message broker and unit tests.
 
 ---
 
@@ -12,7 +12,7 @@ workload based on training events received from external services.
 
 Domain features:
 
-- Consumes training ADD / DELETE events
+- Consumes training **ADD / DELETE events**
 - Maintains monthly aggregated workload (total minutes)
 - Stores workload grouped by:
     - Trainer
@@ -32,13 +32,12 @@ Domain features:
 - Spring Web (REST)
 - Spring Data JPA + Hibernate
 - H2
-- OpenFeign (internal auth validation)
-- Resilience4j (CircuitBreaker)
 - Spring Boot Actuator + Micrometer + Prometheus
 - JUnit 5 + Mockito
 - Lombok
 - SLF4J + Logback
 - Swagger / OpenAPI
+- ActiveMQ
 
 ---
 
@@ -55,46 +54,60 @@ Domain features:
         - Stores total training minutes
 
 - **Event Processing**
-    - Endpoint: POST /api/workload/events
-    - Supported actions:
-        - ADD
-        - DELETE
-    - Logic:
-        - Creates trainer if not exists
-        - Updates trainer profile data
-        - Aggregates minutes per (year, month)
-        - Prevents negative total minutes
+
+Trainer workload is updated based on **training events received from other services**.
+
+Supported actions:
+
+- `ADD`
+- `DELETE`
+
+Processing logic:
+
+- Creates trainer if not exists
+- Updates trainer profile data
+- Aggregates minutes per `(year, month)`
+- Prevents negative total minutes
+
+Events contain:
+
+- trainer username
+- trainer first name
+- trainer last name
+- trainer active status
+- training date
+- training duration
+- action type (`ADD` / `DELETE`)
+
+---
 
 - **Summary API**
     - Endpoint: GET /api/workload/summary/{username}
     - Returns:
         - Trainer info
         - Year-based grouped monthly summaries
-
-- **Internal Security**
-    - Authorization validation via Api key
-    - Handles:
-        - Unauthorized (401)
-        - Auth service unavailable (503)
-
-- **Resilience**
-    - Resilience4j CircuitBreaker:
-        - Protects external auth validation
-        - Fallback throws ServiceUnavailableAuthException
+---
 
 - **Testing**
-    - Unit tests for:
-        - Service layer
-        - Controllers
-        - Exception handler
-        - Token introspection
-    - JUnit 5 + Mockito
+
+Unit tests for:
+
+- Service layer
+- Controllers
+- Exception handler
+- Security / API key validation
+
+JUnit 5 + Mockito
+
+---
 
 ## Prerequisites
 
 - JDK 21 (or compatible)
 - Maven 3.9+
 - Lombok (IDE plugin enabled)
+
+---
 
 ## Configuration
 
