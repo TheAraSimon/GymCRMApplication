@@ -2,9 +2,7 @@ package com.example.gymyou.logging;
 
 import org.slf4j.MDC;
 
-import java.util.Map;
 import java.util.UUID;
-import java.util.function.Supplier;
 
 public class TransactionContext {
     public static final String TX_HEADER = "X-Transaction-Id";
