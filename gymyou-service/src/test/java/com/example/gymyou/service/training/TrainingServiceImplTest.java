@@ -1,8 +1,9 @@
 package com.example.gymyou.service.training;
 
 import com.example.gymyou.client.trainerworkloadservice.ActionType;
-import com.example.gymyou.client.trainerworkloadservice.TrainerWorkloadGateway;
-import com.example.gymyou.client.trainerworkloadservice.WorkloadEventRequest;
+import com.example.gymyou.client.trainerworkloadservice.TrainerWorkloadServiceClientAdapter;
+import com.example.gymyou.client.trainerworkloadservice.dto.MonthlyWorkloadResponse;
+import com.example.gymyou.client.trainerworkloadservice.dto.WorkloadEventRequest;
 import com.example.gymyou.entity.TraineeEntity;
 import com.example.gymyou.entity.TrainerEntity;
 import com.example.gymyou.entity.TrainingEntity;
@@ -37,7 +38,7 @@ class TrainingServiceImplTest {
     @Mock
     private TrainingEntityToTrainingMapper trainingMapper;
     @Mock
-    private TrainerWorkloadGateway trainerWorkloadGateway;
+    private TrainerWorkloadServiceClientAdapter trainerWorkloadServiceClientAdapter;
 
     private TrainingServiceImpl trainingService;
 
@@ -49,7 +50,7 @@ class TrainingServiceImplTest {
                 trainerRepository,
                 trainingRepository,
                 trainingMapper,
-                trainerWorkloadGateway
+                trainerWorkloadServiceClientAdapter
         );
     }
 
@@ -125,7 +126,7 @@ class TrainingServiceImplTest {
         assertEquals(45, toSave.getTrainingDuration());
 
         ArgumentCaptor<WorkloadEventRequest> eventCaptor = ArgumentCaptor.forClass(WorkloadEventRequest.class);
-        verify(trainerWorkloadGateway).sendEvent(eventCaptor.capture());
+        verify(trainerWorkloadServiceClientAdapter).sendEvent(eventCaptor.capture());
         WorkloadEventRequest event = eventCaptor.getValue();
 
         assertEquals(trainerUsername, event.getTrainerUsername());
@@ -141,7 +142,7 @@ class TrainingServiceImplTest {
         verify(traineeRepository).findByUsername(traineeUsername);
         verify(trainerRepository).findByUsername(trainerUsername);
 
-        verifyNoMoreInteractions(traineeRepository, trainerRepository, trainingRepository, trainingMapper, trainerWorkloadGateway);
+        verifyNoMoreInteractions(traineeRepository, trainerRepository, trainingRepository, trainingMapper, trainerWorkloadServiceClientAdapter);
     }
 
     @Test
@@ -158,7 +159,7 @@ class TrainingServiceImplTest {
         ));
 
         verify(traineeRepository).findByUsername("missing");
-        verifyNoInteractions(trainerRepository, trainingRepository, trainingMapper, trainerWorkloadGateway);
+        verifyNoInteractions(trainerRepository, trainingRepository, trainingMapper, trainerWorkloadServiceClientAdapter);
     }
 
     @Test
@@ -177,7 +178,7 @@ class TrainingServiceImplTest {
 
         verify(traineeRepository).findByUsername("t1");
         verify(trainerRepository).findByUsername("missing");
-        verifyNoInteractions(trainingRepository, trainingMapper, trainerWorkloadGateway);
+        verifyNoInteractions(trainingRepository, trainingMapper, trainerWorkloadServiceClientAdapter);
     }
 
     @Test
@@ -194,11 +195,11 @@ class TrainingServiceImplTest {
 
         trainingService.delete(id);
 
-        InOrder inOrder = inOrder(trainingRepository, trainerWorkloadGateway);
+        InOrder inOrder = inOrder(trainingRepository, trainerWorkloadServiceClientAdapter);
         inOrder.verify(trainingRepository).findById(id);
 
         ArgumentCaptor<WorkloadEventRequest> eventCaptor = ArgumentCaptor.forClass(WorkloadEventRequest.class);
-        inOrder.verify(trainerWorkloadGateway).sendEvent(eventCaptor.capture());
+        inOrder.verify(trainerWorkloadServiceClientAdapter).sendEvent(eventCaptor.capture());
 
         inOrder.verify(trainingRepository).delete(entity);
 
@@ -211,7 +212,7 @@ class TrainingServiceImplTest {
         assertEquals(90, event.getTrainingDurationMinutes());
         assertEquals(ActionType.DELETE, event.getActionType());
 
-        verifyNoMoreInteractions(trainingRepository, trainerWorkloadGateway);
+        verifyNoMoreInteractions(trainingRepository, trainerWorkloadServiceClientAdapter);
         verifyNoInteractions(traineeRepository, trainerRepository, trainingMapper);
     }
 
@@ -223,7 +224,7 @@ class TrainingServiceImplTest {
 
         verify(trainingRepository).findById(999L);
         verify(trainingRepository, never()).delete(any(TrainingEntity.class));
-        verifyNoInteractions(trainerWorkloadGateway, traineeRepository, trainerRepository, trainingMapper);
+        verifyNoInteractions(trainerWorkloadServiceClientAdapter, traineeRepository, trainerRepository, trainingMapper);
         verifyNoMoreInteractions(trainingRepository);
     }
 
@@ -265,7 +266,7 @@ class TrainingServiceImplTest {
         verify(trainingMapper).mapTrainingEntityToTraining(entity);
 
         verifyNoMoreInteractions(trainingRepository, trainingMapper);
-        verifyNoInteractions(traineeRepository, trainerRepository, trainerWorkloadGateway);
+        verifyNoInteractions(traineeRepository, trainerRepository, trainerWorkloadServiceClientAdapter);
     }
 
     @Test
@@ -289,7 +290,7 @@ class TrainingServiceImplTest {
         verify(trainingMapper).mapTrainingEntityToTraining(entity);
 
         verifyNoMoreInteractions(trainingRepository, trainingMapper);
-        verifyNoInteractions(traineeRepository, trainerRepository, trainerWorkloadGateway);
+        verifyNoInteractions(traineeRepository, trainerRepository, trainerWorkloadServiceClientAdapter);
     }
 
     @Test
@@ -327,7 +328,7 @@ class TrainingServiceImplTest {
         verify(trainingMapper).mapTrainingEntityToTraining(entity);
 
         verifyNoMoreInteractions(trainingRepository, trainingMapper);
-        verifyNoInteractions(traineeRepository, trainerRepository, trainerWorkloadGateway);
+        verifyNoInteractions(traineeRepository, trainerRepository, trainerWorkloadServiceClientAdapter);
     }
 
     @Test
@@ -351,12 +352,47 @@ class TrainingServiceImplTest {
         verify(trainingMapper).mapTrainingEntityToTraining(entity);
 
         verifyNoMoreInteractions(trainingRepository, trainingMapper);
-        verifyNoInteractions(traineeRepository, trainerRepository, trainerWorkloadGateway);
+        verifyNoInteractions(traineeRepository, trainerRepository, trainerWorkloadServiceClientAdapter);
     }
 
     @Test
     void whenGetTrainingTypes_thenReturnsAllEnumValues() {
         List<TrainingTypeName> result = trainingService.getTrainingTypes();
         assertEquals(List.of(TrainingTypeName.values()), result);
+    }
+
+    @Test
+    void givenUsername_whenGetTrainerMonthlySummary_thenDelegatesToWorkloadServiceAndReturnsResponse() {
+        String username = "trainer.u";
+
+        MonthlyWorkloadResponse expected = mock(MonthlyWorkloadResponse.class);
+        when(trainerWorkloadServiceClientAdapter.getSummary(username)).thenReturn(expected);
+
+        MonthlyWorkloadResponse result = trainingService.getTrainerMonthlySummary(username);
+
+        assertSame(expected, result);
+
+        verify(trainerWorkloadServiceClientAdapter).getSummary(username);
+        verifyNoMoreInteractions(trainerWorkloadServiceClientAdapter);
+
+        verifyNoInteractions(traineeRepository, trainerRepository, trainingRepository, trainingMapper);
+    }
+
+    @Test
+    void givenAdapterThrows_whenGetTrainerMonthlySummary_thenPropagatesException() {
+        String username = "trainer.u";
+
+        RuntimeException ex = new RuntimeException("boom");
+        when(trainerWorkloadServiceClientAdapter.getSummary(username)).thenThrow(ex);
+
+        RuntimeException thrown =
+                assertThrows(RuntimeException.class, () -> trainingService.getTrainerMonthlySummary(username));
+
+        assertSame(ex, thrown);
+
+        verify(trainerWorkloadServiceClientAdapter).getSummary(username);
+        verifyNoMoreInteractions(trainerWorkloadServiceClientAdapter);
+
+        verifyNoInteractions(traineeRepository, trainerRepository, trainingRepository, trainingMapper);
     }
 }

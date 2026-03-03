@@ -15,6 +15,7 @@ import org.springframework.validation.BeanPropertyBindingResult;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.MissingServletRequestParameterException;
+import org.springframework.web.server.ResponseStatusException;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
@@ -164,6 +165,23 @@ class GlobalExceptionHandlerTest {
         assertEquals("Bad credentials", body.getMessage());
         assertEquals("/api/test", body.getPath());
     }
+
+    @Test
+    void givenResponseStatusException_whenHandleResponseStatus_thenReturnsThatStatus() {
+        ResponseStatusException ex =
+                new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "Trainer workload service is unavailable");
+
+        ResponseEntity<ApiErrorResponse> response = handler.handleResponseStatus(ex, request);
+
+        assertEquals(HttpStatus.SERVICE_UNAVAILABLE, response.getStatusCode());
+        ApiErrorResponse body = response.getBody();
+        assertNotNull(body);
+        assertEquals(503, body.getStatus());
+        assertEquals(HttpStatus.SERVICE_UNAVAILABLE.value(), response.getStatusCode().value());
+        assertEquals("Trainer workload service is unavailable", body.getMessage());
+        assertEquals("/api/test", body.getPath());
+    }
+
 
     @Test
     void givenReadingCsvException_whenHandleCsvReading_thenReturnsInternalServerError() {

@@ -1,8 +1,9 @@
 package com.example.gymyou.service.training;
 
 import com.example.gymyou.client.trainerworkloadservice.ActionType;
-import com.example.gymyou.client.trainerworkloadservice.TrainerWorkloadGateway;
-import com.example.gymyou.client.trainerworkloadservice.WorkloadEventRequest;
+import com.example.gymyou.client.trainerworkloadservice.TrainerWorkloadServiceClientAdapter;
+import com.example.gymyou.client.trainerworkloadservice.dto.MonthlyWorkloadResponse;
+import com.example.gymyou.client.trainerworkloadservice.dto.WorkloadEventRequest;
 import com.example.gymyou.entity.TraineeEntity;
 import com.example.gymyou.entity.TrainerEntity;
 import com.example.gymyou.entity.TrainingEntity;
@@ -33,7 +34,7 @@ public class TrainingServiceImpl implements TrainingService {
     private final TrainerRepository trainerRepository;
     private final TrainingRepository trainingRepository;
     private final TrainingEntityToTrainingMapper trainingEntityToTrainingMapper;
-    private final TrainerWorkloadGateway workloadGateway;
+    private final TrainerWorkloadServiceClientAdapter trainerWorkloadServiceClientAdapter;
 
     @Override
     @Transactional
@@ -69,7 +70,7 @@ public class TrainingServiceImpl implements TrainingService {
 
         TrainingEntity savedTrainingEntity = trainingRepository.save(trainingEntity);
 
-        workloadGateway.sendEvent(new WorkloadEventRequest(
+        trainerWorkloadServiceClientAdapter.sendEvent(new WorkloadEventRequest(
                 trainerUsername,
                 trainerEntity.getFirstName(),
                 trainerEntity.getLastName(),
@@ -92,7 +93,7 @@ public class TrainingServiceImpl implements TrainingService {
                             String.format("Training not found for deleting training: %s", id));
                 });
 
-        workloadGateway.sendEvent(new WorkloadEventRequest(
+        trainerWorkloadServiceClientAdapter.sendEvent(new WorkloadEventRequest(
                 trainingEntity.getTrainer().getUsername(),
                 trainingEntity.getTrainer().getFirstName(),
                 trainingEntity.getTrainer().getLastName(),
@@ -167,5 +168,12 @@ public class TrainingServiceImpl implements TrainingService {
     @Override
     public List<TrainingTypeName> getTrainingTypes() {
         return Arrays.stream(TrainingTypeName.values()).toList();
+    }
+
+    @Override
+    public MonthlyWorkloadResponse getTrainerMonthlySummary(String username) {
+        log.info("txId={} [TrainingService] Fetching monthly workload summary for trainer={}",
+                TransactionContext.getTransactionId(), username);
+        return trainerWorkloadServiceClientAdapter.getSummary(username);
     }
 }

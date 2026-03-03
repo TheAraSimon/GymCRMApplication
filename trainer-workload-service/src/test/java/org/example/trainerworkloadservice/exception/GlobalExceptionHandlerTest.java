@@ -1,6 +1,5 @@
 package org.example.trainerworkloadservice.exception;
 
-import feign.FeignException;
 import jakarta.servlet.http.HttpServletRequest;
 import org.example.trainerworkloadservice.dto.ApiErrorResponse;
 import org.junit.jupiter.api.BeforeEach;
@@ -48,24 +47,6 @@ class GlobalExceptionHandlerTest {
         assertEquals(404, body.getStatus());
         assertEquals("Not Found", body.getError());
         assertEquals("trainer not found", body.getMessage());
-        assertEquals("/api/workload/events", body.getPath());
-    }
-
-    @Test
-    void whenFeignException_thenReturns401() {
-        FeignException ex = mock(FeignException.class);
-        when(ex.getMessage()).thenReturn("unauthorized");
-
-        ResponseEntity<ApiErrorResponse> response = handler.handleAuthentication(ex, request);
-
-        assertEquals(HttpStatus.UNAUTHORIZED, response.getStatusCode());
-        ApiErrorResponse body = response.getBody();
-        assertNotNull(body);
-
-        assertNotNull(body.getTimestamp());
-        assertEquals(401, body.getStatus());
-        assertEquals("Unauthorized", body.getError());
-        assertEquals("unauthorized", body.getMessage());
         assertEquals("/api/workload/events", body.getPath());
     }
 

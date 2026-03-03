@@ -31,12 +31,10 @@ public class TransactionContext {
         MDC.remove(TX_ID);
     }
 
-    /** Снимок всего MDC (нужно для переносов между потоками). */
     public static Map<String, String> snapshotMdc() {
         return MDC.getCopyOfContextMap();
     }
 
-    /** Выполнить код в текущем потоке, временно установив MDC (и откатив назад). */
     public static <T> T withMdc(Map<String, String> mdc, Supplier<T> supplier) {
         Map<String, String> prev = MDC.getCopyOfContextMap();
         try {
@@ -52,7 +50,6 @@ public class TransactionContext {
         }
     }
 
-    /** Упрощённый вариант: выполнить с конкретным txId. */
     public static <T> T withTransactionId(String txId, Supplier<T> supplier) {
         Map<String, String> prev = MDC.getCopyOfContextMap();
         try {

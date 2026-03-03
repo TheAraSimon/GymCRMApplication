@@ -1,6 +1,5 @@
 package org.example.trainerworkloadservice.exception;
 
-import feign.FeignException;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.extern.slf4j.Slf4j;
 import org.example.trainerworkloadservice.dto.ApiErrorResponse;
@@ -60,24 +59,6 @@ public class GlobalExceptionHandler {
         return ResponseEntity
                 .status(HttpStatus.NOT_FOUND)
                 .body(buildError(HttpStatus.NOT_FOUND, ex.getMessage(), request));
-    }
-
-    @ExceptionHandler({FeignException.class})
-    public ResponseEntity<ApiErrorResponse> handleAuthentication(
-            Exception ex,
-            HttpServletRequest request
-    ) {
-        log.warn("txId={} Request is not authorized: {}",
-                TransactionContext.getTransactionId(), ex.getMessage());
-        ApiErrorResponse apiErrorResponseBody = new ApiErrorResponse(
-                Instant.now(),
-                HttpStatus.UNAUTHORIZED.value(),
-                HttpStatus.UNAUTHORIZED.getReasonPhrase(),
-                ex.getMessage(),
-                request.getRequestURI()
-        );
-
-        return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(apiErrorResponseBody);
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)

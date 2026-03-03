@@ -3,7 +3,7 @@ package com.example.gymyou.client.trainerworkloadservice;
 import com.example.gymyou.logging.TransactionContext;
 import feign.RequestInterceptor;
 import jakarta.servlet.http.HttpServletRequest;
-import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.web.context.request.RequestAttributes;
@@ -11,19 +11,16 @@ import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
 
 @Configuration
+@EnableConfigurationProperties(WorkloadApiKeyProperties.class)
 public class FeignForwardAuthConfig {
 
-    @Value("${workload.api-key.header:X-API-KEY}")
-    private String apiKeyHeader;
-
-    @Value("${workload.api-key.value}")
-    private String apiKeyValue;
-
     @Bean
-    public RequestInterceptor feignRequestContextPropagationInterceptor() {
+    public RequestInterceptor feignRequestContextPropagationInterceptor(WorkloadApiKeyProperties properties) {
         return template -> {
-
-            template.header(apiKeyHeader, apiKeyValue);
+            template.header(
+                    properties.header() == null || properties.header().isBlank() ? "X-API-KEY" : properties.header(),
+                    properties.value()
+            );
 
             String txId = TransactionContext.getTransactionId();
             if (txId == null || txId.isBlank()) {
@@ -32,9 +29,13 @@ public class FeignForwardAuthConfig {
                     txId = req.getHeader(TransactionContext.TX_HEADER);
                 }
             }
-            if (txId != null && !txId.isBlank()) {
-                template.header(TransactionContext.TX_HEADER, txId);
+            if (txId == null || txId.isBlank()) {
+                txId = TransactionContext.getOrCreateTransactionId();
+            } else {
+                TransactionContext.setTransactionId(txId);
             }
+
+            template.header(TransactionContext.TX_HEADER, txId);
         };
     }
 
