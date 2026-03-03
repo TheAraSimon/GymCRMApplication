@@ -1,4 +1,4 @@
-package com.example.gymyou.client.trainerworkloadservice;
+package com.example.gymyou.client.trainerworkloadservice.dto;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 

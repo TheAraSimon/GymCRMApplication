@@ -85,7 +85,7 @@ public class WorkloadService {
     @Transactional(readOnly = true)
     public MonthlyWorkloadResponse getTrainerMonthlySummary(String username) {
         log.info("txId={} [TrainingService] Getting monthly summary for trainer: {}",
-                TransactionContext.getTransactionId(), username);
+                TransactionContext.getOrCreateTransactionId(), username);
 
         TrainerEntity trainerEntity = trainerRepository.findById(username)
                 .orElseThrow(() -> {

@@ -1,6 +1,5 @@
 package com.example.gymyou.client.trainerworkloadservice.dto;
 
-import com.example.gymyou.client.trainerworkloadservice.ActionType;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotBlank;

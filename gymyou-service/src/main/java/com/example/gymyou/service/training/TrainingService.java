@@ -1,6 +1,5 @@
 package com.example.gymyou.service.training;
 
-import com.example.gymyou.client.trainerworkloadservice.dto.MonthlyWorkloadResponse;
 import com.example.gymyou.model.Training;
 import com.example.gymyou.model.TrainingTypeName;
 
@@ -19,6 +18,4 @@ public interface TrainingService {
     List<Training> findTrainerTrainings(String trainerUsername, TrainerFilter trainerFilter);
 
     List<TrainingTypeName> getTrainingTypes();
-
-    MonthlyWorkloadResponse getTrainerMonthlySummary(String username);
 }
