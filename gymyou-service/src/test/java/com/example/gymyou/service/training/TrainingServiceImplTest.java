@@ -2,7 +2,9 @@ package com.example.gymyou.service.training;
 
 import com.example.gymyou.client.messaging.WorkloadEventPublisher;
 import com.example.gymyou.client.messaging.dto.WorkloadEventMessage;
+import com.example.gymyou.client.trainerworkloadservice.TrainerWorkloadServiceClientAdapter;
 import com.example.gymyou.client.trainerworkloadservice.dto.ActionType;
+import com.example.gymyou.client.trainerworkloadservice.dto.MonthlyWorkloadResponse;
 import com.example.gymyou.entity.TraineeEntity;
 import com.example.gymyou.entity.TrainerEntity;
 import com.example.gymyou.entity.TrainingEntity;
@@ -37,6 +39,8 @@ class TrainingServiceImplTest {
     @Mock
     private TrainingEntityToTrainingMapper trainingMapper;
     @Mock
+    private TrainerWorkloadServiceClientAdapter trainerWorkloadServiceClientAdapter;
+    @Mock
     private WorkloadEventPublisher workloadEventPublisher;
 
     private TrainingServiceImpl trainingService;
@@ -49,6 +53,7 @@ class TrainingServiceImplTest {
                 trainerRepository,
                 trainingRepository,
                 trainingMapper,
+                trainerWorkloadServiceClientAdapter,
                 workloadEventPublisher
         );
     }
@@ -377,5 +382,40 @@ class TrainingServiceImplTest {
     void whenGetTrainingTypes_thenReturnsAllEnumValues() {
         List<TrainingTypeName> result = trainingService.getTrainingTypes();
         assertEquals(List.of(TrainingTypeName.values()), result);
+    }
+
+    @Test
+    void givenUsername_whenGetTrainerMonthlySummary_thenDelegatesToWorkloadServiceAndReturnsResponse() {
+        String username = "trainer.u";
+
+        MonthlyWorkloadResponse expected = mock(MonthlyWorkloadResponse.class);
+        when(trainerWorkloadServiceClientAdapter.getSummary(username)).thenReturn(expected);
+
+        MonthlyWorkloadResponse result = trainingService.getTrainerMonthlySummary(username);
+
+        assertSame(expected, result);
+
+        verify(trainerWorkloadServiceClientAdapter).getSummary(username);
+        verifyNoMoreInteractions(trainerWorkloadServiceClientAdapter);
+
+        verifyNoInteractions(traineeRepository, trainerRepository, trainingRepository, trainingMapper);
+    }
+
+    @Test
+    void givenAdapterThrows_whenGetTrainerMonthlySummary_thenPropagatesException() {
+        String username = "trainer.u";
+
+        RuntimeException ex = new RuntimeException("boom");
+        when(trainerWorkloadServiceClientAdapter.getSummary(username)).thenThrow(ex);
+
+        RuntimeException thrown =
+                assertThrows(RuntimeException.class, () -> trainingService.getTrainerMonthlySummary(username));
+
+        assertSame(ex, thrown);
+
+        verify(trainerWorkloadServiceClientAdapter).getSummary(username);
+        verifyNoMoreInteractions(trainerWorkloadServiceClientAdapter);
+
+        verifyNoInteractions(traineeRepository, trainerRepository, trainingRepository, trainingMapper);
     }
 }

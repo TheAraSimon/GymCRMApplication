@@ -1,7 +1,6 @@
 package org.example.trainerworkloadservice.config;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import org.example.trainerworkloadservice.dto.MonthlyWorkloadReportMessage;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.jms.annotation.EnableJms;
@@ -23,9 +22,7 @@ public class JmsConfig {
         converter.setObjectMapper(objectMapper);
 
         converter.setTypeIdMappings(Map.of(
-                "WorkloadEventMessage", org.example.trainerworkloadservice.dto.WorkloadEventMessage.class,
-                "WorkloadReportMessage", MonthlyWorkloadReportMessage.class
-        ));
+                "WorkloadEventMessage", org.example.trainerworkloadservice.dto.WorkloadEventMessage.class));
 
         return converter;
     }

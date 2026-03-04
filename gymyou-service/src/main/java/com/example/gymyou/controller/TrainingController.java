@@ -1,5 +1,6 @@
 package com.example.gymyou.controller;
 
+import com.example.gymyou.client.trainerworkloadservice.dto.MonthlyWorkloadResponse;
 import com.example.gymyou.dto.training.AddTrainingRequest;
 import com.example.gymyou.dto.training.TrainingTypeResponse;
 import com.example.gymyou.logging.TransactionContext;
@@ -65,5 +66,19 @@ public class TrainingController {
         return trainingService.getTrainingTypes().stream()
                 .map(TrainingTypeResponse::new)
                 .toList();
+    }
+
+    @GetMapping("/summary/{username}")
+    @Operation(summary = "Get trainer monthly workload summary")
+    @SecurityRequirement(name = "bearerAuth")
+    public ResponseEntity<MonthlyWorkloadResponse> getTrainerMonthlySummary(
+            @PathVariable String username
+    ) {
+        log.info("txId={} [TrainingController] Get workload summary for trainer={}",
+                TransactionContext.getTransactionId(), username);
+
+        return ResponseEntity.ok(
+                trainingService.getTrainerMonthlySummary(username)
+        );
     }
 }

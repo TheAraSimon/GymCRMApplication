@@ -1,5 +1,6 @@
 package com.example.gymyou.controller;
 
+import com.example.gymyou.client.trainerworkloadservice.dto.MonthlyWorkloadResponse;
 import com.example.gymyou.dto.training.AddTrainingRequest;
 import com.example.gymyou.dto.training.TrainingTypeResponse;
 import com.example.gymyou.model.TrainingTypeName;
@@ -94,5 +95,33 @@ class TrainingControllerTest {
 
         assertEquals(type1, result.get(0).getName());
         assertEquals(type2, result.get(1).getName());
+    }
+
+
+    @Test
+    void givenUsername_whenGetTrainerMonthlySummary_thenReturnsOkWithBody() {
+        String username = "trainer.u";
+
+        MonthlyWorkloadResponse responseBody =
+                new MonthlyWorkloadResponse(
+                        "trainer.u",
+                        "trainer",
+                        "u",
+                        true,
+                        List.of()
+                );
+
+        when(trainingService.getTrainerMonthlySummary(username))
+                .thenReturn(responseBody);
+
+        ResponseEntity<MonthlyWorkloadResponse> response =
+                trainingController.getTrainerMonthlySummary(username);
+
+        assertEquals(HttpStatus.OK, response.getStatusCode());
+        assertNotNull(response.getBody());
+        assertSame(responseBody, response.getBody());
+
+        verify(trainingService).getTrainerMonthlySummary(username);
+        verifyNoMoreInteractions(trainingService);
     }
 }

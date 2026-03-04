@@ -2,7 +2,9 @@ package com.example.gymyou.service.training;
 
 import com.example.gymyou.client.messaging.WorkloadEventPublisher;
 import com.example.gymyou.client.messaging.dto.WorkloadEventMessage;
+import com.example.gymyou.client.trainerworkloadservice.TrainerWorkloadServiceClientAdapter;
 import com.example.gymyou.client.trainerworkloadservice.dto.ActionType;
+import com.example.gymyou.client.trainerworkloadservice.dto.MonthlyWorkloadResponse;
 import com.example.gymyou.entity.TraineeEntity;
 import com.example.gymyou.entity.TrainerEntity;
 import com.example.gymyou.entity.TrainingEntity;
@@ -35,6 +37,7 @@ public class TrainingServiceImpl implements TrainingService {
     private final TrainerRepository trainerRepository;
     private final TrainingRepository trainingRepository;
     private final TrainingEntityToTrainingMapper trainingEntityToTrainingMapper;
+    private final TrainerWorkloadServiceClientAdapter trainerWorkloadServiceClientAdapter;
     private final WorkloadEventPublisher workloadEventPublisher;
 
     @Override
@@ -175,5 +178,12 @@ public class TrainingServiceImpl implements TrainingService {
     @Override
     public List<TrainingTypeName> getTrainingTypes() {
         return Arrays.stream(TrainingTypeName.values()).toList();
+    }
+
+    @Override
+    public MonthlyWorkloadResponse getTrainerMonthlySummary(String username) {
+        log.info("txId={} [TrainingService] Fetching monthly workload summary for trainer={}",
+                TransactionContext.getTransactionId(), username);
+        return trainerWorkloadServiceClientAdapter.getSummary(username);
     }
 }
