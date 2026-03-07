@@ -7,7 +7,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.example.trainerworkloadservice.dto.WorkloadEventMessage;
 import org.example.trainerworkloadservice.dto.WorkloadEventRequest;
 import org.example.trainerworkloadservice.logging.TransactionContext;
-import org.example.trainerworkloadservice.service.WorkloadService;
+import org.example.trainerworkloadservice.service.TrainerTrainingSummaryService;
 import org.springframework.jms.annotation.JmsListener;
 import org.springframework.stereotype.Component;
 
@@ -19,7 +19,7 @@ import java.util.stream.Collectors;
 @Slf4j
 public class WorkloadEventListener {
 
-    private final WorkloadService workloadService;
+    private final TrainerTrainingSummaryService trainerTrainingSummaryService;
     private final Validator validator;
 
     @JmsListener(destination = "${app.messaging.workload.events-queue}")
@@ -31,7 +31,7 @@ public class WorkloadEventListener {
         validateOrThrow(workloadEventMessage);
 
         TransactionContext.setTransactionId(workloadEventMessage.getTxId());
-        workloadService.applyEvent(new WorkloadEventRequest(
+        trainerTrainingSummaryService.applyEvent(new WorkloadEventRequest(
                 workloadEventMessage.getTrainerUsername(),
                 workloadEventMessage.getTrainerFirstName(),
                 workloadEventMessage.getTrainerFirstName(),

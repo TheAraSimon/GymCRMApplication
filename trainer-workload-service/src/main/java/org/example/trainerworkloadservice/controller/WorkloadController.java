@@ -8,7 +8,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.example.trainerworkloadservice.dto.MonthlyWorkloadResponse;
 import org.example.trainerworkloadservice.dto.WorkloadEventRequest;
 import org.example.trainerworkloadservice.logging.TransactionContext;
-import org.example.trainerworkloadservice.service.WorkloadService;
+import org.example.trainerworkloadservice.service.TrainerTrainingSummaryService;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -18,12 +18,12 @@ import org.springframework.web.bind.annotation.*;
 @RequiredArgsConstructor
 @Slf4j
 public class WorkloadController {
-    private final WorkloadService workloadService;
+    private final TrainerTrainingSummaryService trainerTrainingSummaryService;
 
     @PostMapping("/events")
     @Operation(summary = "Add or delete training")
     public ResponseEntity<Void> accept(@Valid @RequestBody WorkloadEventRequest request) {
-        workloadService.applyEvent(request);
+        trainerTrainingSummaryService.applyEvent(request);
         log.info("txId={} [WorkloadController] Accepting new event request for trainer: {}",
                 TransactionContext.getTransactionId(), request.getTrainerUsername());
         return ResponseEntity.ok().build();
@@ -34,6 +34,6 @@ public class WorkloadController {
     public ResponseEntity<MonthlyWorkloadResponse> summary(@PathVariable String username) {
         log.info("txId={} [WorkloadController] Requesting summary for trainer: {}",
                 TransactionContext.getTransactionId(), username);
-        return ResponseEntity.ok(workloadService.getTrainerMonthlySummary(username));
+        return ResponseEntity.ok(trainerTrainingSummaryService.getTrainerMonthlySummary(username));
     }
 }
