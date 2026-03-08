@@ -1,16 +1,20 @@
 package org.example.trainerworkloadservice.messaging;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
+import jakarta.jms.TextMessage;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.Validator;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.example.trainerworkloadservice.dto.WorkloadEventMessage;
+import org.example.trainerworkloadservice.dto.WorkloadEventPayload;
 import org.example.trainerworkloadservice.dto.WorkloadEventRequest;
 import org.example.trainerworkloadservice.logging.TransactionContext;
 import org.example.trainerworkloadservice.service.WorkloadService;
 import org.springframework.jms.annotation.JmsListener;
 import org.springframework.stereotype.Component;
 
+import java.time.Instant;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -21,9 +25,11 @@ public class WorkloadEventListener {
 
     private final WorkloadService workloadService;
     private final Validator validator;
+    private final ObjectMapper objectMapper;
 
     @JmsListener(destination = "${app.messaging.workload.events-queue}")
-    public void onMessage(WorkloadEventMessage workloadEventMessage) {
+    public void onMessage(TextMessage textMessage) throws Exception {
+        WorkloadEventMessage workloadEventMessage = mapMessage(textMessage);
 
         log.info("Received workload event eventId={} txId={}", workloadEventMessage.getEventId(),
                 workloadEventMessage.getTxId());
@@ -31,15 +37,43 @@ public class WorkloadEventListener {
         validateOrThrow(workloadEventMessage);
 
         TransactionContext.setTransactionId(workloadEventMessage.getTxId());
-        workloadService.applyEvent(new WorkloadEventRequest(
-                workloadEventMessage.getTrainerUsername(),
-                workloadEventMessage.getTrainerFirstName(),
-                workloadEventMessage.getTrainerFirstName(),
-                workloadEventMessage.isActive(),
-                workloadEventMessage.getTrainingDate(),
-                workloadEventMessage.getTrainingDurationMinutes(),
-                workloadEventMessage.getActionType()
-        ));
+        try {
+            workloadService.applyEvent(new WorkloadEventRequest(
+                    workloadEventMessage.getTrainerUsername(),
+                    workloadEventMessage.getTrainerFirstName(),
+                    workloadEventMessage.getTrainerLastName(),
+                    workloadEventMessage.isActive(),
+                    workloadEventMessage.getTrainingDate(),
+                    workloadEventMessage.getTrainingDurationMinutes(),
+                    workloadEventMessage.getActionType()
+            ));
+        } finally {
+            TransactionContext.clear();
+        }
+    }
+
+    private WorkloadEventMessage mapMessage(TextMessage textMessage) throws Exception {
+        String eventId = textMessage.getStringProperty("eventId");
+        String occurredAtRaw = textMessage.getStringProperty("occurredAt");
+        String txId = textMessage.getStringProperty("txId");
+
+        Instant occurredAt = occurredAtRaw != null ? Instant.parse(occurredAtRaw) : null;
+
+        WorkloadEventPayload payload =
+                objectMapper.readValue(textMessage.getText(), WorkloadEventPayload.class);
+
+        return new WorkloadEventMessage(
+                eventId,
+                occurredAt,
+                txId,
+                payload.getTrainerUsername(),
+                payload.getTrainerFirstName(),
+                payload.getTrainerLastName(),
+                payload.isActive(),
+                payload.getTrainingDate(),
+                payload.getTrainingDurationMinutes(),
+                payload.getActionType()
+        );
     }
 
     private void validateOrThrow(WorkloadEventMessage workloadEventMessage) {
