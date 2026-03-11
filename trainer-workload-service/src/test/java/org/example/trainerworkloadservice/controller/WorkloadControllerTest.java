@@ -1,7 +1,6 @@
 package org.example.trainerworkloadservice.controller;
 
 import org.example.trainerworkloadservice.dto.MonthlyWorkloadResponse;
-import org.example.trainerworkloadservice.dto.WorkloadEventRequest;
 import org.example.trainerworkloadservice.service.TrainerTrainingSummaryService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -24,22 +23,6 @@ class WorkloadControllerTest {
     void setUp() {
         MockitoAnnotations.openMocks(this);
         controller = new WorkloadController(trainerTrainingSummaryService);
-    }
-
-    @Test
-    void givenValidRequest_whenAccept_thenCallsServiceAndReturnsOk() {
-        WorkloadEventRequest request = mock(WorkloadEventRequest.class);
-        when(request.getTrainerUsername()).thenReturn("trainer.u");
-
-        ResponseEntity<Void> response = controller.accept(request);
-
-        assertEquals(HttpStatus.OK, response.getStatusCode());
-        assertNull(response.getBody());
-
-        verify(trainerTrainingSummaryService).applyEvent(request);
-        verify(request).getTrainerUsername();
-        verifyNoMoreInteractions(trainerTrainingSummaryService);
-        verifyNoMoreInteractions(request);
     }
 
     @Test

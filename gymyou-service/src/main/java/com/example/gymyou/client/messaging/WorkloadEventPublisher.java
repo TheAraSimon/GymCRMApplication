@@ -1,7 +1,5 @@
 package com.example.gymyou.client.messaging;
 
-import com.example.gymyou.client.messaging.dto.WorkloadEventMessage;
-import com.example.gymyou.client.messaging.dto.WorkloadEventPayload;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.jms.TextMessage;
@@ -20,37 +18,26 @@ public class WorkloadEventPublisher {
     @Value("${app.messaging.workload.events-queue}")
     private String queueName;
 
-    public void publish(WorkloadEventMessage workloadEventMessage) {
+    public void publish(WorkloadEventMessage workloadEventMessage, String eventId, String occurredAt, String txId) {
         jmsTemplate.send(queueName, session -> {
-            WorkloadEventPayload workloadEventPayload = new WorkloadEventPayload(
-                    workloadEventMessage.getTrainerUsername(),
-                    workloadEventMessage.getTrainerFirstName(),
-                    workloadEventMessage.getTrainerLastName(),
-                    workloadEventMessage.isActive(),
-                    workloadEventMessage.getTrainingDate(),
-                    workloadEventMessage.getTrainingDurationMinutes(),
-                    workloadEventMessage.getActionType()
-            );
-
-            String json = toJson(workloadEventPayload);
+            String json = toJson(workloadEventMessage);
 
             TextMessage message = session.createTextMessage(json);
 
-            message.setJMSCorrelationID(workloadEventMessage.getEventId());
-
-            message.setStringProperty("eventId", workloadEventMessage.getEventId());
-            message.setStringProperty("occurredAt", workloadEventMessage.getOccurredAt().toString());
-            message.setStringProperty("txId", workloadEventMessage.getTxId());
+            message.setJMSCorrelationID(eventId);
+            message.setStringProperty("eventId", eventId);
+            message.setStringProperty("occurredAt", occurredAt);
+            message.setStringProperty("txId", txId);
 
             return message;
         });
     }
 
-    private String toJson(WorkloadEventPayload workloadEventPayload) {
+    private String toJson(WorkloadEventMessage workloadEventMessage) {
         try {
-            return objectMapper.writeValueAsString(workloadEventPayload);
+            return objectMapper.writeValueAsString(workloadEventMessage);
         } catch (JsonProcessingException e) {
-            throw new IllegalStateException(String.format("Failed to serialize workload event payload: %s", e));
+            throw new IllegalStateException(String.format("Failed to serialize workload event message: %s", e));
         }
     }
 }

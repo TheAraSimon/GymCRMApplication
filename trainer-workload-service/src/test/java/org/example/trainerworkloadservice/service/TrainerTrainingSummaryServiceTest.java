@@ -5,7 +5,7 @@ import org.example.trainerworkloadservice.document.TrainingMonthSummary;
 import org.example.trainerworkloadservice.document.TrainingYearSummary;
 import org.example.trainerworkloadservice.dto.ActionType;
 import org.example.trainerworkloadservice.dto.MonthlyWorkloadResponse;
-import org.example.trainerworkloadservice.dto.WorkloadEventRequest;
+import org.example.trainerworkloadservice.dto.WorkloadEventMessage;
 import org.example.trainerworkloadservice.dto.YearSummary;
 import org.example.trainerworkloadservice.exception.TrainerNotFoundException;
 import org.example.trainerworkloadservice.repository.TrainerTrainingSummaryRepository;
@@ -62,14 +62,14 @@ class TrainerTrainingSummaryServiceTest {
 
     @Test
     void givenExistingTrainerAndNoYearNoMonth_whenApplyAdd_thenCreatesYearMonthAndSaves() {
-        WorkloadEventRequest workloadEventRequest = mock(WorkloadEventRequest.class);
-        when(workloadEventRequest.getTrainerUsername()).thenReturn("trainer.u");
-        when(workloadEventRequest.getTrainerFirstName()).thenReturn("John");
-        when(workloadEventRequest.getTrainerLastName()).thenReturn("Doe");
-        when(workloadEventRequest.isActive()).thenReturn(true);
-        when(workloadEventRequest.getTrainingDate()).thenReturn(LocalDate.of(2024, 3, 10));
-        when(workloadEventRequest.getTrainingDurationMinutes()).thenReturn(45);
-        when(workloadEventRequest.getActionType()).thenReturn(ActionType.ADD);
+        WorkloadEventMessage workloadEventMessage = mock(WorkloadEventMessage.class);
+        when(workloadEventMessage.getTrainerUsername()).thenReturn("trainer.u");
+        when(workloadEventMessage.getTrainerFirstName()).thenReturn("John");
+        when(workloadEventMessage.getTrainerLastName()).thenReturn("Doe");
+        when(workloadEventMessage.isActive()).thenReturn(true);
+        when(workloadEventMessage.getTrainingDate()).thenReturn(LocalDate.of(2024, 3, 10));
+        when(workloadEventMessage.getTrainingDurationMinutes()).thenReturn(45);
+        when(workloadEventMessage.getActionType()).thenReturn(ActionType.ADD);
 
         TrainerTrainingSummaryDocument trainerTrainingSummaryDocument = document();
 
@@ -78,7 +78,7 @@ class TrainerTrainingSummaryServiceTest {
         when(trainerTrainingSummaryRepository.save(any(TrainerTrainingSummaryDocument.class)))
                 .thenAnswer(inv -> inv.getArgument(0));
 
-        trainerTrainingSummaryService.applyEvent(workloadEventRequest);
+        trainerTrainingSummaryService.applyEvent(workloadEventMessage);
 
         ArgumentCaptor<TrainerTrainingSummaryDocument> captor =
                 ArgumentCaptor.forClass(TrainerTrainingSummaryDocument.class);
@@ -106,21 +106,21 @@ class TrainerTrainingSummaryServiceTest {
 
     @Test
     void givenMissingTrainer_whenApplyAdd_thenCreatesDocumentAndSaves() {
-        WorkloadEventRequest workloadEventRequest = mock(WorkloadEventRequest.class);
-        when(workloadEventRequest.getTrainerUsername()).thenReturn("new.u");
-        when(workloadEventRequest.getTrainerFirstName()).thenReturn("New");
-        when(workloadEventRequest.getTrainerLastName()).thenReturn("Trainer");
-        when(workloadEventRequest.isActive()).thenReturn(true);
-        when(workloadEventRequest.getTrainingDate()).thenReturn(LocalDate.of(2024, 1, 1));
-        when(workloadEventRequest.getTrainingDurationMinutes()).thenReturn(30);
-        when(workloadEventRequest.getActionType()).thenReturn(ActionType.ADD);
+        WorkloadEventMessage workloadEventMessage = mock(WorkloadEventMessage.class);
+        when(workloadEventMessage.getTrainerUsername()).thenReturn("new.u");
+        when(workloadEventMessage.getTrainerFirstName()).thenReturn("New");
+        when(workloadEventMessage.getTrainerLastName()).thenReturn("Trainer");
+        when(workloadEventMessage.isActive()).thenReturn(true);
+        when(workloadEventMessage.getTrainingDate()).thenReturn(LocalDate.of(2024, 1, 1));
+        when(workloadEventMessage.getTrainingDurationMinutes()).thenReturn(30);
+        when(workloadEventMessage.getActionType()).thenReturn(ActionType.ADD);
 
         when(trainerTrainingSummaryRepository.findByTrainerUsername("new.u"))
                 .thenReturn(Optional.empty());
         when(trainerTrainingSummaryRepository.save(any(TrainerTrainingSummaryDocument.class)))
                 .thenAnswer(inv -> inv.getArgument(0));
 
-        trainerTrainingSummaryService.applyEvent(workloadEventRequest);
+        trainerTrainingSummaryService.applyEvent(workloadEventMessage);
 
         ArgumentCaptor<TrainerTrainingSummaryDocument> captor =
                 ArgumentCaptor.forClass(TrainerTrainingSummaryDocument.class);
@@ -141,14 +141,14 @@ class TrainerTrainingSummaryServiceTest {
 
     @Test
     void givenExistingMonthSummary_whenApplyAdd_thenIncrementsTotal() {
-        WorkloadEventRequest workloadEventRequest = mock(WorkloadEventRequest.class);
-        when(workloadEventRequest.getTrainerUsername()).thenReturn("trainer.u");
-        when(workloadEventRequest.getTrainerFirstName()).thenReturn("John");
-        when(workloadEventRequest.getTrainerLastName()).thenReturn("Doe");
-        when(workloadEventRequest.isActive()).thenReturn(true);
-        when(workloadEventRequest.getTrainingDate()).thenReturn(LocalDate.of(2024, 3, 10));
-        when(workloadEventRequest.getTrainingDurationMinutes()).thenReturn(20);
-        when(workloadEventRequest.getActionType()).thenReturn(ActionType.ADD);
+        WorkloadEventMessage workloadEventMessage = mock(WorkloadEventMessage.class);
+        when(workloadEventMessage.getTrainerUsername()).thenReturn("trainer.u");
+        when(workloadEventMessage.getTrainerFirstName()).thenReturn("John");
+        when(workloadEventMessage.getTrainerLastName()).thenReturn("Doe");
+        when(workloadEventMessage.isActive()).thenReturn(true);
+        when(workloadEventMessage.getTrainingDate()).thenReturn(LocalDate.of(2024, 3, 10));
+        when(workloadEventMessage.getTrainingDurationMinutes()).thenReturn(20);
+        when(workloadEventMessage.getActionType()).thenReturn(ActionType.ADD);
 
         TrainerTrainingSummaryDocument trainerTrainingSummaryDocument = document();
         trainerTrainingSummaryDocument.setYears(new ArrayList<>(List.of(
@@ -160,7 +160,7 @@ class TrainerTrainingSummaryServiceTest {
         when(trainerTrainingSummaryRepository.save(any(TrainerTrainingSummaryDocument.class)))
                 .thenAnswer(inv -> inv.getArgument(0));
 
-        trainerTrainingSummaryService.applyEvent(workloadEventRequest);
+        trainerTrainingSummaryService.applyEvent(workloadEventMessage);
 
         ArgumentCaptor<TrainerTrainingSummaryDocument> captor =
                 ArgumentCaptor.forClass(TrainerTrainingSummaryDocument.class);
@@ -173,14 +173,14 @@ class TrainerTrainingSummaryServiceTest {
 
     @Test
     void givenExistingMonthSummary_whenApplyDelete_thenDecrementsButNotBelowZero() {
-        WorkloadEventRequest workloadEventRequest = mock(WorkloadEventRequest.class);
-        when(workloadEventRequest.getTrainerUsername()).thenReturn("trainer.u");
-        when(workloadEventRequest.getTrainerFirstName()).thenReturn("John");
-        when(workloadEventRequest.getTrainerLastName()).thenReturn("Doe");
-        when(workloadEventRequest.isActive()).thenReturn(true);
-        when(workloadEventRequest.getTrainingDate()).thenReturn(LocalDate.of(2024, 3, 10));
-        when(workloadEventRequest.getTrainingDurationMinutes()).thenReturn(50);
-        when(workloadEventRequest.getActionType()).thenReturn(ActionType.DELETE);
+        WorkloadEventMessage workloadEventMessage = mock(WorkloadEventMessage.class);
+        when(workloadEventMessage.getTrainerUsername()).thenReturn("trainer.u");
+        when(workloadEventMessage.getTrainerFirstName()).thenReturn("John");
+        when(workloadEventMessage.getTrainerLastName()).thenReturn("Doe");
+        when(workloadEventMessage.isActive()).thenReturn(true);
+        when(workloadEventMessage.getTrainingDate()).thenReturn(LocalDate.of(2024, 3, 10));
+        when(workloadEventMessage.getTrainingDurationMinutes()).thenReturn(50);
+        when(workloadEventMessage.getActionType()).thenReturn(ActionType.DELETE);
 
         TrainerTrainingSummaryDocument trainerTrainingSummaryDocument = document();
         trainerTrainingSummaryDocument.setYears(new ArrayList<>(List.of(
@@ -192,7 +192,7 @@ class TrainerTrainingSummaryServiceTest {
         when(trainerTrainingSummaryRepository.save(any(TrainerTrainingSummaryDocument.class)))
                 .thenAnswer(inv -> inv.getArgument(0));
 
-        trainerTrainingSummaryService.applyEvent(workloadEventRequest);
+        trainerTrainingSummaryService.applyEvent(workloadEventMessage);
 
         ArgumentCaptor<TrainerTrainingSummaryDocument> captor =
                 ArgumentCaptor.forClass(TrainerTrainingSummaryDocument.class);
@@ -205,20 +205,20 @@ class TrainerTrainingSummaryServiceTest {
 
     @Test
     void givenNegativeDuration_whenApplyEvent_thenThrowsAndDoesNotSave() {
-        WorkloadEventRequest workloadEventRequest = mock(WorkloadEventRequest.class);
-        when(workloadEventRequest.getTrainerUsername()).thenReturn("trainer.u");
-        when(workloadEventRequest.getTrainerFirstName()).thenReturn("John");
-        when(workloadEventRequest.getTrainerLastName()).thenReturn("Doe");
-        when(workloadEventRequest.isActive()).thenReturn(true);
-        when(workloadEventRequest.getTrainingDate()).thenReturn(LocalDate.of(2024, 3, 10));
-        when(workloadEventRequest.getTrainingDurationMinutes()).thenReturn(-1);
-        when(workloadEventRequest.getActionType()).thenReturn(ActionType.ADD);
+        WorkloadEventMessage workloadEventMessage = mock(WorkloadEventMessage.class);
+        when(workloadEventMessage.getTrainerUsername()).thenReturn("trainer.u");
+        when(workloadEventMessage.getTrainerFirstName()).thenReturn("John");
+        when(workloadEventMessage.getTrainerLastName()).thenReturn("Doe");
+        when(workloadEventMessage.isActive()).thenReturn(true);
+        when(workloadEventMessage.getTrainingDate()).thenReturn(LocalDate.of(2024, 3, 10));
+        when(workloadEventMessage.getTrainingDurationMinutes()).thenReturn(-1);
+        when(workloadEventMessage.getActionType()).thenReturn(ActionType.ADD);
 
         when(trainerTrainingSummaryRepository.findByTrainerUsername("trainer.u"))
                 .thenReturn(Optional.of(document()));
 
         IllegalArgumentException ex =
-                assertThrows(IllegalArgumentException.class, () -> trainerTrainingSummaryService.applyEvent(workloadEventRequest));
+                assertThrows(IllegalArgumentException.class, () -> trainerTrainingSummaryService.applyEvent(workloadEventMessage));
 
         assertEquals("trainingDurationMinutes must be >= 0", ex.getMessage());
 

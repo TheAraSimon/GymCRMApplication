@@ -7,7 +7,7 @@ import org.example.trainerworkloadservice.document.TrainingMonthSummary;
 import org.example.trainerworkloadservice.document.TrainingYearSummary;
 import org.example.trainerworkloadservice.dto.MonthSummary;
 import org.example.trainerworkloadservice.dto.MonthlyWorkloadResponse;
-import org.example.trainerworkloadservice.dto.WorkloadEventRequest;
+import org.example.trainerworkloadservice.dto.WorkloadEventMessage;
 import org.example.trainerworkloadservice.dto.YearSummary;
 import org.example.trainerworkloadservice.exception.TrainerNotFoundException;
 import org.example.trainerworkloadservice.logging.TransactionContext;
@@ -24,21 +24,21 @@ public class TrainerTrainingSummaryService {
 
     private final TrainerTrainingSummaryRepository trainerTrainingSummaryRepository;
 
-    public void applyEvent(WorkloadEventRequest workloadEventRequest) {
+    public void applyEvent(WorkloadEventMessage workloadEventMessage) {
         log.info("txId={} [Trainer Training Summary Service] Applying {} event for trainer: {}",
-                TransactionContext.getTransactionId(), workloadEventRequest.getActionType(),
-                workloadEventRequest.getTrainerUsername());
+                TransactionContext.getTransactionId(), workloadEventMessage.getActionType(),
+                workloadEventMessage.getTrainerUsername());
 
-        int yearValue = workloadEventRequest.getTrainingDate().getYear();
-        int monthValue = workloadEventRequest.getTrainingDate().getMonthValue();
+        int yearValue = workloadEventMessage.getTrainingDate().getYear();
+        int monthValue = workloadEventMessage.getTrainingDate().getMonthValue();
 
         TrainerTrainingSummaryDocument document = trainerTrainingSummaryRepository
-                .findByTrainerUsername(workloadEventRequest.getTrainerUsername())
-                .orElseGet(() -> createNewDocument(workloadEventRequest));
+                .findByTrainerUsername(workloadEventMessage.getTrainerUsername())
+                .orElseGet(() -> createNewDocument(workloadEventMessage));
 
-        document.setTrainerFirstName(workloadEventRequest.getTrainerFirstName());
-        document.setTrainerLastName(workloadEventRequest.getTrainerLastName());
-        document.setTrainerStatus(workloadEventRequest.isActive());
+        document.setTrainerFirstName(workloadEventMessage.getTrainerFirstName());
+        document.setTrainerLastName(workloadEventMessage.getTrainerLastName());
+        document.setTrainerStatus(workloadEventMessage.isActive());
 
         TrainingYearSummary yearSummary = document.getYears().stream()
                 .filter(year -> year.getYear().equals(yearValue))
@@ -65,7 +65,7 @@ public class TrainerTrainingSummaryService {
                 });
 
         int currentDuration = monthSummary.getTrainingsSummaryDuration();
-        int eventDuration = workloadEventRequest.getTrainingDurationMinutes();
+        int eventDuration = workloadEventMessage.getTrainingDurationMinutes();
 
         if (eventDuration < 0) {
             log.warn("txId={} [Trainer Training Summary Service] Training Duration Minutes must be >= 0",
@@ -73,7 +73,7 @@ public class TrainerTrainingSummaryService {
             throw new IllegalArgumentException("trainingDurationMinutes must be >= 0");
         }
 
-        int newTotal = switch (workloadEventRequest.getActionType()) {
+        int newTotal = switch (workloadEventMessage.getActionType()) {
             case ADD -> (currentDuration + eventDuration);
             case DELETE -> (Math.max(0, currentDuration - eventDuration));
         };
@@ -116,12 +116,12 @@ public class TrainerTrainingSummaryService {
         );
     }
 
-    private TrainerTrainingSummaryDocument createNewDocument(WorkloadEventRequest workloadEventRequest) {
+    private TrainerTrainingSummaryDocument createNewDocument(WorkloadEventMessage workloadEventMessage) {
         return TrainerTrainingSummaryDocument.builder()
-                .trainerUsername(workloadEventRequest.getTrainerUsername())
-                .trainerFirstName(workloadEventRequest.getTrainerFirstName())
-                .trainerLastName(workloadEventRequest.getTrainerLastName())
-                .trainerStatus(workloadEventRequest.isActive())
+                .trainerUsername(workloadEventMessage.getTrainerUsername())
+                .trainerFirstName(workloadEventMessage.getTrainerFirstName())
+                .trainerLastName(workloadEventMessage.getTrainerLastName())
+                .trainerStatus(workloadEventMessage.isActive())
                 .years(new ArrayList<>())
                 .build();
     }
