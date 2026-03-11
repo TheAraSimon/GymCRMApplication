@@ -4,7 +4,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.example.trainerworkloadservice.dto.MonthSummary;
 import org.example.trainerworkloadservice.dto.MonthlyWorkloadResponse;
-import org.example.trainerworkloadservice.dto.WorkloadEventRequest;
+import org.example.trainerworkloadservice.dto.WorkloadEventMessage;
 import org.example.trainerworkloadservice.dto.YearSummary;
 import org.example.trainerworkloadservice.entity.TrainerEntity;
 import org.example.trainerworkloadservice.entity.TrainerMonthlySummaryEntity;
@@ -29,31 +29,31 @@ public class WorkloadService {
     private final TrainerMonthlySummaryRepository trainerMonthlySummaryRepository;
 
     @Transactional
-    public void applyEvent(WorkloadEventRequest workloadEventRequest) {
+    public void applyEvent(WorkloadEventMessage workloadEventMessage) {
         log.info("txId={} [WorkloadService] Applying {} event for trainer: {}",
-                TransactionContext.getTransactionId(), workloadEventRequest.getActionType(),
-                workloadEventRequest.getTrainerUsername());
+                TransactionContext.getTransactionId(), workloadEventMessage.getActionType(),
+                workloadEventMessage.getTrainerUsername());
 
-        TrainerEntity trainerEntity = trainerRepository.findById(workloadEventRequest.getTrainerUsername())
+        TrainerEntity trainerEntity = trainerRepository.findById(workloadEventMessage.getTrainerUsername())
                 .map(trainer -> {
-                    trainer.setFirstName(workloadEventRequest.getTrainerFirstName());
-                    trainer.setLastName(workloadEventRequest.getTrainerLastName());
-                    trainer.setActive(workloadEventRequest.isActive());
+                    trainer.setFirstName(workloadEventMessage.getTrainerFirstName());
+                    trainer.setLastName(workloadEventMessage.getTrainerLastName());
+                    trainer.setActive(workloadEventMessage.isActive());
                     return trainer;
                 })
                 .orElseGet(() -> {
                     TrainerEntity trainer = new TrainerEntity();
-                    trainer.setUsername(workloadEventRequest.getTrainerUsername());
-                    trainer.setFirstName(workloadEventRequest.getTrainerFirstName());
-                    trainer.setLastName(workloadEventRequest.getTrainerLastName());
-                    trainer.setActive(workloadEventRequest.isActive());
+                    trainer.setUsername(workloadEventMessage.getTrainerUsername());
+                    trainer.setFirstName(workloadEventMessage.getTrainerFirstName());
+                    trainer.setLastName(workloadEventMessage.getTrainerLastName());
+                    trainer.setActive(workloadEventMessage.isActive());
                     return trainer;
                 });
 
         TrainerEntity finalTrainerEntity = trainerRepository.save(trainerEntity);
 
-        int year = workloadEventRequest.getTrainingDate().getYear();
-        int month = workloadEventRequest.getTrainingDate().getMonthValue();
+        int year = workloadEventMessage.getTrainingDate().getYear();
+        int month = workloadEventMessage.getTrainingDate().getMonthValue();
 
         TrainerMonthlySummaryEntity trainerMonthlySummaryEntity = trainerMonthlySummaryRepository
                 .findByTrainer_UsernameAndYearAndMonth(trainerEntity.getUsername(), year, month)
@@ -66,14 +66,14 @@ public class WorkloadService {
                     return summaryEntity;
                 });
 
-        int delta = workloadEventRequest.getTrainingDurationMinutes();
+        int delta = workloadEventMessage.getTrainingDurationMinutes();
         if (delta < 0) {
             log.warn("txId={} [WorkloadService] Training Duration Minutes must be >= 0",
                     TransactionContext.getTransactionId());
             throw new IllegalArgumentException("trainingDurationMinutes must be >= 0");
         }
 
-        int newTotal = switch (workloadEventRequest.getActionType()) {
+        int newTotal = switch (workloadEventMessage.getActionType()) {
             case ADD -> (trainerMonthlySummaryEntity.getTotalMinutes() + delta);
             case DELETE -> (Math.max(0, trainerMonthlySummaryEntity.getTotalMinutes() - delta));
         };

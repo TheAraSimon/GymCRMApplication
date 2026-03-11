@@ -1,6 +1,7 @@
-package com.example.gymyou.client.messaging.dto;
+package com.example.gymyou.client.messaging;
 
 import com.example.gymyou.client.trainerworkloadservice.dto.ActionType;
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -14,8 +15,9 @@ import java.time.LocalDate;
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
-@Schema(description = "Workload event payload for trainer")
-public class WorkloadEventPayload {
+@Schema(description = "Workload event message for trainer")
+@JsonIgnoreProperties(ignoreUnknown = true)
+public class WorkloadEventMessage {
 
     @Schema(description = "Username")
     @NotBlank

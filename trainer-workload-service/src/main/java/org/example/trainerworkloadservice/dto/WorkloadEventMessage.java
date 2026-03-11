@@ -9,7 +9,6 @@ import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
-import java.time.Instant;
 import java.time.LocalDate;
 
 @Data
@@ -18,18 +17,6 @@ import java.time.LocalDate;
 @Schema(description = "Workload event message for trainer")
 @JsonIgnoreProperties(ignoreUnknown = true)
 public class WorkloadEventMessage {
-
-    @Schema(description = "Event id")
-    @NotBlank
-    private String eventId;
-
-    @Schema(description = "Occurred at")
-    @NotNull
-    private Instant occurredAt;
-
-    @Schema(description = "Tx id")
-    @NotBlank
-    private String txId;
 
     @Schema(description = "Username")
     @NotBlank

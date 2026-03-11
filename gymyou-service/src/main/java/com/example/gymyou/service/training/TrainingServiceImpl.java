@@ -1,7 +1,7 @@
 package com.example.gymyou.service.training;
 
 import com.example.gymyou.client.messaging.WorkloadEventPublisher;
-import com.example.gymyou.client.messaging.dto.WorkloadEventMessage;
+import com.example.gymyou.client.messaging.WorkloadEventMessage;
 import com.example.gymyou.client.trainerworkloadservice.TrainerWorkloadServiceClientAdapter;
 import com.example.gymyou.client.trainerworkloadservice.dto.ActionType;
 import com.example.gymyou.client.trainerworkloadservice.dto.MonthlyWorkloadResponse;
@@ -75,17 +75,16 @@ public class TrainingServiceImpl implements TrainingService {
         TrainingEntity savedTrainingEntity = trainingRepository.save(trainingEntity);
 
         workloadEventPublisher.publish(new WorkloadEventMessage(
-                UUID.randomUUID().toString(),
-                Instant.now(),
-                TransactionContext.getOrCreateTransactionId(),
-                trainerUsername,
-                trainerEntity.getFirstName(),
-                trainerEntity.getLastName(),
-                trainerEntity.isActive(),
-                trainingDate,
-                trainingDurationMinutes,
-                ActionType.ADD
-        ));
+                        trainerUsername,
+                        trainerEntity.getFirstName(),
+                        trainerEntity.getLastName(),
+                        trainerEntity.isActive(),
+                        trainingDate,
+                        trainingDurationMinutes,
+                        ActionType.ADD
+                ), UUID.randomUUID().toString(),
+                Instant.now().toString(),
+                TransactionContext.getOrCreateTransactionId());
 
         return trainingEntityToTrainingMapper.mapTrainingEntityToTraining(savedTrainingEntity);
     }
@@ -101,17 +100,16 @@ public class TrainingServiceImpl implements TrainingService {
                 });
 
         workloadEventPublisher.publish(new WorkloadEventMessage(
-                UUID.randomUUID().toString(),
-                Instant.now(),
-                TransactionContext.getOrCreateTransactionId(),
-                trainingEntity.getTrainer().getUsername(),
-                trainingEntity.getTrainer().getFirstName(),
-                trainingEntity.getTrainer().getLastName(),
-                trainingEntity.getTrainer().isActive(),
-                trainingEntity.getTrainingDate(),
-                trainingEntity.getTrainingDuration(),
-                ActionType.DELETE
-        ));
+                        trainingEntity.getTrainer().getUsername(),
+                        trainingEntity.getTrainer().getFirstName(),
+                        trainingEntity.getTrainer().getLastName(),
+                        trainingEntity.getTrainer().isActive(),
+                        trainingEntity.getTrainingDate(),
+                        trainingEntity.getTrainingDuration(),
+                        ActionType.DELETE
+                ), UUID.randomUUID().toString(),
+                Instant.now().toString(),
+                TransactionContext.getOrCreateTransactionId());
 
         log.info("txId={} [TrainingService] Deleting training '{}' for trainee={} trainer={}",
                 TransactionContext.getTransactionId(), trainingEntity.getTrainingName(),

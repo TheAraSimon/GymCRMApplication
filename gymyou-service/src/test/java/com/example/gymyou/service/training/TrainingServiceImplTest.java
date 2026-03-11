@@ -1,7 +1,7 @@
 package com.example.gymyou.service.training;
 
+import com.example.gymyou.client.messaging.WorkloadEventMessage;
 import com.example.gymyou.client.messaging.WorkloadEventPublisher;
-import com.example.gymyou.client.messaging.dto.WorkloadEventMessage;
 import com.example.gymyou.client.trainerworkloadservice.TrainerWorkloadServiceClientAdapter;
 import com.example.gymyou.client.trainerworkloadservice.dto.ActionType;
 import com.example.gymyou.client.trainerworkloadservice.dto.MonthlyWorkloadResponse;
@@ -129,18 +129,25 @@ class TrainingServiceImplTest {
         assertEquals(TrainingTypeName.FITNESS, toSave.getTrainingType());
         assertEquals(45, toSave.getTrainingDuration());
 
-        ArgumentCaptor<WorkloadEventMessage> msgCaptor = ArgumentCaptor.forClass(WorkloadEventMessage.class);
-        verify(workloadEventPublisher).publish(msgCaptor.capture());
-        WorkloadEventMessage msg = msgCaptor.getValue();
+        ArgumentCaptor<WorkloadEventMessage> messageCaptor =
+                ArgumentCaptor.forClass(WorkloadEventMessage.class);
+        ArgumentCaptor<String> eventIdCaptor = ArgumentCaptor.forClass(String.class);
+        ArgumentCaptor<String> occurredAtCaptor = ArgumentCaptor.forClass(String.class);
+        ArgumentCaptor<String> txIdCaptor = ArgumentCaptor.forClass(String.class);
+
+        verify(workloadEventPublisher).publish(
+                messageCaptor.capture(),
+                eventIdCaptor.capture(),
+                occurredAtCaptor.capture(),
+                txIdCaptor.capture()
+        );
+
+        WorkloadEventMessage msg = messageCaptor.getValue();
+        String eventId = eventIdCaptor.getValue();
+        String occurredAt = occurredAtCaptor.getValue();
+        String txId = txIdCaptor.getValue();
 
         assertNotNull(msg);
-        assertNotNull(msg.getEventId());
-        assertFalse(msg.getEventId().isBlank());
-        assertNotNull(msg.getOccurredAt());
-
-        assertNotNull(msg.getTxId());
-        assertFalse(msg.getTxId().isBlank());
-
         assertEquals(trainerUsername, msg.getTrainerUsername());
         assertEquals("John", msg.getTrainerFirstName());
         assertEquals("Doe", msg.getTrainerLastName());
@@ -149,14 +156,40 @@ class TrainingServiceImplTest {
         assertEquals(45, msg.getTrainingDurationMinutes());
         assertEquals(ActionType.ADD, msg.getActionType());
 
-        InOrder inOrder = inOrder(traineeRepository, trainerRepository, trainingRepository, workloadEventPublisher, trainingMapper);
+        assertNotNull(eventId);
+        assertFalse(eventId.isBlank());
+
+        assertNotNull(occurredAt);
+        assertFalse(occurredAt.isBlank());
+
+        assertNotNull(txId);
+        assertFalse(txId.isBlank());
+
+        InOrder inOrder = inOrder(
+                traineeRepository,
+                trainerRepository,
+                trainingRepository,
+                workloadEventPublisher,
+                trainingMapper
+        );
         inOrder.verify(traineeRepository).findByUsername(traineeUsername);
         inOrder.verify(trainerRepository).findByUsername(trainerUsername);
         inOrder.verify(trainingRepository).save(any(TrainingEntity.class));
-        inOrder.verify(workloadEventPublisher).publish(any(WorkloadEventMessage.class));
+        inOrder.verify(workloadEventPublisher).publish(
+                any(WorkloadEventMessage.class),
+                anyString(),
+                anyString(),
+                anyString()
+        );
         inOrder.verify(trainingMapper).mapTrainingEntityToTraining(savedTrainingEntity);
 
-        verifyNoMoreInteractions(traineeRepository, trainerRepository, trainingRepository, trainingMapper, workloadEventPublisher);
+        verifyNoMoreInteractions(
+                traineeRepository,
+                trainerRepository,
+                trainingRepository,
+                trainingMapper,
+                workloadEventPublisher
+        );
     }
 
     @Test
@@ -214,19 +247,27 @@ class TrainingServiceImplTest {
         InOrder inOrder = inOrder(trainingRepository, workloadEventPublisher);
         inOrder.verify(trainingRepository).findById(id);
 
-        ArgumentCaptor<WorkloadEventMessage> msgCaptor = ArgumentCaptor.forClass(WorkloadEventMessage.class);
-        inOrder.verify(workloadEventPublisher).publish(msgCaptor.capture());
+        ArgumentCaptor<WorkloadEventMessage> messageCaptor =
+                ArgumentCaptor.forClass(WorkloadEventMessage.class);
+        ArgumentCaptor<String> eventIdCaptor = ArgumentCaptor.forClass(String.class);
+        ArgumentCaptor<String> occurredAtCaptor = ArgumentCaptor.forClass(String.class);
+        ArgumentCaptor<String> txIdCaptor = ArgumentCaptor.forClass(String.class);
+
+        inOrder.verify(workloadEventPublisher).publish(
+                messageCaptor.capture(),
+                eventIdCaptor.capture(),
+                occurredAtCaptor.capture(),
+                txIdCaptor.capture()
+        );
 
         inOrder.verify(trainingRepository).delete(entity);
 
-        WorkloadEventMessage msg = msgCaptor.getValue();
-        assertNotNull(msg);
-        assertNotNull(msg.getEventId());
-        assertFalse(msg.getEventId().isBlank());
-        assertNotNull(msg.getOccurredAt());
-        assertNotNull(msg.getTxId());
-        assertFalse(msg.getTxId().isBlank());
+        WorkloadEventMessage msg = messageCaptor.getValue();
+        String eventId = eventIdCaptor.getValue();
+        String occurredAt = occurredAtCaptor.getValue();
+        String txId = txIdCaptor.getValue();
 
+        assertNotNull(msg);
         assertEquals("trainer.u", msg.getTrainerUsername());
         assertEquals("John", msg.getTrainerFirstName());
         assertEquals("Doe", msg.getTrainerLastName());
@@ -234,6 +275,15 @@ class TrainingServiceImplTest {
         assertEquals(LocalDate.of(2024, 3, 1), msg.getTrainingDate());
         assertEquals(90, msg.getTrainingDurationMinutes());
         assertEquals(ActionType.DELETE, msg.getActionType());
+
+        assertNotNull(eventId);
+        assertFalse(eventId.isBlank());
+
+        assertNotNull(occurredAt);
+        assertFalse(occurredAt.isBlank());
+
+        assertNotNull(txId);
+        assertFalse(txId.isBlank());
 
         verifyNoMoreInteractions(trainingRepository, workloadEventPublisher);
         verifyNoInteractions(traineeRepository, trainerRepository, trainingMapper);
