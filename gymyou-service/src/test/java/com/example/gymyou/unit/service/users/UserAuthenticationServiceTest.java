@@ -1,8 +1,9 @@
-package com.example.gymyou.service.users;
+package com.example.gymyou.unit.service.users;
 
 import com.example.gymyou.exception.AuthenticationException;
 import com.example.gymyou.security.BruteForceProtector;
 import com.example.gymyou.security.JwtService;
+import com.example.gymyou.service.users.UserAuthenticationService;
 import io.micrometer.core.instrument.Counter;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;

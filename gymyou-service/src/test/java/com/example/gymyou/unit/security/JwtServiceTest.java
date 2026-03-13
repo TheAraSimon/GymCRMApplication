@@ -1,5 +1,6 @@
-package com.example.gymyou.security;
+package com.example.gymyou.unit.security;
 
+import com.example.gymyou.security.JwtService;
 import io.jsonwebtoken.JwtException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;

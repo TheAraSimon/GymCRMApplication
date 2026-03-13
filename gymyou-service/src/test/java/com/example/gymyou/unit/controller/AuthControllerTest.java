@@ -1,5 +1,6 @@
-package com.example.gymyou.controller;
+package com.example.gymyou.unit.controller;
 
+import com.example.gymyou.controller.AuthController;
 import com.example.gymyou.dto.auth.ChangePasswordRequest;
 import com.example.gymyou.dto.auth.LoginRequest;
 import com.example.gymyou.service.users.UserAuthenticationService;

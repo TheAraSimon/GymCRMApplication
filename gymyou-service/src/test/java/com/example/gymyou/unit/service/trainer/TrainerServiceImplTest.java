@@ -1,4 +1,4 @@
-package com.example.gymyou.service.trainer;
+package com.example.gymyou.unit.service.trainer;
 
 import com.example.gymyou.entity.TraineeEntity;
 import com.example.gymyou.entity.TrainerEntity;
@@ -9,6 +9,7 @@ import com.example.gymyou.model.TrainingTypeName;
 import com.example.gymyou.repository.TrainerRepository;
 import com.example.gymyou.service.mappers.trainee.TraineeEntityToTraineeMapper;
 import com.example.gymyou.service.mappers.trainer.TrainerEntityToTrainerMapper;
+import com.example.gymyou.service.trainer.TrainerServiceImpl;
 import com.example.gymyou.service.users.UserService;
 import io.micrometer.core.instrument.Counter;
 import org.junit.jupiter.api.BeforeEach;

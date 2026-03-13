@@ -1,5 +1,6 @@
-package com.example.gymyou.controller;
+package com.example.gymyou.unit.controller;
 
+import com.example.gymyou.controller.TrainerController;
 import com.example.gymyou.dto.auth.ChangeActiveStatusRequest;
 import com.example.gymyou.dto.auth.TrainerRegistrationRequest;
 import com.example.gymyou.dto.auth.UserRegistrationResponse;

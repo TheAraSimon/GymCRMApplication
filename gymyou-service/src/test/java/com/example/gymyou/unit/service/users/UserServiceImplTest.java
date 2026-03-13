@@ -1,4 +1,4 @@
-package com.example.gymyou.service.users;
+package com.example.gymyou.unit.service.users;
 
 import com.example.gymyou.entity.TraineeEntity;
 import com.example.gymyou.entity.TrainerEntity;
@@ -8,6 +8,7 @@ import com.example.gymyou.exception.UserNotFoundException;
 import com.example.gymyou.repository.TraineeRepository;
 import com.example.gymyou.repository.TrainerRepository;
 import com.example.gymyou.repository.UserRepository;
+import com.example.gymyou.service.users.UserServiceImpl;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mock;

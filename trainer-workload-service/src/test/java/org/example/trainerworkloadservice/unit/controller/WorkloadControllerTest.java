@@ -1,5 +1,6 @@
-package org.example.trainerworkloadservice.controller;
+package org.example.trainerworkloadservice.unit.controller;
 
+import org.example.trainerworkloadservice.controller.WorkloadController;
 import org.example.trainerworkloadservice.dto.MonthlyWorkloadResponse;
 import org.example.trainerworkloadservice.service.TrainerTrainingSummaryService;
 import org.junit.jupiter.api.BeforeEach;

@@ -1,4 +1,4 @@
-package com.example.gymyou.service.training;
+package com.example.gymyou.unit.service.training;
 
 import com.example.gymyou.client.messaging.WorkloadEventMessage;
 import com.example.gymyou.client.messaging.WorkloadEventPublisher;
@@ -17,6 +17,9 @@ import com.example.gymyou.repository.TraineeRepository;
 import com.example.gymyou.repository.TrainerRepository;
 import com.example.gymyou.repository.TrainingRepository;
 import com.example.gymyou.service.mappers.training.TrainingEntityToTrainingMapper;
+import com.example.gymyou.service.training.TraineeFilter;
+import com.example.gymyou.service.training.TrainerFilter;
+import com.example.gymyou.service.training.TrainingServiceImpl;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.*;

@@ -1,6 +1,10 @@
-package com.example.gymyou.exception;
+package com.example.gymyou.unit.exception;
 
 import com.example.gymyou.dto.exception.ApiErrorResponse;
+import com.example.gymyou.exception.AuthenticationException;
+import com.example.gymyou.exception.GlobalExceptionHandler;
+import com.example.gymyou.exception.ReadingCSVException;
+import com.example.gymyou.exception.TraineeNotFoundException;
 import jakarta.servlet.http.HttpServletRequest;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;

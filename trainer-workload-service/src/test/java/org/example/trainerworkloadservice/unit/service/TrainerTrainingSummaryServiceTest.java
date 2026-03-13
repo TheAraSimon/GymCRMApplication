@@ -1,4 +1,4 @@
-package org.example.trainerworkloadservice.service;
+package org.example.trainerworkloadservice.unit.service;
 
 import org.example.trainerworkloadservice.document.TrainerTrainingSummaryDocument;
 import org.example.trainerworkloadservice.document.TrainingMonthSummary;
@@ -9,6 +9,7 @@ import org.example.trainerworkloadservice.dto.WorkloadEventMessage;
 import org.example.trainerworkloadservice.dto.YearSummary;
 import org.example.trainerworkloadservice.exception.TrainerNotFoundException;
 import org.example.trainerworkloadservice.repository.TrainerTrainingSummaryRepository;
+import org.example.trainerworkloadservice.service.TrainerTrainingSummaryService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;

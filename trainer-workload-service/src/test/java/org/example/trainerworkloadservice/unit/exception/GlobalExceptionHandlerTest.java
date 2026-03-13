@@ -1,7 +1,9 @@
-package org.example.trainerworkloadservice.exception;
+package org.example.trainerworkloadservice.unit.exception;
 
 import jakarta.servlet.http.HttpServletRequest;
 import org.example.trainerworkloadservice.dto.ApiErrorResponse;
+import org.example.trainerworkloadservice.exception.GlobalExceptionHandler;
+import org.example.trainerworkloadservice.exception.TrainerNotFoundException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.dao.DataIntegrityViolationException;

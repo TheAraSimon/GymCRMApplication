@@ -1,6 +1,7 @@
-package com.example.gymyou.controller;
+package com.example.gymyou.unit.controller;
 
 import com.example.gymyou.client.trainerworkloadservice.dto.MonthlyWorkloadResponse;
+import com.example.gymyou.controller.TrainingController;
 import com.example.gymyou.dto.training.AddTrainingRequest;
 import com.example.gymyou.dto.training.TrainingTypeResponse;
 import com.example.gymyou.model.TrainingTypeName;
