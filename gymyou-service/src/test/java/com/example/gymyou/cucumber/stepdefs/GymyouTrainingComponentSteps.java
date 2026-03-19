@@ -6,6 +6,7 @@ import com.example.gymyou.client.trainerworkloadservice.TrainerWorkloadServiceCl
 import com.example.gymyou.client.trainerworkloadservice.dto.MonthSummary;
 import com.example.gymyou.client.trainerworkloadservice.dto.MonthlyWorkloadResponse;
 import com.example.gymyou.client.trainerworkloadservice.dto.YearSummary;
+import com.example.gymyou.cucumber.context.ScenarioContext;
 import com.example.gymyou.cucumber.helper.GymyouTestDataHelper;
 import com.example.gymyou.entity.TraineeEntity;
 import com.example.gymyou.entity.TrainerEntity;
@@ -19,7 +20,7 @@ import io.cucumber.java.en.Given;
 import io.cucumber.java.en.When;
 import org.junit.jupiter.api.Assertions;
 import org.mockito.ArgumentCaptor;
-import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.web.client.TestRestTemplate;
 
 import java.time.LocalDate;
 
@@ -27,26 +28,32 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-@SuppressWarnings("SpringJavaInjectionPointsAutowiringInspection")
 public class GymyouTrainingComponentSteps extends AbstractGymyouComponentSteps {
+    private final WorkloadEventPublisher workloadEventPublisher;
+    private final TrainerWorkloadServiceClientAdapter trainerWorkloadServiceClientAdapter;
+    private final TraineeRepository traineeRepository;
+    private final TrainingRepository trainingRepository;
+    private final TrainerRepository trainerRepository;
+    private final GymyouTestDataHelper gymyouTestDataHelper;
 
-    @Autowired
-    private WorkloadEventPublisher workloadEventPublisher;
-
-    @Autowired
-    private TrainerWorkloadServiceClientAdapter trainerWorkloadServiceClientAdapter;
-
-    @Autowired
-    private TraineeRepository traineeRepository;
-
-    @Autowired
-    private TrainingRepository trainingRepository;
-
-    @Autowired
-    private TrainerRepository trainerRepository;
-
-    @Autowired
-    private GymyouTestDataHelper gymyouTestDataHelper;
+    public GymyouTrainingComponentSteps(
+            TestRestTemplate restTemplate,
+            ScenarioContext scenarioContext,
+            WorkloadEventPublisher workloadEventPublisher,
+            TrainerWorkloadServiceClientAdapter trainerWorkloadServiceClientAdapter,
+            TraineeRepository traineeRepository,
+            TrainingRepository trainingRepository,
+            TrainerRepository trainerRepository,
+            GymyouTestDataHelper gymyouTestDataHelper
+    ) {
+        super(restTemplate, scenarioContext);
+        this.workloadEventPublisher = workloadEventPublisher;
+        this.trainerWorkloadServiceClientAdapter = trainerWorkloadServiceClientAdapter;
+        this.traineeRepository = traineeRepository;
+        this.trainingRepository = trainingRepository;
+        this.trainerRepository = trainerRepository;
+        this.gymyouTestDataHelper = gymyouTestDataHelper;
+    }
 
     @Given("trainer and trainee exist")
     public void trainerAndTraineeExist() {

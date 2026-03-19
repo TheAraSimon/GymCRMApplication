@@ -1,5 +1,6 @@
 package com.example.gymyou.cucumber.stepdefs;
 
+import com.example.gymyou.cucumber.context.ScenarioContext;
 import com.example.gymyou.entity.TrainerEntity;
 import com.example.gymyou.model.TrainingTypeName;
 import com.example.gymyou.repository.TrainerRepository;
@@ -9,7 +10,9 @@ import io.cucumber.java.en.And;
 import io.cucumber.java.en.Given;
 import io.cucumber.java.en.When;
 import org.junit.jupiter.api.Assertions;
-import org.springframework.beans.factory.annotation.Autowired;
+import org.mockito.ArgumentMatchers;
+import org.mockito.Mock;
+import org.springframework.boot.test.web.client.TestRestTemplate;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.security.authentication.AuthenticationManager;
@@ -18,27 +21,35 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 
 import java.util.Optional;
 
-import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.when;
 
-@SuppressWarnings("SpringJavaInjectionPointsAutowiringInspection")
 public class GymyouAuthComponentSteps extends AbstractGymyouComponentSteps {
+    private final TrainerRepository trainerRepository;
+    private final PasswordEncoder passwordEncoder;
+    @Mock
+    private final AuthenticationManager authenticationManager;
+    @Mock
+    private final BruteForceProtector bruteForceProtector;
+    @Mock
+    private final JwtService jwtService;
 
-    @Autowired
-    private TrainerRepository trainerRepository;
-
-    @Autowired
-    private PasswordEncoder passwordEncoder;
-
-    @Autowired
-    private AuthenticationManager authenticationManager;
-
-    @Autowired
-    private BruteForceProtector bruteForceProtector;
-
-    @Autowired
-    private JwtService jwtService;
+    public GymyouAuthComponentSteps(
+            TestRestTemplate restTemplate,
+            ScenarioContext scenarioContext,
+            TrainerRepository trainerRepository,
+            PasswordEncoder passwordEncoder,
+            AuthenticationManager authenticationManager,
+            BruteForceProtector bruteForceProtector,
+            JwtService jwtService
+    ) {
+        super(restTemplate, scenarioContext);
+        this.trainerRepository = trainerRepository;
+        this.passwordEncoder = passwordEncoder;
+        this.authenticationManager = authenticationManager;
+        this.bruteForceProtector = bruteForceProtector;
+        this.jwtService = jwtService;
+    }
 
     @Given("a user exists with username {string} and password {string}")
     public void aUserExistsWithUsernameAndPassword(String username, String password) {
@@ -66,7 +77,7 @@ public class GymyouAuthComponentSteps extends AbstractGymyouComponentSteps {
         if ("wrongPass".equals(password)) {
             doThrow(new BadCredentialsException("Bad credentials"))
                     .when(authenticationManager)
-                    .authenticate(any());
+                    .authenticate(ArgumentMatchers.any());
         } else {
             when(jwtService.generateToken(username)).thenReturn("generated-jwt-token");
         }

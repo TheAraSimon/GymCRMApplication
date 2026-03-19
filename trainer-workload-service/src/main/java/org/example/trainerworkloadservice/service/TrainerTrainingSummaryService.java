@@ -90,7 +90,7 @@ public class TrainerTrainingSummaryService {
         TrainerTrainingSummaryDocument document = trainerTrainingSummaryRepository
                 .findByTrainerUsername(username)
                 .orElseThrow(() -> {
-                    log.warn("txId={} [Trainer Training Summary Service] rainer not found: {}",
+                    log.warn("txId={} [Trainer Training Summary Service] Trainer not found: {}",
                             TransactionContext.getTransactionId(), username);
                     return new TrainerNotFoundException(String.format("Trainer not found: %s", username));
                 });

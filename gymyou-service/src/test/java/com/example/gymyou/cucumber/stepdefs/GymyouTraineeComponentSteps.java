@@ -1,5 +1,6 @@
 package com.example.gymyou.cucumber.stepdefs;
 
+import com.example.gymyou.cucumber.context.ScenarioContext;
 import com.example.gymyou.cucumber.factory.TrainingFactory;
 import com.example.gymyou.cucumber.helper.GymyouTestDataHelper;
 import com.example.gymyou.entity.TraineeEntity;
@@ -15,26 +16,32 @@ import io.cucumber.java.en.And;
 import io.cucumber.java.en.Given;
 import io.cucumber.java.en.When;
 import org.junit.jupiter.api.Assertions;
-import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.web.client.TestRestTemplate;
 
 import java.time.LocalDate;
 import java.util.List;
 import java.util.stream.Collectors;
 
-@SuppressWarnings("SpringJavaInjectionPointsAutowiringInspection")
 public class GymyouTraineeComponentSteps extends AbstractGymyouComponentSteps {
+    private final GymyouTestDataHelper gymyouTestDataHelper;
+    private final TraineeRepository traineeRepository;
+    private final TrainingRepository trainingRepository;
+    private final ObjectMapper objectMapper;
 
-    @Autowired
-    private GymyouTestDataHelper gymyouTestDataHelper;
-
-    @Autowired
-    private TraineeRepository traineeRepository;
-
-    @Autowired
-    private TrainingRepository trainingRepository;
-
-    @Autowired
-    private ObjectMapper objectMapper;
+    public GymyouTraineeComponentSteps(
+            TestRestTemplate restTemplate,
+            ScenarioContext scenarioContext,
+            GymyouTestDataHelper gymyouTestDataHelper,
+            TraineeRepository traineeRepository,
+            TrainingRepository trainingRepository,
+            ObjectMapper objectMapper
+    ) {
+        super(restTemplate, scenarioContext);
+        this.gymyouTestDataHelper = gymyouTestDataHelper;
+        this.traineeRepository = traineeRepository;
+        this.trainingRepository = trainingRepository;
+        this.objectMapper = objectMapper;
+    }
 
     @Given("a trainee exists with username {string}")
     public void aTraineeExistsWithUsername(String username) {

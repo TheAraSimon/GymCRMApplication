@@ -2,7 +2,7 @@ package com.example.gymyou.cucumber.stepdefs;
 
 import com.example.gymyou.cucumber.context.ScenarioContext;
 import io.cucumber.datatable.DataTable;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.boot.test.web.client.TestRestTemplate;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.http.*;
@@ -10,17 +10,13 @@ import org.springframework.http.*;
 import java.util.ArrayList;
 import java.util.List;
 
-@SuppressWarnings("SpringJavaInjectionPointsAutowiringInspection")
+@RequiredArgsConstructor
 public abstract class AbstractGymyouComponentSteps {
 
     @LocalServerPort
     protected int port;
-
-    @Autowired
-    protected TestRestTemplate restTemplate;
-
-    @Autowired
-    protected ScenarioContext scenarioContext;
+    protected final TestRestTemplate restTemplate;
+    protected final ScenarioContext scenarioContext;
 
     protected void sendGet(String path) {
         HttpEntity<Void> entity = new HttpEntity<>(scenarioContext.getHeaders());

@@ -1,5 +1,6 @@
 package com.example.gymyou.cucumber.stepdefs;
 
+import com.example.gymyou.cucumber.context.ScenarioContext;
 import com.example.gymyou.cucumber.helper.GymyouTestDataHelper;
 import com.example.gymyou.entity.TrainerEntity;
 import com.example.gymyou.entity.TraineeEntity;
@@ -12,21 +13,27 @@ import io.cucumber.java.en.And;
 import io.cucumber.java.en.Given;
 import io.cucumber.java.en.When;
 import org.junit.jupiter.api.Assertions;
-import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.web.client.TestRestTemplate;
 
 import java.time.LocalDate;
 
-@SuppressWarnings("SpringJavaInjectionPointsAutowiringInspection")
 public class GymyouTrainerComponentSteps extends AbstractGymyouComponentSteps {
+    private final GymyouTestDataHelper gymyouTestDataHelper;
+    private final TrainingRepository trainingRepository;
+    private final ObjectMapper objectMapper;
 
-    @Autowired
-    private GymyouTestDataHelper gymyouTestDataHelper;
-
-    @Autowired
-    private TrainingRepository trainingRepository;
-
-    @Autowired
-    private ObjectMapper objectMapper;
+    public GymyouTrainerComponentSteps(
+            TestRestTemplate restTemplate,
+            ScenarioContext scenarioContext,
+            GymyouTestDataHelper gymyouTestDataHelper,
+            TrainingRepository trainingRepository,
+            ObjectMapper objectMapper
+    ) {
+        super(restTemplate, scenarioContext);
+        this.gymyouTestDataHelper = gymyouTestDataHelper;
+        this.trainingRepository = trainingRepository;
+        this.objectMapper = objectMapper;
+    }
 
     @Given("a trainer exists with username {string}")
     public void aTrainerExistsWithUsername(String username) {

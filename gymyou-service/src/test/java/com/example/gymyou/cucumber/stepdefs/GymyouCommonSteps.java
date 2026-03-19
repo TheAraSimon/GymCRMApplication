@@ -6,7 +6,8 @@ import com.example.gymyou.security.JwtService;
 import io.cucumber.java.en.Given;
 import io.cucumber.java.en.Then;
 import org.junit.jupiter.api.Assertions;
-import org.springframework.beans.factory.annotation.Autowired;
+import org.mockito.Mock;
+import org.springframework.boot.test.web.client.TestRestTemplate;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -14,20 +15,25 @@ import org.springframework.security.core.userdetails.User;
 import org.springframework.security.core.userdetails.UserDetails;
 
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.eq;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.when;
 
-@SuppressWarnings("SpringJavaInjectionPointsAutowiringInspection")
-public class GymyouCommonSteps {
+public class GymyouCommonSteps extends AbstractGymyouComponentSteps {
+    @Mock
+    private final JwtService jwtService;
+    @Mock
+    private final GymyouUserDetailsService userDetailsService;
 
-    @Autowired
-    private ScenarioContext scenarioContext;
-
-    @Autowired
-    private JwtService jwtService;
-
-    @Autowired
-    private GymyouUserDetailsService userDetailsService;
+    public GymyouCommonSteps(
+            TestRestTemplate restTemplate,
+            ScenarioContext scenarioContext,
+            JwtService jwtService,
+            GymyouUserDetailsService userDetailsService
+    ) {
+        super(restTemplate, scenarioContext);
+        this.jwtService = jwtService;
+        this.userDetailsService = userDetailsService;
+    }
 
     @Given("an authenticated user {string}")
     public void anAuthenticatedUser(String username) {
