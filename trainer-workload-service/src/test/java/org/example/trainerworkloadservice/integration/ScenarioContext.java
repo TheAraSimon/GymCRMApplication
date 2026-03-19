@@ -1,4 +1,4 @@
-package org.example.trainerworkloadservice.cucumber;
+package org.example.trainerworkloadservice.integration;
 
 import io.cucumber.spring.ScenarioScope;
 import lombok.Getter;

@@ -1,4 +1,4 @@
-package org.example.trainerworkloadservice.cucumber;
+package org.example.trainerworkloadservice.integration;
 
 import org.junit.platform.suite.api.ConfigurationParameter;
 import org.junit.platform.suite.api.IncludeEngines;
@@ -10,8 +10,8 @@ import static io.cucumber.junit.platform.engine.Constants.PLUGIN_PROPERTY_NAME;
 
 @Suite
 @IncludeEngines("cucumber")
-@SelectClasspathResource("features/component/")
+@SelectClasspathResource("features/integration/")
 @ConfigurationParameter(key = PLUGIN_PROPERTY_NAME, value = "html:target/report.html")
-@ConfigurationParameter(key = GLUE_PROPERTY_NAME, value = "org.example.trainerworkloadservice.cucumber")
-public class CucumberWorkloadComponentTest {
+@ConfigurationParameter(key = GLUE_PROPERTY_NAME, value = "org.example.trainerworkloadservice.integration")
+public class CucumberWorkloadIntegrationTest {
 }

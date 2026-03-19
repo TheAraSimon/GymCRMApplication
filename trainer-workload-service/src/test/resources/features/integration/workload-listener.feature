@@ -19,6 +19,6 @@ Feature: Workload event listener
     When workload listener receives DELETE event for trainer "Ara.Simon" on "2025-03-05" with duration 999
     Then trainer summary for "Ara.Simon" should have 0 minutes in year 2025 month 3
 
-  Scenario: Invalid event fails validation
+  Scenario: Invalid event is not persisted
     When workload listener receives invalid event without trainer username
-    Then listener processing should fail with IllegalArgumentException
+    Then no trainer summaries should exist

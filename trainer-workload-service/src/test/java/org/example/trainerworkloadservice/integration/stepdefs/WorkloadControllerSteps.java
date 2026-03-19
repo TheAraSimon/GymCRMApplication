@@ -1,4 +1,4 @@
-package org.example.trainerworkloadservice.cucumber.stepdefs;
+package org.example.trainerworkloadservice.integration.stepdefs;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -6,7 +6,7 @@ import io.cucumber.java.en.Given;
 import io.cucumber.java.en.Then;
 import io.cucumber.java.en.When;
 import lombok.RequiredArgsConstructor;
-import org.example.trainerworkloadservice.cucumber.ScenarioContext;
+import org.example.trainerworkloadservice.integration.ScenarioContext;
 import org.example.trainerworkloadservice.document.TrainerTrainingSummaryDocument;
 import org.example.trainerworkloadservice.document.TrainingMonthSummary;
 import org.example.trainerworkloadservice.document.TrainingYearSummary;

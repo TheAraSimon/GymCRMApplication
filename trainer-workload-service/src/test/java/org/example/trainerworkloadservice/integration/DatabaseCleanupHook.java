@@ -1,4 +1,4 @@
-package org.example.trainerworkloadservice.cucumber;
+package org.example.trainerworkloadservice.integration;
 
 import io.cucumber.java.Before;
 import lombok.RequiredArgsConstructor;
