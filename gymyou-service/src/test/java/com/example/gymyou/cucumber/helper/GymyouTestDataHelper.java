@@ -1,6 +1,5 @@
 package com.example.gymyou.cucumber.helper;
 
-import com.example.gymyou.cucumber.factory.TraineeFactory;
 import com.example.gymyou.cucumber.factory.TrainerFactory;
 import com.example.gymyou.entity.TraineeEntity;
 import com.example.gymyou.entity.TrainerEntity;
@@ -27,14 +26,16 @@ public class GymyouTestDataHelper {
                     existing.setActive(active);
                     return traineeRepository.save(existing);
                 })
-                .orElseGet(() -> traineeRepository.save(
-                        TraineeFactory.create(
-                                username,
-                                capitalize(firstName),
-                                capitalize(lastName),
-                                active
-                        )
-                ));
+                .orElseGet(() -> {
+                            TraineeEntity trainee = new TraineeEntity();
+                            trainee.setUsername(username);
+                            trainee.setFirstName(firstName);
+                            trainee.setLastName(lastName);
+                            trainee.setPassword("encoded-password");
+                            trainee.setActive(active);
+                            return traineeRepository.save(trainee);
+                        }
+                );
     }
 
     public TrainerEntity ensureTrainerExists(
