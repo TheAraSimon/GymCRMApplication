@@ -1,6 +1,5 @@
 package com.example.gymyou.cucumber.stepdefs;
 
-import com.example.gymyou.cucumber.context.ScenarioContext;
 import com.example.gymyou.entity.TrainerEntity;
 import com.example.gymyou.model.TrainingTypeName;
 import com.example.gymyou.repository.TrainerRepository;
@@ -11,9 +10,8 @@ import io.cucumber.java.en.Given;
 import io.cucumber.java.en.When;
 import org.junit.jupiter.api.Assertions;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.web.client.TestRestTemplate;
-import org.springframework.boot.test.web.server.LocalServerPort;
-import org.springframework.http.*;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -25,14 +23,7 @@ import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.when;
 
 @SuppressWarnings("SpringJavaInjectionPointsAutowiringInspection")
-
-public class GymyouAuthComponentSteps {
-
-    @LocalServerPort
-    private int port;
-
-    @Autowired
-    private TestRestTemplate restTemplate;
+public class GymyouAuthComponentSteps extends AbstractGymyouComponentSteps {
 
     @Autowired
     private TrainerRepository trainerRepository;
@@ -48,9 +39,6 @@ public class GymyouAuthComponentSteps {
 
     @Autowired
     private JwtService jwtService;
-
-    @Autowired
-    private ScenarioContext scenarioContext;
 
     @Given("a user exists with username {string} and password {string}")
     public void aUserExistsWithUsernameAndPassword(String username, String password) {
@@ -90,14 +78,7 @@ public class GymyouAuthComponentSteps {
                 }
                 """.formatted(username, password);
 
-        HttpEntity<String> entity = new HttpEntity<>(body, scenarioContext.getHeaders());
-        ResponseEntity<String> response = restTemplate.exchange(
-                "http://localhost:" + port + "/api/login",
-                HttpMethod.POST,
-                entity,
-                String.class
-        );
-        scenarioContext.setResponse(response);
+        sendPost("/api/login", body);
     }
 
     @When("the client sends a valid change password request for username {string} with old password {string} and new password {string}")
@@ -112,14 +93,7 @@ public class GymyouAuthComponentSteps {
                 }
                 """.formatted(username, oldPassword, newPassword);
 
-        HttpEntity<String> entity = new HttpEntity<>(body, scenarioContext.getHeaders());
-        ResponseEntity<String> response = restTemplate.exchange(
-                "http://localhost:" + port + "/api/change-password",
-                HttpMethod.PUT,
-                entity,
-                String.class
-        );
-        scenarioContext.setResponse(response);
+        sendPut("/api/change-password", body);
     }
 
     @And("the response should contain authorization header")

@@ -1,6 +1,5 @@
 package com.example.gymyou.cucumber.stepdefs;
 
-import com.example.gymyou.cucumber.context.ScenarioContext;
 import com.example.gymyou.cucumber.factory.TrainingFactory;
 import com.example.gymyou.cucumber.helper.GymyouTestDataHelper;
 import com.example.gymyou.entity.TraineeEntity;
@@ -17,26 +16,13 @@ import io.cucumber.java.en.Given;
 import io.cucumber.java.en.When;
 import org.junit.jupiter.api.Assertions;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.web.client.TestRestTemplate;
-import org.springframework.boot.test.web.server.LocalServerPort;
-import org.springframework.http.*;
 
 import java.time.LocalDate;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
 
 @SuppressWarnings("SpringJavaInjectionPointsAutowiringInspection")
-public class GymyouTraineeComponentSteps {
-
-    @LocalServerPort
-    private int port;
-
-    @Autowired
-    private TestRestTemplate restTemplate;
-
-    @Autowired
-    private ScenarioContext scenarioContext;
+public class GymyouTraineeComponentSteps extends AbstractGymyouComponentSteps {
 
     @Autowired
     private GymyouTestDataHelper gymyouTestDataHelper;
@@ -49,6 +35,16 @@ public class GymyouTraineeComponentSteps {
 
     @Autowired
     private ObjectMapper objectMapper;
+
+    @Given("a trainee exists with username {string}")
+    public void aTraineeExistsWithUsername(String username) {
+        gymyouTestDataHelper.ensureTraineeExists(
+                username,
+                gymyouTestDataHelper.extractFirstName(username),
+                gymyouTestDataHelper.extractLastName(username),
+                true
+        );
+    }
 
     @Given("an inactive trainee exists with username {string}")
     public void anInactiveTraineeExistsWithUsername(String username) {
@@ -68,19 +64,12 @@ public class GymyouTraineeComponentSteps {
 
     @When("the client requests trainee profile for username {string}")
     public void theClientRequestsTraineeProfileForUsername(String username) {
-        HttpEntity<Void> entity = new HttpEntity<>(scenarioContext.getHeaders());
-        ResponseEntity<String> response = restTemplate.exchange(
-                "http://localhost:" + port + "/api/trainees/" + username,
-                HttpMethod.GET,
-                entity,
-                String.class
-        );
-        scenarioContext.setResponse(response);
+        sendGet("/api/trainees/" + username);
     }
 
     @And("the response should contain trainee profile data")
     public void theResponseShouldContainTraineeProfileData() {
-        String body = scenarioContext.getResponse().getBody();
+        String body = getResponseBody();
         Assertions.assertNotNull(body);
         Assertions.assertTrue(body.contains("George"));
         Assertions.assertTrue(body.contains("Simon"));
@@ -88,25 +77,22 @@ public class GymyouTraineeComponentSteps {
 
     @And("the response should contain trainee username {string}")
     public void theResponseShouldContainTraineeUsername(String username) {
-        String body = scenarioContext.getResponse().getBody();
+        String body = getResponseBody();
         Assertions.assertNotNull(body);
-
-        // Если username реально не возвращается в GET /api/trainees/{username},
-        // этот шаг лучше удалить из feature и заменить на profile data check.
         Assertions.assertTrue(body.contains(username));
     }
 
     @When("the client sends a valid trainee update request for username {string}")
     public void theClientSendsAValidTraineeUpdateRequestForUsername(String username) {
         String body = """
-            {
-              "firstName": "George",
-              "lastName": "Simon",
-              "dateOfBirth": "1999-05-10",
-              "address": "Updated address",
-              "active": true
-            }
-            """;
+                {
+                  "firstName": "George",
+                  "lastName": "Simon",
+                  "dateOfBirth": "1999-05-10",
+                  "address": "Updated address",
+                  "active": true
+                }
+                """;
 
         sendPut("/api/trainees/" + username, body);
     }
@@ -114,39 +100,29 @@ public class GymyouTraineeComponentSteps {
     @When("the client sends an invalid trainee update request for username {string}")
     public void theClientSendsAnInvalidTraineeUpdateRequestForUsername(String username) {
         String body = """
-            {
-              "firstName": "",
-              "lastName": "",
-              "dateOfBirth": "not-a-date",
-              "address": "Updated address",
-              "active": true
-            }
-            """;
+                {
+                  "firstName": "",
+                  "lastName": "",
+                  "dateOfBirth": "not-a-date",
+                  "address": "Updated address",
+                  "active": true
+                }
+                """;
 
         sendPut("/api/trainees/" + username, body);
     }
 
     @And("the response should contain updated trainee data for username {string}")
     public void theResponseShouldContainUpdatedTraineeDataForUsername(String username) {
-        String body = scenarioContext.getResponse().getBody();
+        String body = getResponseBody();
         Assertions.assertNotNull(body);
         Assertions.assertTrue(body.contains("Updated address"));
-
-        // username может быть в update response, а может и нет — зависит от mapper'а
-        // если точно есть, оставь:
         Assertions.assertTrue(body.contains(username));
     }
 
     @When("the client deletes trainee profile for username {string}")
     public void theClientDeletesTraineeProfileForUsername(String username) {
-        HttpEntity<Void> entity = new HttpEntity<>(scenarioContext.getHeaders());
-        ResponseEntity<String> response = restTemplate.exchange(
-                "http://localhost:" + port + "/api/trainees/" + username,
-                HttpMethod.DELETE,
-                entity,
-                String.class
-        );
-        scenarioContext.setResponse(response);
+        sendDelete("/api/trainees/" + username);
     }
 
     @When("the client sends activation request with active true for trainee {string}")
@@ -215,7 +191,7 @@ public class GymyouTraineeComponentSteps {
 
     @And("the trainee registration response should contain username and password")
     public void theTraineeRegistrationResponseShouldContainUsernameAndPassword() throws Exception {
-        String body = scenarioContext.getResponse().getBody();
+        String body = getResponseBody();
         Assertions.assertNotNull(body);
 
         JsonNode root = objectMapper.readTree(body);
@@ -227,7 +203,7 @@ public class GymyouTraineeComponentSteps {
 
     @And("the trainee registration response should contain generated unique username")
     public void theTraineeRegistrationResponseShouldContainGeneratedUniqueUsername() throws Exception {
-        String body = scenarioContext.getResponse().getBody();
+        String body = getResponseBody();
         Assertions.assertNotNull(body);
 
         JsonNode root = objectMapper.readTree(body);
@@ -252,19 +228,12 @@ public class GymyouTraineeComponentSteps {
 
     @When("the client requests not assigned trainers for trainee {string}")
     public void theClientRequestsNotAssignedTrainersForTrainee(String traineeUsername) {
-        HttpEntity<Void> entity = new HttpEntity<>(scenarioContext.getHeaders());
-        ResponseEntity<String> response = restTemplate.exchange(
-                "http://localhost:" + port + "/api/trainees/" + traineeUsername + "/trainers/not-assigned",
-                HttpMethod.GET,
-                entity,
-                String.class
-        );
-        scenarioContext.setResponse(response);
+        sendGet("/api/trainees/" + traineeUsername + "/trainers/not-assigned");
     }
 
     @And("the response should contain not assigned trainers")
     public void theResponseShouldContainNotAssignedTrainers() {
-        String body = scenarioContext.getResponse().getBody();
+        String body = getResponseBody();
         Assertions.assertNotNull(body);
         Assertions.assertTrue(body.contains("Ara") || body.contains("John"));
     }
@@ -320,7 +289,7 @@ public class GymyouTraineeComponentSteps {
 
     @And("the response should contain assigned trainers")
     public void theResponseShouldContainAssignedTrainers(DataTable dataTable) {
-        String body = scenarioContext.getResponse().getBody();
+        String body = getResponseBody();
         Assertions.assertNotNull(body);
 
         for (String username : normalizeSingleColumnTable(dataTable)) {
@@ -332,14 +301,16 @@ public class GymyouTraineeComponentSteps {
 
     @And("the response should contain no assigned trainers")
     public void theResponseShouldContainNoAssignedTrainers() throws Exception {
-        String body = scenarioContext.getResponse().getBody();
+        String body = getResponseBody();
         Assertions.assertNotNull(body);
 
         JsonNode root = objectMapper.readTree(body);
         String compact = root.toString();
 
         Assertions.assertTrue(
-                compact.contains("[]") || compact.contains("\"trainers\":[]") || compact.contains("\"trainerProfileSummaryResponseSet\":[]"),
+                compact.contains("[]") ||
+                        compact.contains("\"trainers\":[]") ||
+                        compact.contains("\"trainerProfileSummaryResponseSet\":[]"),
                 "Expected empty assigned trainers list but got: " + compact
         );
     }
@@ -350,9 +321,9 @@ public class GymyouTraineeComponentSteps {
         TrainerEntity ara = gymyouTestDataHelper.ensureFitnessTrainerExists("Ara.Simon", true);
         TrainerEntity john = gymyouTestDataHelper.ensureTrainerExists("John.Doe", "John", "Doe", TrainingTypeName.YOGA, true);
 
-        createTrainingIfMissing(trainee, ara, "Morning Fitness", LocalDate.of(2025, 3, 5), TrainingTypeName.FITNESS, 60);
-        createTrainingIfMissing(trainee, john, "Yoga Session", LocalDate.of(2025, 3, 20), TrainingTypeName.YOGA, 45);
-        createTrainingIfMissing(trainee, ara, "Old Fitness", LocalDate.of(2025, 2, 10), TrainingTypeName.FITNESS, 30);
+        createTraining(trainee, ara, "Morning Fitness", LocalDate.of(2025, 3, 5), TrainingTypeName.FITNESS, 60);
+        createTraining(trainee, john, "Yoga Session", LocalDate.of(2025, 3, 20), TrainingTypeName.YOGA, 45);
+        createTraining(trainee, ara, "Old Fitness", LocalDate.of(2025, 2, 10), TrainingTypeName.FITNESS, 30);
     }
 
     @When("the client requests trainings for trainee {string} without filters")
@@ -387,14 +358,14 @@ public class GymyouTraineeComponentSteps {
 
     @And("the response should contain trainee trainings list")
     public void theResponseShouldContainTraineeTrainingsList() {
-        String body = scenarioContext.getResponse().getBody();
+        String body = getResponseBody();
         Assertions.assertNotNull(body);
         Assertions.assertTrue(body.contains("Morning Fitness") || body.contains("Yoga Session") || body.contains("Old Fitness"));
     }
 
-    @And("the response should contain only trainings in date range")
+    @And("the response should contain only trainee trainings in date range")
     public void theResponseShouldContainOnlyTrainingsInDateRange() {
-        String body = scenarioContext.getResponse().getBody();
+        String body = getResponseBody();
         Assertions.assertNotNull(body);
 
         Assertions.assertTrue(body.contains("Morning Fitness") || body.contains("Yoga Session"));
@@ -403,7 +374,7 @@ public class GymyouTraineeComponentSteps {
 
     @And("the response should contain only trainings with trainer name {string}")
     public void theResponseShouldContainOnlyTrainingsWithTrainerName(String trainerName) {
-        String body = scenarioContext.getResponse().getBody();
+        String body = getResponseBody();
         Assertions.assertNotNull(body);
 
         if ("Ara".equals(trainerName)) {
@@ -414,7 +385,7 @@ public class GymyouTraineeComponentSteps {
 
     @And("the response should contain only trainings with training type {string}")
     public void theResponseShouldContainOnlyTrainingsWithTrainingType(String trainingType) {
-        String body = scenarioContext.getResponse().getBody();
+        String body = getResponseBody();
         Assertions.assertNotNull(body);
 
         Assertions.assertTrue(body.contains(trainingType));
@@ -423,51 +394,7 @@ public class GymyouTraineeComponentSteps {
         }
     }
 
-    private void sendPost(String path, String body) {
-        HttpEntity<String> entity = new HttpEntity<>(body, getOrCreateJsonHeaders());
-        ResponseEntity<String> response = restTemplate.exchange(
-                "http://localhost:" + port + path,
-                HttpMethod.POST,
-                entity,
-                String.class
-        );
-        scenarioContext.setResponse(response);
-    }
-
-    private void sendPut(String path, String body) {
-        HttpEntity<String> entity = new HttpEntity<>(body, getOrCreateJsonHeaders());
-        ResponseEntity<String> response = restTemplate.exchange(
-                "http://localhost:" + port + path,
-                HttpMethod.PUT,
-                entity,
-                String.class
-        );
-        scenarioContext.setResponse(response);
-    }
-
-    private void sendPatch(String path, String body) {
-        HttpEntity<String> entity = new HttpEntity<>(body, getOrCreateJsonHeaders());
-        ResponseEntity<String> response = restTemplate.exchange(
-                "http://localhost:" + port + path,
-                HttpMethod.PATCH,
-                entity,
-                String.class
-        );
-        scenarioContext.setResponse(response);
-    }
-
-    private void sendGet(String path) {
-        HttpEntity<Void> entity = new HttpEntity<>(scenarioContext.getHeaders());
-        ResponseEntity<String> response = restTemplate.exchange(
-                "http://localhost:" + port + path,
-                HttpMethod.GET,
-                entity,
-                String.class
-        );
-        scenarioContext.setResponse(response);
-    }
-
-    private void createTrainingIfMissing(
+    private void createTraining(
             TraineeEntity trainee,
             TrainerEntity trainer,
             String trainingName,
@@ -485,32 +412,5 @@ public class GymyouTraineeComponentSteps {
         );
 
         trainingRepository.save(training);
-    }
-
-    private List<String> normalizeSingleColumnTable(DataTable dataTable) {
-        List<List<String>> rows = dataTable.cells();
-        List<String> result = new ArrayList<>();
-
-        for (List<String> row : rows) {
-            if (row.isEmpty()) {
-                result.add("");
-            } else {
-                result.add(row.get(0) == null ? "" : row.get(0).trim());
-            }
-        }
-
-        return result;
-    }
-
-    private HttpHeaders getOrCreateJsonHeaders() {
-        HttpHeaders headers = scenarioContext.getHeaders();
-        if (headers == null) {
-            headers = new HttpHeaders();
-            headers.setContentType(MediaType.APPLICATION_JSON);
-            scenarioContext.setHeaders(headers);
-        } else if (headers.getContentType() == null) {
-            headers.setContentType(MediaType.APPLICATION_JSON);
-        }
-        return headers;
     }
 }

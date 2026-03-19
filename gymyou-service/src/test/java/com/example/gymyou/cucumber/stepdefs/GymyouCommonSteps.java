@@ -1,8 +1,6 @@
 package com.example.gymyou.cucumber.stepdefs;
 
 import com.example.gymyou.cucumber.context.ScenarioContext;
-import com.example.gymyou.cucumber.helper.GymyouTestDataHelper;
-import com.example.gymyou.model.TrainingTypeName;
 import com.example.gymyou.security.GymyouUserDetailsService;
 import com.example.gymyou.security.JwtService;
 import io.cucumber.java.en.Given;
@@ -31,9 +29,6 @@ public class GymyouCommonSteps {
     @Autowired
     private GymyouUserDetailsService userDetailsService;
 
-    @Autowired
-    private GymyouTestDataHelper gymyouTestDataHelper;
-
     @Given("an authenticated user {string}")
     public void anAuthenticatedUser(String username) {
         HttpHeaders headers = new HttpHeaders();
@@ -59,27 +54,6 @@ public class GymyouCommonSteps {
         scenarioContext.setHeaders(headers);
     }
 
-    @Given("a trainee exists with username {string}")
-    public void aTraineeExistsWithUsername(String username) {
-        gymyouTestDataHelper.ensureTraineeExists(
-                username,
-                gymyouTestDataHelper.extractFirstName(username),
-                gymyouTestDataHelper.extractLastName(username),
-                true
-        );
-    }
-
-    @Given("a trainer exists with username {string}")
-    public void aTrainerExistsWithUsername(String username) {
-        gymyouTestDataHelper.ensureTrainerExists(
-                username,
-                gymyouTestDataHelper.extractFirstName(username),
-                gymyouTestDataHelper.extractLastName(username),
-                TrainingTypeName.FITNESS,
-                true
-        );
-    }
-
     @Then("the response status should be 200")
     public void theResponseStatusShouldBe200() {
         Assertions.assertEquals(HttpStatus.OK, scenarioContext.getResponse().getStatusCode());
@@ -98,5 +72,10 @@ public class GymyouCommonSteps {
     @Then("the response status should be 404")
     public void theResponseStatusShouldBe404() {
         Assertions.assertEquals(HttpStatus.NOT_FOUND, scenarioContext.getResponse().getStatusCode());
+    }
+
+    @Then("the response status should be 500")
+    public void theResponseStatusShouldBe500() {
+        Assertions.assertEquals(HttpStatus.INTERNAL_SERVER_ERROR, scenarioContext.getResponse().getStatusCode());
     }
 }

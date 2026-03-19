@@ -6,7 +6,6 @@ import com.example.gymyou.client.trainerworkloadservice.TrainerWorkloadServiceCl
 import com.example.gymyou.client.trainerworkloadservice.dto.MonthSummary;
 import com.example.gymyou.client.trainerworkloadservice.dto.MonthlyWorkloadResponse;
 import com.example.gymyou.client.trainerworkloadservice.dto.YearSummary;
-import com.example.gymyou.cucumber.context.ScenarioContext;
 import com.example.gymyou.cucumber.helper.GymyouTestDataHelper;
 import com.example.gymyou.entity.TraineeEntity;
 import com.example.gymyou.entity.TrainerEntity;
@@ -17,15 +16,10 @@ import com.example.gymyou.repository.TrainerRepository;
 import com.example.gymyou.repository.TrainingRepository;
 import io.cucumber.java.en.And;
 import io.cucumber.java.en.Given;
-import io.cucumber.java.en.Then;
 import io.cucumber.java.en.When;
-import lombok.extern.slf4j.Slf4j;
 import org.junit.jupiter.api.Assertions;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.web.client.TestRestTemplate;
-import org.springframework.boot.test.web.server.LocalServerPort;
-import org.springframework.http.*;
 
 import java.time.LocalDate;
 
@@ -34,14 +28,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 @SuppressWarnings("SpringJavaInjectionPointsAutowiringInspection")
-@Slf4j
-public class GymyouTrainingComponentSteps extends GymyouTestDataHelper {
-
-    @LocalServerPort
-    private int port;
-
-    @Autowired
-    private TestRestTemplate restTemplate;
+public class GymyouTrainingComponentSteps extends AbstractGymyouComponentSteps {
 
     @Autowired
     private WorkloadEventPublisher workloadEventPublisher;
@@ -59,12 +46,12 @@ public class GymyouTrainingComponentSteps extends GymyouTestDataHelper {
     private TrainerRepository trainerRepository;
 
     @Autowired
-    private ScenarioContext scenarioContext;
+    private GymyouTestDataHelper gymyouTestDataHelper;
 
     @Given("trainer and trainee exist")
     public void trainerAndTraineeExist() {
-        ensureTrainerExists("Ara.Simon", "Ara", "Simon", TrainingTypeName.FITNESS, true);
-        ensureTraineeExists("George.Simon", "George", "Simon", true);
+        gymyouTestDataHelper.ensureTrainerExists("Ara.Simon", "Ara", "Simon", TrainingTypeName.FITNESS, true);
+        gymyouTestDataHelper.ensureTraineeExists("George.Simon", "George", "Simon", true);
     }
 
     @When("the client sends a valid create training request")
@@ -187,29 +174,14 @@ public class GymyouTrainingComponentSteps extends GymyouTestDataHelper {
 
     @When("the client deletes training with id {long}")
     public void theClientDeletesTrainingWithId(Long id) {
-        HttpEntity<Void> entity = new HttpEntity<>(scenarioContext.getHeaders());
-        ResponseEntity<String> response = restTemplate.exchange(
-                "http://localhost:" + port + "/api/trainings/" + id,
-                HttpMethod.DELETE,
-                entity,
-                String.class
-        );
-        scenarioContext.setResponse(response);
+        sendDelete("/api/trainings/" + id);
     }
 
     @When("the client deletes the existing training")
     public void theClientDeletesTheExistingTraining() {
         Long trainingId = scenarioContext.getTrainingId();
         Assertions.assertNotNull(trainingId, "Training id should be stored in scenario context");
-
-        HttpEntity<Void> entity = new HttpEntity<>(scenarioContext.getHeaders());
-        ResponseEntity<String> response = restTemplate.exchange(
-                "http://localhost:" + port + "/api/trainings/" + trainingId,
-                HttpMethod.DELETE,
-                entity,
-                String.class
-        );
-        scenarioContext.setResponse(response);
+        sendDelete("/api/trainings/" + trainingId);
     }
 
     @And("a delete workload event should be published")
@@ -231,19 +203,12 @@ public class GymyouTrainingComponentSteps extends GymyouTestDataHelper {
 
     @When("the client requests training types")
     public void theClientRequestsTrainingTypes() {
-        HttpEntity<Void> entity = new HttpEntity<>(scenarioContext.getHeaders());
-        ResponseEntity<String> response = restTemplate.exchange(
-                "http://localhost:" + port + "/api/trainings/types",
-                HttpMethod.GET,
-                entity,
-                String.class
-        );
-        scenarioContext.setResponse(response);
+        sendGet("/api/trainings/types");
     }
 
     @And("the response should contain available training types")
     public void theResponseShouldContainAvailableTrainingTypes() {
-        String body = scenarioContext.getResponse().getBody();
+        String body = getResponseBody();
         Assertions.assertNotNull(body);
 
         for (TrainingTypeName typeName : TrainingTypeName.values()) {
@@ -268,30 +233,18 @@ public class GymyouTrainingComponentSteps extends GymyouTestDataHelper {
 
     @When("the client requests training summary for trainer {string}")
     public void theClientRequestsTrainingSummaryForTrainer(String username) {
-        HttpEntity<Void> entity = new HttpEntity<>(scenarioContext.getHeaders());
-        ResponseEntity<String> response = restTemplate.exchange(
-                "http://localhost:" + port + "/api/trainings/summary/" + username,
-                HttpMethod.GET,
-                entity,
-                String.class
-        );
-        scenarioContext.setResponse(response);
+        sendGet("/api/trainings/summary/" + username);
     }
 
     @And("the response should contain monthly workload summary for trainer {string}")
     public void theResponseShouldContainMonthlyWorkloadSummaryForTrainer(String username) {
-        String body = scenarioContext.getResponse().getBody();
+        String body = getResponseBody();
         Assertions.assertNotNull(body);
         Assertions.assertTrue(body.contains(username));
         Assertions.assertTrue(body.contains("Ara"));
         Assertions.assertTrue(body.contains("Simon"));
         Assertions.assertTrue(body.contains("2025"));
         Assertions.assertTrue(body.contains("180"));
-    }
-
-    @Then("the response status should be 500")
-    public void theResponseStatusShouldBe500() {
-        Assertions.assertEquals(HttpStatus.INTERNAL_SERVER_ERROR, scenarioContext.getResponse().getStatusCode());
     }
 
     private MonthlyWorkloadResponse buildMonthlyWorkloadResponse(String username) {
@@ -305,16 +258,5 @@ public class GymyouTrainingComponentSteps extends GymyouTestDataHelper {
                 true,
                 java.util.List.of(yearSummary)
         );
-    }
-
-    private void sendPost(String path, String body) {
-        HttpEntity<String> entity = new HttpEntity<>(body, scenarioContext.getHeaders());
-        ResponseEntity<String> response = restTemplate.exchange(
-                "http://localhost:" + port + path,
-                HttpMethod.POST,
-                entity,
-                String.class
-        );
-        scenarioContext.setResponse(response);
     }
 }

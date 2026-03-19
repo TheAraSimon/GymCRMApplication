@@ -12,7 +12,7 @@ Feature: Trainee trainings query
     And an authenticated user "George.Simon"
     When the client requests trainings for trainee "George.Simon" from "2025-03-01" to "2025-03-31"
     Then the response status should be 200
-    And the response should contain only trainings in date range
+    And the response should contain only trainee trainings in date range
 
   Scenario: Get trainee trainings filtered by trainer name
     Given trainee trainings exist for trainee "George.Simon"

@@ -5,7 +5,7 @@ Feature: Trainer profile management
     And an authenticated user "Ara.Simon"
     When the client requests trainer profile for username "Ara.Simon"
     Then the response status should be 200
-    And the response should contain trainer username "Ara.Simon"
+    And the response should contain trainer profile data
 
   Scenario: Get trainer profile without authentication
     Given a trainer exists with username "Ara.Simon"
