@@ -1,6 +1,5 @@
 package com.example.gymyou.cucumber.helper;
 
-import com.example.gymyou.cucumber.factory.TrainerFactory;
 import com.example.gymyou.entity.TraineeEntity;
 import com.example.gymyou.entity.TrainerEntity;
 import com.example.gymyou.model.TrainingTypeName;
@@ -53,15 +52,16 @@ public class GymyouTestDataHelper {
                     existing.setSpecialization(specialization);
                     return trainerRepository.save(existing);
                 })
-                .orElseGet(() -> trainerRepository.save(
-                        TrainerFactory.create(
-                                username,
-                                capitalize(firstName),
-                                capitalize(lastName),
-                                specialization,
-                                active
-                        )
-                ));
+                .orElseGet(() -> {
+                    TrainerEntity trainer = new TrainerEntity();
+                    trainer.setUsername(username);
+                    trainer.setFirstName(firstName);
+                    trainer.setLastName(lastName);
+                    trainer.setPassword("encoded-password");
+                    trainer.setSpecialization(specialization);
+                    trainer.setActive(active);
+                    return trainerRepository.save(trainer);
+                });
     }
 
     public TraineeEntity ensureTraineeExists(String username, boolean active) {
@@ -83,7 +83,12 @@ public class GymyouTestDataHelper {
                     return trainerRepository.save(existing);
                 })
                 .orElseGet(() -> {
-                    TrainerEntity trainer = TrainerFactory.fitnessTrainer(username);
+                    TrainerEntity trainer = new TrainerEntity();
+                    trainer.setUsername(username);
+                    trainer.setFirstName(capitalize(extractFirstName(username)));
+                    trainer.setLastName(capitalize(extractLastName(username)));
+                    trainer.setPassword("encoded-password");
+                    trainer.setSpecialization(TrainingTypeName.FITNESS);
                     trainer.setActive(active);
                     return trainerRepository.save(trainer);
                 });

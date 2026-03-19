@@ -1,7 +1,6 @@
 package com.example.gymyou.cucumber.stepdefs;
 
 import com.example.gymyou.cucumber.context.ScenarioContext;
-import com.example.gymyou.cucumber.factory.TrainingFactory;
 import com.example.gymyou.cucumber.helper.GymyouTestDataHelper;
 import com.example.gymyou.entity.TraineeEntity;
 import com.example.gymyou.entity.TrainerEntity;
@@ -407,16 +406,16 @@ public class GymyouTraineeComponentSteps extends AbstractGymyouComponentSteps {
             String trainingName,
             LocalDate trainingDate,
             TrainingTypeName trainingType,
-            int duration
+            int durationMinutes
     ) {
-        TrainingEntity training = TrainingFactory.create(
-                trainee,
-                trainer,
-                trainingName,
-                trainingDate,
-                trainingType,
-                duration
-        );
+        TrainingEntity training = new TrainingEntity();
+
+        training.setTrainee(trainee);
+        training.setTrainer(trainer);
+        training.setTrainingName(trainingName);
+        training.setTrainingDate(trainingDate);
+        training.setTrainingType(trainingType);
+        training.setTrainingDuration(durationMinutes);
 
         trainingRepository.save(training);
     }
