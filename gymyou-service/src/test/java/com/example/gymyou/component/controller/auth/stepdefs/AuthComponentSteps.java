@@ -76,11 +76,11 @@ public class AuthComponentSteps {
         when(gymyouUserDetailsService.loadUserByUsername(username)).thenReturn(user);
 
         String body = """
-        {
-          "username": "%s",
-          "password": "%s"
-        }
-        """.formatted(username, password);
+                {
+                  "username": "%s",
+                  "password": "%s"
+                }
+                """.formatted(username, password);
 
         HttpHeaders loginHeaders = new HttpHeaders();
         loginHeaders.setContentType(MediaType.APPLICATION_JSON);

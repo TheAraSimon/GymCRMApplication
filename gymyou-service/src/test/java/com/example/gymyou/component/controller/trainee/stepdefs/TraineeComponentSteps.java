@@ -433,10 +433,10 @@ public class TraineeComponentSteps {
                 .collect(Collectors.joining(","));
 
         String body = """
-            {
-              "trainerUsernames": [%s]
-            }
-            """.formatted(usernamesJson);
+                {
+                  "trainerUsernames": [%s]
+                }
+                """.formatted(usernamesJson);
 
         List<String> existing = scenarioContext.getExistingTrainerUsernames();
 
