@@ -22,7 +22,7 @@ import static org.mockito.Mockito.when;
 @RequiredArgsConstructor
 public class WorkloadEventListenerComponentSteps {
 
-    private final WorkloadEventListener listener;
+    private final WorkloadEventListener workloadEventListener;
     private final TrainerTrainingSummaryService trainerTrainingSummaryService;
     private final ObjectMapper objectMapper;
     private final ListenerScenarioContext listenerScenarioContext;
@@ -50,7 +50,7 @@ public class WorkloadEventListenerComponentSteps {
         );
 
         try {
-            listener.onMessage(toTextMessage(message));
+            workloadEventListener.onMessage(toTextMessage(message));
         } catch (Exception e) {
             listenerScenarioContext.setException(e);
         }
@@ -83,7 +83,7 @@ public class WorkloadEventListenerComponentSteps {
                 actionType
         );
 
-        listener.onMessage(toTextMessage(message));
+        workloadEventListener.onMessage(toTextMessage(message));
     }
 
     private TextMessage toTextMessage(WorkloadEventMessage message) throws Exception {

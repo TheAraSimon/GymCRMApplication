@@ -30,10 +30,5 @@ public class TrainerTrainingSummaryServiceComponentCucumberConfiguration {
         ) {
             return new TrainerTrainingSummaryService(trainerTrainingSummaryRepository);
         }
-
-        @Bean
-        ServiceScenarioContext serviceScenarioContext() {
-            return new ServiceScenarioContext();
-        }
     }
 }
