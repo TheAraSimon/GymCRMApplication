@@ -11,7 +11,7 @@ import static io.cucumber.junit.platform.engine.Constants.PLUGIN_PROPERTY_NAME;
 @Suite
 @IncludeEngines("cucumber")
 @SelectClasspathResource("features/integration/")
-@ConfigurationParameter(key = PLUGIN_PROPERTY_NAME, value = "html:target/report.html")
+@ConfigurationParameter(key = PLUGIN_PROPERTY_NAME, value = "html:target/cucumber-integration-report.html")
 @ConfigurationParameter(key = GLUE_PROPERTY_NAME, value = "org.example.trainerworkloadservice.integration")
 public class CucumberWorkloadIntegrationTest {
 }

@@ -1,4 +1,4 @@
-package com.example.gymyou.cucumber;
+package com.example.gymyou.integration;
 
 import org.junit.platform.suite.api.ConfigurationParameter;
 import org.junit.platform.suite.api.IncludeEngines;
@@ -10,8 +10,8 @@ import static io.cucumber.junit.platform.engine.Constants.PLUGIN_PROPERTY_NAME;
 
 @Suite
 @IncludeEngines("cucumber")
-@SelectClasspathResource("features/component/gymyou")
-@ConfigurationParameter(key = PLUGIN_PROPERTY_NAME, value = "html:target/report.html")
-@ConfigurationParameter(key = GLUE_PROPERTY_NAME, value = "com.example.gymyou.cucumber")
-public class CucumberGymyouComponentTest {
+@SelectClasspathResource("features/integration")
+@ConfigurationParameter(key = PLUGIN_PROPERTY_NAME, value = "html:target/cucumber-integration-report.html")
+@ConfigurationParameter(key = GLUE_PROPERTY_NAME, value = "com.example.gymyou.integration")
+public class CucumberGymyouIntegrationTest {
 }

@@ -1,6 +1,6 @@
-package com.example.gymyou.cucumber.stepdefs;
+package com.example.gymyou.integration.stepdefs;
 
-import com.example.gymyou.cucumber.context.ScenarioContext;
+import com.example.gymyou.integration.context.ScenarioContext;
 import io.cucumber.datatable.DataTable;
 import lombok.RequiredArgsConstructor;
 import org.springframework.boot.test.web.client.TestRestTemplate;
@@ -11,7 +11,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 @RequiredArgsConstructor
-public abstract class AbstractGymyouComponentSteps {
+public abstract class AbstractGymyouIntegrationSteps {
 
     @LocalServerPort
     protected int port;

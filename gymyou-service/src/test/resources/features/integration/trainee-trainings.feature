@@ -42,3 +42,10 @@ Feature: Trainee trainings query
     Given no authentication token
     When the client requests trainings for trainee "George.Simon" without filters
     Then the response status should be 401
+
+  Scenario: Get trainee trainings returns empty list when no trainings exist
+    Given a trainee exists with username "George.Simon"
+    And an authenticated user "George.Simon"
+    When the client requests trainings for trainee "George.Simon" without filters
+    Then the response status should be 200
+    And the response should contain empty trainings list for trainee

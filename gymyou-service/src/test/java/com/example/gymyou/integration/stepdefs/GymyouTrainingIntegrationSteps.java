@@ -1,4 +1,4 @@
-package com.example.gymyou.cucumber.stepdefs;
+package com.example.gymyou.integration.stepdefs;
 
 import com.example.gymyou.client.messaging.WorkloadEventMessage;
 import com.example.gymyou.client.messaging.WorkloadEventPublisher;
@@ -6,8 +6,8 @@ import com.example.gymyou.client.trainerworkloadservice.TrainerWorkloadServiceCl
 import com.example.gymyou.client.trainerworkloadservice.dto.MonthSummary;
 import com.example.gymyou.client.trainerworkloadservice.dto.MonthlyWorkloadResponse;
 import com.example.gymyou.client.trainerworkloadservice.dto.YearSummary;
-import com.example.gymyou.cucumber.context.ScenarioContext;
-import com.example.gymyou.cucumber.helper.GymyouTestDataHelper;
+import com.example.gymyou.integration.context.ScenarioContext;
+import com.example.gymyou.integration.helper.GymyouTestDataHelper;
 import com.example.gymyou.entity.TraineeEntity;
 import com.example.gymyou.entity.TrainerEntity;
 import com.example.gymyou.entity.TrainingEntity;
@@ -25,10 +25,9 @@ import org.springframework.boot.test.web.client.TestRestTemplate;
 import java.time.LocalDate;
 
 import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.*;
 
-public class GymyouTrainingComponentSteps extends AbstractGymyouComponentSteps {
+public class GymyouTrainingIntegrationSteps extends AbstractGymyouIntegrationSteps {
     private final WorkloadEventPublisher workloadEventPublisher;
     private final TrainerWorkloadServiceClientAdapter trainerWorkloadServiceClientAdapter;
     private final TraineeRepository traineeRepository;
@@ -36,7 +35,7 @@ public class GymyouTrainingComponentSteps extends AbstractGymyouComponentSteps {
     private final TrainerRepository trainerRepository;
     private final GymyouTestDataHelper gymyouTestDataHelper;
 
-    public GymyouTrainingComponentSteps(
+    public GymyouTrainingIntegrationSteps(
             TestRestTemplate restTemplate,
             ScenarioContext scenarioContext,
             WorkloadEventPublisher workloadEventPublisher,
@@ -252,6 +251,37 @@ public class GymyouTrainingComponentSteps extends AbstractGymyouComponentSteps {
         Assertions.assertTrue(body.contains("Simon"));
         Assertions.assertTrue(body.contains("2025"));
         Assertions.assertTrue(body.contains("180"));
+    }
+
+    @And("the training should be created in the database")
+    public void theTrainingShouldBeCreatedInTheDatabase() {
+        boolean exists = trainingRepository.findAll().stream()
+                .anyMatch(training ->
+                        "Health".equals(training.getTrainingName()) &&
+                                training.getTrainingDuration() == 90 &&
+                                training.getTrainingDate().equals(java.time.LocalDate.of(2025, 3, 10))
+                );
+
+        Assertions.assertTrue(exists, "Expected created training to exist in database");
+    }
+
+    @And("the training should not exist in the database")
+    public void theTrainingShouldNotExistInTheDatabase() {
+        Long trainingId = scenarioContext.getTrainingId();
+        Assertions.assertNotNull(trainingId, "Training id should be present in scenario context");
+
+        boolean exists = trainingRepository.findById(trainingId).isPresent();
+        Assertions.assertFalse(exists, "Expected training to be deleted from database");
+    }
+
+    @And("no workload event should be published")
+    public void noWorkloadEventShouldBePublished() {
+        verify(workloadEventPublisher, never()).publish(
+                org.mockito.ArgumentMatchers.any(),
+                anyString(),
+                anyString(),
+                anyString()
+        );
     }
 
     private MonthlyWorkloadResponse buildMonthlyWorkloadResponse(String username) {

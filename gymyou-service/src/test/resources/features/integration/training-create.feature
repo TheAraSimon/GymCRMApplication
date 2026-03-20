@@ -5,6 +5,7 @@ Feature: Training creation
     And an authenticated user "Ara.Simon"
     When the client sends a valid create training request
     Then the response status should be 200
+    And the training should be created in the database
     And a workload event should be published
 
   Scenario: Authenticated user sends invalid create training request
@@ -12,6 +13,7 @@ Feature: Training creation
     And an authenticated user "Ara.Simon"
     When the client sends an invalid create training request
     Then the response status should be 400
+    And no workload event should be published
 
   Scenario: Unauthenticated user tries to create training
     Given trainer and trainee exist

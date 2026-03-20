@@ -1,11 +1,12 @@
-package com.example.gymyou.cucumber.stepdefs;
+package com.example.gymyou.integration.stepdefs;
 
-import com.example.gymyou.cucumber.context.ScenarioContext;
-import com.example.gymyou.cucumber.helper.GymyouTestDataHelper;
+import com.example.gymyou.integration.context.ScenarioContext;
+import com.example.gymyou.integration.helper.GymyouTestDataHelper;
 import com.example.gymyou.entity.TrainerEntity;
 import com.example.gymyou.entity.TraineeEntity;
 import com.example.gymyou.entity.TrainingEntity;
 import com.example.gymyou.model.TrainingTypeName;
+import com.example.gymyou.repository.TrainerRepository;
 import com.example.gymyou.repository.TrainingRepository;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -17,21 +18,24 @@ import org.springframework.boot.test.web.client.TestRestTemplate;
 
 import java.time.LocalDate;
 
-public class GymyouTrainerComponentSteps extends AbstractGymyouComponentSteps {
+public class GymyouTrainerIntegrationSteps extends AbstractGymyouIntegrationSteps {
     private final GymyouTestDataHelper gymyouTestDataHelper;
     private final TrainingRepository trainingRepository;
+    private final TrainerRepository trainerRepository;
     private final ObjectMapper objectMapper;
 
-    public GymyouTrainerComponentSteps(
+    public GymyouTrainerIntegrationSteps(
             TestRestTemplate restTemplate,
             ScenarioContext scenarioContext,
             GymyouTestDataHelper gymyouTestDataHelper,
             TrainingRepository trainingRepository,
+            TrainerRepository trainerRepository,
             ObjectMapper objectMapper
     ) {
         super(restTemplate, scenarioContext);
         this.gymyouTestDataHelper = gymyouTestDataHelper;
         this.trainingRepository = trainingRepository;
+        this.trainerRepository = trainerRepository;
         this.objectMapper = objectMapper;
     }
 
@@ -100,24 +104,13 @@ public class GymyouTrainerComponentSteps extends AbstractGymyouComponentSteps {
         sendPut("/api/trainers/" + username, body);
     }
 
-    @When("the client sends activation request with active true for trainer {string}")
-    public void theClientSendsActivationRequestWithActiveTrueForTrainer(String username) {
+    @When("the client sends activation request with active {string} for trainer {string}")
+    public void theClientSendsActivationRequestWithActiveForTrainer(String active, String username) {
         String body = """
                 {
-                  "active": true
+                  "active": %s
                 }
-                """;
-
-        sendPatch("/api/trainers/" + username + "/activation", body);
-    }
-
-    @When("the client sends activation request with active false for trainer {string}")
-    public void theClientSendsActivationRequestWithActiveFalseForTrainer(String username) {
-        String body = """
-                {
-                  "active": false
-                }
-                """;
+                """.formatted(active);
 
         sendPatch("/api/trainers/" + username + "/activation", body);
     }
@@ -227,15 +220,17 @@ public class GymyouTrainerComponentSteps extends AbstractGymyouComponentSteps {
     public void theResponseShouldContainTrainerTrainingsList() {
         String body = getResponseBody();
         Assertions.assertNotNull(body);
-        Assertions.assertTrue(body.contains("March Fitness") || body.contains("Late March Fitness") || body.contains("Old Fitness"));
+        Assertions.assertTrue(body.contains("March Fitness"));
+        Assertions.assertTrue(body.contains("Late March Fitness"));
+        Assertions.assertTrue(body.contains("Old Fitness"));
     }
 
     @And("the response should contain only trainer trainings in date range")
     public void theResponseShouldContainOnlyTrainerTrainingsInDateRange() {
         String body = getResponseBody();
         Assertions.assertNotNull(body);
-        System.out.println("BODY = " + body);
-        Assertions.assertTrue(body.contains("March Fitness") || body.contains("Late March Fitness"));
+        Assertions.assertTrue(body.contains("March Fitness"));
+        Assertions.assertTrue(body.contains("Late March Fitness"));
         Assertions.assertFalse(body.contains("Old Fitness"));
     }
 
@@ -243,10 +238,85 @@ public class GymyouTrainerComponentSteps extends AbstractGymyouComponentSteps {
     public void theResponseShouldContainOnlyTrainingsWithTraineeName(String traineeName) {
         String body = getResponseBody();
         Assertions.assertNotNull(body);
+
         if ("George".equals(traineeName)) {
-            Assertions.assertTrue(body.contains("March Fitness") || body.contains("Late March Fitness"));
+            Assertions.assertTrue(body.contains("March Fitness"));
+            Assertions.assertTrue(body.contains("Late March Fitness"));
             Assertions.assertFalse(body.contains("Old Fitness"));
         }
+    }
+
+    @And("the trainer {string} should be updated in the database")
+    public void theTrainerShouldBeUpdatedInTheDatabase(String username) {
+        TrainerEntity trainer = trainerRepository.findByUsername(username)
+                .orElseThrow(() -> new AssertionError("Trainer not found: " + username));
+
+        Assertions.assertEquals("Ara", trainer.getFirstName());
+        Assertions.assertEquals("Simon", trainer.getLastName());
+        Assertions.assertEquals(TrainingTypeName.RESISTANCE, trainer.getSpecialization());
+        Assertions.assertFalse(trainer.isActive());
+    }
+
+    @And("trainer {string} should be active in the database")
+    public void trainerShouldBeActiveInTheDatabase(String username) {
+        TrainerEntity trainer = trainerRepository.findByUsername(username)
+                .orElseThrow(() -> new AssertionError("Trainer not found: " + username));
+        Assertions.assertTrue(trainer.isActive());
+    }
+
+    @And("trainer {string} should be inactive in the database")
+    public void trainerShouldBeInactiveInTheDatabase(String username) {
+        TrainerEntity trainer = trainerRepository.findByUsername(username)
+                .orElseThrow(() -> new AssertionError("Trainer not found: " + username));
+        Assertions.assertFalse(trainer.isActive());
+    }
+
+    @And("the registered trainer should exist in the database")
+    public void theRegisteredTrainerShouldExistInTheDatabase() throws Exception {
+        String body = getResponseBody();
+        Assertions.assertNotNull(body);
+
+        JsonNode root = objectMapper.readTree(body);
+        String username = root.get("username").asText();
+        String password = root.get("password").asText();
+
+        scenarioContext.setRegisteredUsername(username);
+        scenarioContext.setRegisteredPassword(password);
+
+        TrainerEntity trainer = trainerRepository.findByUsername(username)
+                .orElseThrow(() -> new AssertionError("Registered trainer not found: " + username));
+
+        Assertions.assertEquals(username, trainer.getUsername());
+        Assertions.assertNotNull(trainer.getPassword());
+        Assertions.assertFalse(trainer.getPassword().isBlank());
+    }
+
+    @And("the response should contain empty trainings list for trainer")
+    public void theResponseShouldContainEmptyTrainingsListForTrainer() throws Exception {
+        String body = getResponseBody();
+        Assertions.assertNotNull(body);
+
+        JsonNode root = objectMapper.readTree(body);
+        String compact = root.toString();
+
+        Assertions.assertTrue(
+                compact.contains("[]"),
+                "Expected empty trainings list but got: " + compact
+        );
+    }
+
+    @And("the response should contain empty trainings list")
+    public void theResponseShouldContainEmptyTrainingsList() throws Exception {
+        String body = getResponseBody();
+        Assertions.assertNotNull(body);
+
+        JsonNode root = objectMapper.readTree(body);
+        String compact = root.toString();
+
+        Assertions.assertTrue(
+                compact.contains("[]"),
+                "Expected empty trainings list but got: " + compact
+        );
     }
 
     private void createTraining(

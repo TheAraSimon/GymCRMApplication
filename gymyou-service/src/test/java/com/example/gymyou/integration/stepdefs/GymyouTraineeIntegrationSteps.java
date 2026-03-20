@@ -1,7 +1,7 @@
-package com.example.gymyou.cucumber.stepdefs;
+package com.example.gymyou.integration.stepdefs;
 
-import com.example.gymyou.cucumber.context.ScenarioContext;
-import com.example.gymyou.cucumber.helper.GymyouTestDataHelper;
+import com.example.gymyou.integration.context.ScenarioContext;
+import com.example.gymyou.integration.helper.GymyouTestDataHelper;
 import com.example.gymyou.entity.TraineeEntity;
 import com.example.gymyou.entity.TrainerEntity;
 import com.example.gymyou.entity.TrainingEntity;
@@ -21,13 +21,13 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.stream.Collectors;
 
-public class GymyouTraineeComponentSteps extends AbstractGymyouComponentSteps {
+public class GymyouTraineeIntegrationSteps extends AbstractGymyouIntegrationSteps {
     private final GymyouTestDataHelper gymyouTestDataHelper;
     private final TraineeRepository traineeRepository;
     private final TrainingRepository trainingRepository;
     private final ObjectMapper objectMapper;
 
-    public GymyouTraineeComponentSteps(
+    public GymyouTraineeIntegrationSteps(
             TestRestTemplate restTemplate,
             ScenarioContext scenarioContext,
             GymyouTestDataHelper gymyouTestDataHelper,
@@ -131,24 +131,13 @@ public class GymyouTraineeComponentSteps extends AbstractGymyouComponentSteps {
         sendDelete("/api/trainees/" + username);
     }
 
-    @When("the client sends activation request with active true for trainee {string}")
-    public void theClientSendsActivationRequestWithActiveTrueForTrainee(String username) {
+    @When("the client sends activation request with active {string} for trainee {string}")
+    public void theClientSendsActivationRequestWithActiveForTrainee(String active, String username) {
         String body = """
                 {
-                  "active": true
+                  "active": %s
                 }
-                """;
-
-        sendPatch("/api/trainees/" + username + "/activation", body);
-    }
-
-    @When("the client sends activation request with active false for trainee {string}")
-    public void theClientSendsActivationRequestWithActiveFalseForTrainee(String username) {
-        String body = """
-                {
-                  "active": false
-                }
-                """;
+                """.formatted(active);
 
         sendPatch("/api/trainees/" + username + "/activation", body);
     }
@@ -366,7 +355,9 @@ public class GymyouTraineeComponentSteps extends AbstractGymyouComponentSteps {
     public void theResponseShouldContainTraineeTrainingsList() {
         String body = getResponseBody();
         Assertions.assertNotNull(body);
-        Assertions.assertTrue(body.contains("Morning Fitness") || body.contains("Yoga Session") || body.contains("Old Fitness"));
+        Assertions.assertTrue(body.contains("Morning Fitness"));
+        Assertions.assertTrue(body.contains("Yoga Session"));
+        Assertions.assertTrue(body.contains("Old Fitness"));
     }
 
     @And("the response should contain only trainee trainings in date range")
@@ -374,7 +365,8 @@ public class GymyouTraineeComponentSteps extends AbstractGymyouComponentSteps {
         String body = getResponseBody();
         Assertions.assertNotNull(body);
 
-        Assertions.assertTrue(body.contains("Morning Fitness") || body.contains("Yoga Session"));
+        Assertions.assertTrue(body.contains("Morning Fitness"));
+        Assertions.assertTrue(body.contains("Yoga Session"));
         Assertions.assertFalse(body.contains("Old Fitness"));
     }
 
@@ -384,7 +376,8 @@ public class GymyouTraineeComponentSteps extends AbstractGymyouComponentSteps {
         Assertions.assertNotNull(body);
 
         if ("Ara".equals(trainerName)) {
-            Assertions.assertTrue(body.contains("Morning Fitness") || body.contains("Old Fitness"));
+            Assertions.assertTrue(body.contains("Morning Fitness"));
+            Assertions.assertTrue(body.contains("Old Fitness"));
             Assertions.assertFalse(body.contains("Yoga Session"));
         }
     }
@@ -398,6 +391,99 @@ public class GymyouTraineeComponentSteps extends AbstractGymyouComponentSteps {
         if ("FITNESS".equals(trainingType)) {
             Assertions.assertFalse(body.contains("YOGA"));
         }
+    }
+
+    @And("the trainee {string} should be updated in the database")
+    public void theTraineeShouldBeUpdatedInTheDatabase(String username) {
+        TraineeEntity trainee = traineeRepository.findByUsername(username)
+                .orElseThrow(() -> new AssertionError("Trainee not found: " + username));
+
+        Assertions.assertEquals("George", trainee.getFirstName());
+        Assertions.assertEquals("Simon", trainee.getLastName());
+        Assertions.assertEquals("Updated address", trainee.getAddress());
+        Assertions.assertTrue(trainee.isActive());
+    }
+
+    @And("trainee {string} should not exist in the database")
+    public void traineeShouldNotExistInTheDatabase(String username) {
+        Assertions.assertTrue(
+                traineeRepository.findByUsername(username).isEmpty(),
+                "Trainee should be deleted: " + username
+        );
+    }
+
+    @And("trainee {string} should be active in the database")
+    public void traineeShouldBeActiveInTheDatabase(String username) {
+        TraineeEntity trainee = traineeRepository.findByUsername(username)
+                .orElseThrow(() -> new AssertionError("Trainee not found: " + username));
+        Assertions.assertTrue(trainee.isActive());
+    }
+
+    @And("trainee {string} should be inactive in the database")
+    public void traineeShouldBeInactiveInTheDatabase(String username) {
+        TraineeEntity trainee = traineeRepository.findByUsername(username)
+                .orElseThrow(() -> new AssertionError("Trainee not found: " + username));
+        Assertions.assertFalse(trainee.isActive());
+    }
+
+    @And("the registered trainee should exist in the database")
+    public void theRegisteredTraineeShouldExistInTheDatabase() throws Exception {
+        String body = getResponseBody();
+        Assertions.assertNotNull(body);
+
+        JsonNode root = objectMapper.readTree(body);
+        String username = root.get("username").asText();
+        String password = root.get("password").asText();
+
+        scenarioContext.setRegisteredUsername(username);
+        scenarioContext.setRegisteredPassword(password);
+
+        TraineeEntity trainee = traineeRepository.findByUsername(username)
+                .orElseThrow(() -> new AssertionError("Registered trainee not found: " + username));
+
+        Assertions.assertEquals(username, trainee.getUsername());
+        Assertions.assertNotNull(trainee.getPassword());
+        Assertions.assertFalse(trainee.getPassword().isBlank());
+    }
+
+    @And("trainee {string} should have assigned trainers in the database")
+    public void traineeShouldHaveAssignedTrainersInTheDatabase(String traineeUsername, DataTable dataTable) {
+        TraineeEntity trainee = traineeRepository.findWithTrainersByUsername(traineeUsername)
+                .orElseThrow(() -> new AssertionError("Trainee not found: " + traineeUsername));
+
+        List<String> actual = trainee.getTrainers().stream()
+                .map(TrainerEntity::getUsername)
+                .sorted()
+                .toList();
+
+        List<String> expected = normalizeSingleColumnTable(dataTable).stream()
+                .filter(s -> !s.isBlank())
+                .sorted()
+                .toList();
+
+        Assertions.assertEquals(expected, actual);
+    }
+
+    @And("trainee {string} should have no assigned trainers in the database")
+    public void traineeShouldHaveNoAssignedTrainersInTheDatabase(String traineeUsername) {
+        TraineeEntity trainee = traineeRepository.findWithTrainersByUsername(traineeUsername)
+                .orElseThrow(() -> new AssertionError("Trainee not found: " + traineeUsername));
+
+        Assertions.assertTrue(trainee.getTrainers().isEmpty(), "Expected no assigned trainers");
+    }
+
+    @And("the response should contain empty trainings list for trainee")
+    public void theResponseShouldContainEmptyTrainingsListForTrainee() throws Exception {
+        String body = getResponseBody();
+        Assertions.assertNotNull(body);
+
+        JsonNode root = objectMapper.readTree(body);
+        String compact = root.toString();
+
+        Assertions.assertTrue(
+                compact.contains("[]"),
+                "Expected empty trainings list but got: " + compact
+        );
     }
 
     private void createTraining(

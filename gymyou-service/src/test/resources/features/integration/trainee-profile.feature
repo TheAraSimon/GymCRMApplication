@@ -24,6 +24,7 @@ Feature: Trainee profile management
     When the client sends a valid trainee update request for username "George.Simon"
     Then the response status should be 200
     And the response should contain updated trainee data for username "George.Simon"
+    And the trainee "George.Simon" should be updated in the database
 
   Scenario: Update trainee profile with invalid request
     Given a trainee exists with username "George.Simon"
@@ -41,32 +42,35 @@ Feature: Trainee profile management
     And an authenticated user "George.Simon"
     When the client deletes trainee profile for username "George.Simon"
     Then the response status should be 200
+    And trainee "George.Simon" should not exist in the database
 
   Scenario: Delete trainee profile when trainee does not exist
     Given an authenticated user "Ara.Simon"
     When the client deletes trainee profile for username "Unknown.User"
     Then the response status should be 404
 
-  Scenario: Activate inactive trainee successfully
+  Scenario: Activate inactive trainee successfully by admin
     Given an inactive trainee exists with username "George.Simon"
     And an authenticated user "Ara.Simon"
-    When the client sends activation request with active true for trainee "George.Simon"
+    When the client sends activation request with active "true" for trainee "George.Simon"
     Then the response status should be 200
+    And trainee "George.Simon" should be active in the database
 
   Scenario: Deactivate active trainee successfully
     Given an active trainee exists with username "George.Simon"
-    And an authenticated user "Ara.Simon"
-    When the client sends activation request with active false for trainee "George.Simon"
+    And an authenticated user "George.Simon"
+    When the client sends activation request with active "false" for trainee "George.Simon"
     Then the response status should be 200
+    And trainee "George.Simon" should be inactive in the database
 
   Scenario: Activate already active trainee
     Given an active trainee exists with username "George.Simon"
-    And an authenticated user "Ara.Simon"
-    When the client sends activation request with active true for trainee "George.Simon"
+    And an authenticated user "George.Simon"
+    When the client sends activation request with active "true" for trainee "George.Simon"
     Then the response status should be 400
 
-  Scenario: Deactivate already inactive trainee
+  Scenario: Deactivate already inactive trainee by admin
     Given an inactive trainee exists with username "George.Simon"
     And an authenticated user "Ara.Simon"
-    When the client sends activation request with active false for trainee "George.Simon"
+    When the client sends activation request with active "false" for trainee "George.Simon"
     Then the response status should be 400

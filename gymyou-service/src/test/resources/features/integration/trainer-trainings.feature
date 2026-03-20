@@ -26,6 +26,19 @@ Feature: Trainer trainings query
     When the client requests trainings for trainer "Ara.Simon" with invalid from date
     Then the response status should be 400
 
+  Scenario: Get trainer trainings when trainer does not exist
+    Given an authenticated user "Ara.Simon"
+    When the client requests trainings for trainer "Unknown.User" without filters
+    Then the response status should be 200
+    And the response should contain empty trainings list
+
+  Scenario: Get trainer trainings returns empty list when no trainings exist
+    Given a trainer exists with username "Ara.Simon"
+    And an authenticated user "Ara.Simon"
+    When the client requests trainings for trainer "Ara.Simon" without filters
+    Then the response status should be 200
+    And the response should contain empty trainings list for trainer
+
   Scenario: Get trainer trainings without authentication
     Given no authentication token
     When the client requests trainings for trainer "Ara.Simon" without filters

@@ -1,23 +1,19 @@
-package com.example.gymyou.cucumber.context;
+package com.example.gymyou.integration.context;
 
 import com.example.gymyou.repository.TraineeRepository;
 import com.example.gymyou.repository.TrainerRepository;
 import com.example.gymyou.repository.TrainingRepository;
 import com.example.gymyou.repository.UserRepository;
-import org.springframework.beans.factory.annotation.Autowired;
 import io.cucumber.java.Before;
+import lombok.RequiredArgsConstructor;
 
-@SuppressWarnings("SpringJavaInjectionPointsAutowiringInspection")
+@RequiredArgsConstructor
 public class DatabaseCleanupHook {
 
-    @Autowired
-    private TrainingRepository trainingRepository;
-    @Autowired
-    private TraineeRepository traineeRepository;
-    @Autowired
-    private TrainerRepository trainerRepository;
-    @Autowired
-    private UserRepository userRepository;
+    private final TrainingRepository trainingRepository;
+    private final TraineeRepository traineeRepository;
+    private final TrainerRepository trainerRepository;
+    private final UserRepository userRepository;
 
     @Before
     public void cleanDatabase() {

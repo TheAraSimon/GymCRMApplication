@@ -1,15 +1,11 @@
-package com.example.gymyou.cucumber;
+package com.example.gymyou.integration;
 
 import com.example.gymyou.GymyouApplication;
 import com.example.gymyou.client.messaging.WorkloadEventPublisher;
 import com.example.gymyou.client.trainerworkloadservice.TrainerWorkloadServiceClientAdapter;
-import com.example.gymyou.security.BruteForceProtector;
-import com.example.gymyou.security.GymyouUserDetailsService;
-import com.example.gymyou.security.JwtService;
 import io.cucumber.spring.CucumberContextConfiguration;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
-import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
@@ -29,19 +25,7 @@ import org.testcontainers.containers.PostgreSQLContainer;
 public class CucumberSpringConfiguration {
 
     @MockBean
-    private JwtService jwtService;
-
-    @MockBean
-    private GymyouUserDetailsService userDetailsService;
-
-    @MockBean
     private WorkloadEventPublisher workloadEventPublisher;
-
-    @MockBean
-    private AuthenticationManager authenticationManager;
-
-    @MockBean
-    private BruteForceProtector bruteForceProtector;
 
     @MockBean
     private TrainerWorkloadServiceClientAdapter trainerWorkloadServiceClientAdapter;

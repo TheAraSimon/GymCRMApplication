@@ -1,4 +1,4 @@
-package com.example.gymyou.cucumber.context;
+package com.example.gymyou.integration.context;
 
 import io.cucumber.spring.ScenarioScope;
 import lombok.Getter;
@@ -15,4 +15,10 @@ public class ScenarioContext {
     private ResponseEntity<String> response;
     private HttpHeaders headers;
     private Long trainingId;
+
+    private String registeredUsername;
+    private String registeredPassword;
+
+    private String authenticatedUsername;
+    private String authenticatedPassword;
 }

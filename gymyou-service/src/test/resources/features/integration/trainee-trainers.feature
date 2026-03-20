@@ -27,6 +27,9 @@ Feature: Trainee trainers management
     And the response should contain assigned trainers
       | Ara.Simon |
       | John.Doe  |
+    And trainee "George.Simon" should have assigned trainers in the database
+      | Ara.Simon |
+      | John.Doe  |
 
   Scenario: Clear trainee trainers successfully
     Given a trainee exists with username "George.Simon"
@@ -37,6 +40,7 @@ Feature: Trainee trainers management
       |           |
     Then the response status should be 200
     And the response should contain no assigned trainers
+    And trainee "George.Simon" should have no assigned trainers in the database
 
   Scenario: Update trainee trainers when trainee does not exist
     Given trainers exist with usernames
