@@ -56,7 +56,7 @@ class TrainerTrainingSummaryServiceTest {
     private TrainingMonthSummary monthSummary(int month, int duration) {
         return TrainingMonthSummary.builder()
                 .month(month)
-                .trainingsSummaryDuration(duration)
+                .trainingsSummaryDurationInMinutes(duration)
                 .build();
     }
 
@@ -98,7 +98,7 @@ class TrainerTrainingSummaryServiceTest {
         assertEquals(1, year.getMonths().size());
         TrainingMonthSummary month = year.getMonths().getFirst();
         assertEquals(3, month.getMonth());
-        assertEquals(45, month.getTrainingsSummaryDuration());
+        assertEquals(45, month.getTrainingsSummaryDurationInMinutes());
 
         verify(trainerTrainingSummaryRepository).findByTrainerUsername("trainer.u");
         verifyNoMoreInteractions(trainerTrainingSummaryRepository);
@@ -136,7 +136,7 @@ class TrainerTrainingSummaryServiceTest {
         assertEquals(1, savedTrainerTrainingSummaryDocument.getYears().size());
         assertEquals(2024, savedTrainerTrainingSummaryDocument.getYears().getFirst().getYear());
         assertEquals(1, savedTrainerTrainingSummaryDocument.getYears().getFirst().getMonths().size());
-        assertEquals(30, savedTrainerTrainingSummaryDocument.getYears().getFirst().getMonths().getFirst().getTrainingsSummaryDuration());
+        assertEquals(30, savedTrainerTrainingSummaryDocument.getYears().getFirst().getMonths().getFirst().getTrainingsSummaryDurationInMinutes());
     }
 
     @Test
@@ -168,7 +168,7 @@ class TrainerTrainingSummaryServiceTest {
         verify(trainerTrainingSummaryRepository).save(captor.capture());
 
         TrainerTrainingSummaryDocument savedTrainerTrainingSummaryDocument = captor.getValue();
-        assertEquals(120, savedTrainerTrainingSummaryDocument.getYears().getFirst().getMonths().getFirst().getTrainingsSummaryDuration());
+        assertEquals(120, savedTrainerTrainingSummaryDocument.getYears().getFirst().getMonths().getFirst().getTrainingsSummaryDurationInMinutes());
     }
 
     @Test
@@ -200,7 +200,7 @@ class TrainerTrainingSummaryServiceTest {
         verify(trainerTrainingSummaryRepository).save(captor.capture());
 
         TrainerTrainingSummaryDocument savedTrainerTrainingSummaryDocument = captor.getValue();
-        assertEquals(0, savedTrainerTrainingSummaryDocument.getYears().getFirst().getMonths().getFirst().getTrainingsSummaryDuration());
+        assertEquals(0, savedTrainerTrainingSummaryDocument.getYears().getFirst().getMonths().getFirst().getTrainingsSummaryDurationInMinutes());
     }
 
     @Test
@@ -272,15 +272,15 @@ class TrainerTrainingSummaryServiceTest {
         assertEquals(2024, y2024.getYear());
         assertEquals(2, y2024.getMonths().size());
         assertEquals(1, y2024.getMonths().get(0).getMonth());
-        assertEquals(120, y2024.getMonths().get(0).getTrainingSummaryDuration());
+        assertEquals(120, y2024.getMonths().get(0).getTrainingSummaryDurationInMinutes());
         assertEquals(2, y2024.getMonths().get(1).getMonth());
-        assertEquals(60, y2024.getMonths().get(1).getTrainingSummaryDuration());
+        assertEquals(60, y2024.getMonths().get(1).getTrainingSummaryDurationInMinutes());
 
         YearSummary y2025 = years.get(1);
         assertEquals(2025, y2025.getYear());
         assertEquals(1, y2025.getMonths().size());
         assertEquals(1, y2025.getMonths().getFirst().getMonth());
-        assertEquals(30, y2025.getMonths().getFirst().getTrainingSummaryDuration());
+        assertEquals(30, y2025.getMonths().getFirst().getTrainingSummaryDurationInMinutes());
 
         verify(trainerTrainingSummaryRepository).findByTrainerUsername("trainer.u");
         verifyNoMoreInteractions(trainerTrainingSummaryRepository);
