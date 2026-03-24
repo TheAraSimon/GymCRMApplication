@@ -16,5 +16,5 @@ public class TrainingMonthSummary {
 
     @NotNull
     @Min(0)
-    private Integer trainingsSummaryDuration;
+    private Integer trainingsSummaryDurationInMinutes;
 }

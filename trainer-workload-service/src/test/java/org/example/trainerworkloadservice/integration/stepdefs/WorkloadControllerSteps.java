@@ -49,7 +49,7 @@ public class WorkloadControllerSteps {
                                 .months(List.of(
                                         TrainingMonthSummary.builder()
                                                 .month(3)
-                                                .trainingsSummaryDuration(120)
+                                                .trainingsSummaryDurationInMinutes(120)
                                                 .build()
                                 ))
                                 .build()

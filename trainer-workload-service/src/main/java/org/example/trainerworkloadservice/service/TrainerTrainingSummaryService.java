@@ -58,13 +58,13 @@ public class TrainerTrainingSummaryService {
                 .orElseGet(() -> {
                     TrainingMonthSummary newMonth = TrainingMonthSummary.builder()
                             .month(monthValue)
-                            .trainingsSummaryDuration(0)
+                            .trainingsSummaryDurationInMinutes(0)
                             .build();
                     yearSummary.getMonths().add(newMonth);
                     return newMonth;
                 });
 
-        int currentDuration = monthSummary.getTrainingsSummaryDuration();
+        int currentDuration = monthSummary.getTrainingsSummaryDurationInMinutes();
         int eventDuration = workloadEventMessage.getTrainingDurationMinutes();
 
         if (eventDuration < 0) {
@@ -78,7 +78,7 @@ public class TrainerTrainingSummaryService {
             case DELETE -> (Math.max(0, currentDuration - eventDuration));
         };
 
-        monthSummary.setTrainingsSummaryDuration(newTotal);
+        monthSummary.setTrainingsSummaryDurationInMinutes(newTotal);
 
         trainerTrainingSummaryRepository.save(document);
     }
@@ -101,7 +101,7 @@ public class TrainerTrainingSummaryService {
                         y.getMonths().stream()
                                 .map(m -> new MonthSummary(
                                         m.getMonth(),
-                                        m.getTrainingsSummaryDuration()
+                                        m.getTrainingsSummaryDurationInMinutes()
                                 ))
                                 .toList()
                 ))

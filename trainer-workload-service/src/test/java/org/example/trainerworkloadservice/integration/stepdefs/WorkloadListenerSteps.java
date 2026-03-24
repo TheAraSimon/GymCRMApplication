@@ -73,7 +73,7 @@ public class WorkloadListenerSteps {
                             .findFirst()
                             .orElseThrow(() -> new AssertionError("Month " + month + " not found"));
 
-                    Assertions.assertEquals(minutes, monthSummary.getTrainingsSummaryDuration());
+                    Assertions.assertEquals(minutes, monthSummary.getTrainingsSummaryDurationInMinutes());
                 });
     }
 

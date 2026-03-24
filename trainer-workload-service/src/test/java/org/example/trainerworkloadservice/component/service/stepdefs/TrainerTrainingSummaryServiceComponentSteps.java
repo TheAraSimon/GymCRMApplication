@@ -44,7 +44,7 @@ public class TrainerTrainingSummaryServiceComponentSteps {
                                 .months(List.of(
                                         TrainingMonthSummary.builder()
                                                 .month(month)
-                                                .trainingsSummaryDuration(minutes)
+                                                .trainingsSummaryDurationInMinutes(minutes)
                                                 .build()
                                 ))
                                 .build()
@@ -85,7 +85,7 @@ public class TrainerTrainingSummaryServiceComponentSteps {
                 .findFirst()
                 .orElseThrow();
 
-        Assertions.assertEquals(minutes, monthSummary.getTrainingsSummaryDuration());
+        Assertions.assertEquals(minutes, monthSummary.getTrainingsSummaryDurationInMinutes());
     }
 
     private void applyEvent(String username, String date, int duration, ActionType actionType) {
