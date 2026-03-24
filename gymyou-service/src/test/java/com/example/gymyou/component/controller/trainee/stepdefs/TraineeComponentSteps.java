@@ -410,8 +410,6 @@ public class TraineeComponentSteps {
 
         when(traineeService.getTraineesTrainersList(traineeUsername)).thenReturn(assigned);
 
-        // Важно для сценария clear trainers:
-        // это существующие trainers, которые уже назначены trainee и поэтому должны считаться валидными.
         scenarioContext.setExistingTrainerUsernames(usernames);
     }
 
