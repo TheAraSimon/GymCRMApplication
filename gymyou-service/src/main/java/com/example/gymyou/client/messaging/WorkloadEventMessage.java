@@ -1,16 +1,24 @@
-package org.example.trainerworkloadservice.dto;
+package com.example.gymyou.client.messaging;
 
+import com.example.gymyou.client.trainerworkloadservice.dto.ActionType;
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
+import lombok.AllArgsConstructor;
 import lombok.Data;
+import lombok.NoArgsConstructor;
 
 import java.time.LocalDate;
 
 @Data
-@Schema(description = "Workload event request for trainer")
-public class WorkloadEventRequest {
+@NoArgsConstructor
+@AllArgsConstructor
+@Schema(description = "Workload event message for trainer")
+@JsonIgnoreProperties(ignoreUnknown = true)
+public class WorkloadEventMessage {
+
     @Schema(description = "Username")
     @NotBlank
     private String trainerUsername;

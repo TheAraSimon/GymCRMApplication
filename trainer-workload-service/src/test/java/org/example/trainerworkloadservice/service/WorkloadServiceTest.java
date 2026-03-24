@@ -1,7 +1,7 @@
 package org.example.trainerworkloadservice.service;
 
 import org.example.trainerworkloadservice.dto.MonthlyWorkloadResponse;
-import org.example.trainerworkloadservice.dto.WorkloadEventRequest;
+import org.example.trainerworkloadservice.dto.WorkloadEventMessage;
 import org.example.trainerworkloadservice.dto.YearSummary;
 import org.example.trainerworkloadservice.entity.TrainerEntity;
 import org.example.trainerworkloadservice.entity.TrainerMonthlySummaryEntity;
@@ -52,7 +52,7 @@ class WorkloadServiceTest {
 
     @Test
     void givenExistingTrainerAndNoSummary_whenApplyAdd_thenCreatesSummaryAndSaves() {
-        WorkloadEventRequest req = mock(WorkloadEventRequest.class);
+        WorkloadEventMessage req = mock(WorkloadEventMessage.class);
         when(req.getTrainerUsername()).thenReturn("trainer.u");
         when(req.getTrainerFirstName()).thenReturn("John");
         when(req.getTrainerLastName()).thenReturn("Doe");
@@ -96,7 +96,7 @@ class WorkloadServiceTest {
 
     @Test
     void givenMissingTrainer_whenApplyAdd_thenCreatesTrainerAndSaves() {
-        WorkloadEventRequest req = mock(WorkloadEventRequest.class);
+        WorkloadEventMessage req = mock(WorkloadEventMessage.class);
         when(req.getTrainerUsername()).thenReturn("new.u");
         when(req.getTrainerFirstName()).thenReturn("New");
         when(req.getTrainerLastName()).thenReturn("Trainer");
@@ -131,7 +131,7 @@ class WorkloadServiceTest {
 
     @Test
     void givenExistingSummary_whenApplyAdd_thenIncrementsTotal() {
-        WorkloadEventRequest req = mock(WorkloadEventRequest.class);
+        WorkloadEventMessage req = mock(WorkloadEventMessage.class);
         when(req.getTrainerUsername()).thenReturn("trainer.u");
         when(req.getTrainerFirstName()).thenReturn("John");
         when(req.getTrainerLastName()).thenReturn("Doe");
@@ -159,7 +159,7 @@ class WorkloadServiceTest {
 
     @Test
     void givenExistingSummary_whenApplyDelete_thenDecrementsButNotBelowZero() {
-        WorkloadEventRequest req = mock(WorkloadEventRequest.class);
+        WorkloadEventMessage req = mock(WorkloadEventMessage.class);
         when(req.getTrainerUsername()).thenReturn("trainer.u");
         when(req.getTrainerFirstName()).thenReturn("John");
         when(req.getTrainerLastName()).thenReturn("Doe");
@@ -187,7 +187,7 @@ class WorkloadServiceTest {
 
     @Test
     void givenNegativeDuration_whenApplyEvent_thenThrowsAndDoesNotSaveSummary() {
-        WorkloadEventRequest req = mock(WorkloadEventRequest.class);
+        WorkloadEventMessage req = mock(WorkloadEventMessage.class);
         when(req.getTrainerUsername()).thenReturn("trainer.u");
         when(req.getTrainerFirstName()).thenReturn("John");
         when(req.getTrainerLastName()).thenReturn("Doe");

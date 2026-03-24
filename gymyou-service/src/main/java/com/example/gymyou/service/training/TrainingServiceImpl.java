@@ -1,9 +1,10 @@
 package com.example.gymyou.service.training;
 
-import com.example.gymyou.client.trainerworkloadservice.ActionType;
+import com.example.gymyou.client.messaging.WorkloadEventPublisher;
+import com.example.gymyou.client.messaging.WorkloadEventMessage;
 import com.example.gymyou.client.trainerworkloadservice.TrainerWorkloadServiceClientAdapter;
+import com.example.gymyou.client.trainerworkloadservice.dto.ActionType;
 import com.example.gymyou.client.trainerworkloadservice.dto.MonthlyWorkloadResponse;
-import com.example.gymyou.client.trainerworkloadservice.dto.WorkloadEventRequest;
 import com.example.gymyou.entity.TraineeEntity;
 import com.example.gymyou.entity.TrainerEntity;
 import com.example.gymyou.entity.TrainingEntity;
@@ -22,9 +23,11 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.Arrays;
 import java.util.List;
+import java.util.UUID;
 
 @Service
 @Slf4j
@@ -35,6 +38,7 @@ public class TrainingServiceImpl implements TrainingService {
     private final TrainingRepository trainingRepository;
     private final TrainingEntityToTrainingMapper trainingEntityToTrainingMapper;
     private final TrainerWorkloadServiceClientAdapter trainerWorkloadServiceClientAdapter;
+    private final WorkloadEventPublisher workloadEventPublisher;
 
     @Override
     @Transactional
@@ -70,15 +74,17 @@ public class TrainingServiceImpl implements TrainingService {
 
         TrainingEntity savedTrainingEntity = trainingRepository.save(trainingEntity);
 
-        trainerWorkloadServiceClientAdapter.sendEvent(new WorkloadEventRequest(
-                trainerUsername,
-                trainerEntity.getFirstName(),
-                trainerEntity.getLastName(),
-                trainerEntity.isActive(),
-                trainingDate,
-                trainingDurationMinutes,
-                ActionType.ADD
-        ));
+        workloadEventPublisher.publish(new WorkloadEventMessage(
+                        trainerUsername,
+                        trainerEntity.getFirstName(),
+                        trainerEntity.getLastName(),
+                        trainerEntity.isActive(),
+                        trainingDate,
+                        trainingDurationMinutes,
+                        ActionType.ADD
+                ), UUID.randomUUID().toString(),
+                Instant.now().toString(),
+                TransactionContext.getOrCreateTransactionId());
 
         return trainingEntityToTrainingMapper.mapTrainingEntityToTraining(savedTrainingEntity);
     }
@@ -93,15 +99,17 @@ public class TrainingServiceImpl implements TrainingService {
                             String.format("Training not found for deleting training: %s", id));
                 });
 
-        trainerWorkloadServiceClientAdapter.sendEvent(new WorkloadEventRequest(
-                trainingEntity.getTrainer().getUsername(),
-                trainingEntity.getTrainer().getFirstName(),
-                trainingEntity.getTrainer().getLastName(),
-                trainingEntity.getTrainer().isActive(),
-                trainingEntity.getTrainingDate(),
-                trainingEntity.getTrainingDuration(),
-                ActionType.DELETE
-        ));
+        workloadEventPublisher.publish(new WorkloadEventMessage(
+                        trainingEntity.getTrainer().getUsername(),
+                        trainingEntity.getTrainer().getFirstName(),
+                        trainingEntity.getTrainer().getLastName(),
+                        trainingEntity.getTrainer().isActive(),
+                        trainingEntity.getTrainingDate(),
+                        trainingEntity.getTrainingDuration(),
+                        ActionType.DELETE
+                ), UUID.randomUUID().toString(),
+                Instant.now().toString(),
+                TransactionContext.getOrCreateTransactionId());
 
         log.info("txId={} [TrainingService] Deleting training '{}' for trainee={} trainer={}",
                 TransactionContext.getTransactionId(), trainingEntity.getTrainingName(),

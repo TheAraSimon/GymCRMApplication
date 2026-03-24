@@ -97,6 +97,7 @@ class TrainingControllerTest {
         assertEquals(type2, result.get(1).getName());
     }
 
+
     @Test
     void givenUsername_whenGetTrainerMonthlySummary_thenReturnsOkWithBody() {
         String username = "trainer.u";
