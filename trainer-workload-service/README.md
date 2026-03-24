@@ -1,6 +1,6 @@
 # Trainer Workload Service
 
-Trainer workload aggregation service built with Spring Boot, Spring Data JPA, H2, Spring Security, 
+Trainer workload aggregation service built with Spring Boot, Spring Data JPA, MongoDB, Spring Security, 
 ActiveMQ message broker and unit tests.
 
 ---
@@ -31,7 +31,7 @@ Domain features:
 - Spring Boot 3
 - Spring Web (REST)
 - Spring Data JPA + Hibernate
-- H2
+- MongoDB
 - Spring Boot Actuator + Micrometer + Prometheus
 - JUnit 5 + Mockito
 - Lombok
@@ -111,7 +111,27 @@ JUnit 5 + Mockito
 
 ## Configuration
 
-- Main configuration: src/main/resources/application.properties
+### Eureka (Service Discovery)
+
+Trainer Workload Service registers itself in Discovery Service.
+
+### Database Setup. Start MongoDB (example for running as docker container is below)
+
+```bash
+docker run -d \
+  --name mongodb \
+  -p 27017:27017 \
+  -e MONGO_INITDB_ROOT_USERNAME=trainer_workload \
+  -e MONGO_INITDB_ROOT_PASSWORD=trainer_workload_password \
+  mongo
+```
+
+### Start ActiveMQ message broker
+
+### Properties
+
+All relevant properties are in:
+src/main/resources/application.properties
 
 ## Run
 

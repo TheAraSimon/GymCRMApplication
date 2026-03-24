@@ -179,8 +179,6 @@ GymYou registers itself in Discovery Service.
 
 ### Database Setup. Start PostgreSQL (example for dev profile, Docker)
 
-### Start ActiveMQ message broker
-
 ```bash
 docker run --name gymyou-postgres \
   -e POSTGRES_USER=gymyou_dev \
@@ -189,6 +187,8 @@ docker run --name gymyou-postgres \
   -p 5432:5432 \
   -d postgres:16
 ```
+
+### Start ActiveMQ message broker
 
 ### Properties
 
