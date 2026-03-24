@@ -250,15 +250,15 @@ class WorkloadServiceTest {
         assertEquals(2024, y2024.getYear());
         assertEquals(2, y2024.getMonths().size());
         assertEquals(1, y2024.getMonths().get(0).getMonth());
-        assertEquals(120, y2024.getMonths().get(0).getTrainingSummaryDuration());
+        assertEquals(120, y2024.getMonths().get(0).getTrainingSummaryDurationInMinutes());
         assertEquals(2, y2024.getMonths().get(1).getMonth());
-        assertEquals(60, y2024.getMonths().get(1).getTrainingSummaryDuration());
+        assertEquals(60, y2024.getMonths().get(1).getTrainingSummaryDurationInMinutes());
 
         YearSummary y2025 = years.get(1);
         assertEquals(2025, y2025.getYear());
         assertEquals(1, y2025.getMonths().size());
         assertEquals(1, y2025.getMonths().getFirst().getMonth());
-        assertEquals(30, y2025.getMonths().getFirst().getTrainingSummaryDuration());
+        assertEquals(30, y2025.getMonths().getFirst().getTrainingSummaryDurationInMinutes());
 
         verify(trainerRepository).findById("trainer.u");
         verify(trainerMonthlySummaryRepository).findYearMonthTotals("trainer.u");
