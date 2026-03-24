@@ -12,5 +12,6 @@ public class MonthSummary {
     private Integer month;
 
     @Schema(description = "Training summary duration")
-    private Integer trainingSummaryDuration;
+    private Integer trainingSummaryDurationInMinutes;
 }
+
