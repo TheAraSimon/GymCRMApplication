@@ -152,6 +152,6 @@ public class GymyouTestDataHelper {
         if (value == null || value.isBlank()) {
             return value;
         }
-        return Character.toUpperCase(value.charAt(0)) + value.substring(1).toLowerCase();
+        return String.format("%s%s", Character.toUpperCase(value.charAt(0)), value.substring(1).toLowerCase());
     }
 }

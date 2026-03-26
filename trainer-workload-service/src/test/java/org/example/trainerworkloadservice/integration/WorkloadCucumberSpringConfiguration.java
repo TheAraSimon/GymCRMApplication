@@ -44,7 +44,7 @@ public class WorkloadCucumberSpringConfiguration {
         registry.add("spring.data.mongodb.uri", mongo::getReplicaSetUrl);
         registry.add(
                 "spring.activemq.broker-url",
-                () -> "tcp://" + activeMq.getHost() + ":" + activeMq.getMappedPort(61616)
+                () -> String.format("tcp://%s:%s", activeMq.getHost(), activeMq.getMappedPort(61616))
         );
     }
 }

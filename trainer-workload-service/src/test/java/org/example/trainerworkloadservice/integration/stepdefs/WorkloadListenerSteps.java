@@ -61,17 +61,17 @@ public class WorkloadListenerSteps {
                 .pollInterval(Duration.ofMillis(200))
                 .untilAsserted(() -> {
                     TrainerTrainingSummaryDocument doc = repository.findByTrainerUsername(username)
-                            .orElseThrow(() -> new AssertionError("Trainer summary not found for " + username));
+                            .orElseThrow(() -> new AssertionError(String.format("Trainer summary not found for %s", username)));
 
                     TrainingYearSummary yearSummary = doc.getYears().stream()
                             .filter(y -> y.getYear().equals(year))
                             .findFirst()
-                            .orElseThrow(() -> new AssertionError("Year " + year + " not found"));
+                            .orElseThrow(() -> new AssertionError(String.format("Year %s not found", year)));
 
                     TrainingMonthSummary monthSummary = yearSummary.getMonths().stream()
                             .filter(m -> m.getMonth().equals(month))
                             .findFirst()
-                            .orElseThrow(() -> new AssertionError("Month " + month + " not found"));
+                            .orElseThrow(() -> new AssertionError(String.format("Month %s not found", month)));
 
                     Assertions.assertEquals(minutes, monthSummary.getTrainingsSummaryDurationInMinutes());
                 });

@@ -118,7 +118,7 @@ class UserServiceImplTest {
 
         assertEquals(10, password.length());
         for (char c : password.toCharArray()) {
-            assertTrue(valid.contains(c), "Invalid char found: " + c);
+            assertTrue(valid.contains(c), String.format("Invalid char found: %s", c));
         }
     }
 

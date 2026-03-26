@@ -70,7 +70,7 @@ public class GymyouCommonSteps extends AbstractGymyouIntegrationSteps {
         Assertions.assertEquals(
                 HttpStatus.OK,
                 loginResponse.getStatusCode(),
-                "Expected login to succeed for username " + username
+                String.format("Expected login to succeed for username %s", username)
         );
 
         String authorization = loginResponse.getHeaders().getFirst(HttpHeaders.AUTHORIZATION);

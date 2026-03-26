@@ -240,6 +240,6 @@ public class AuthComponentSteps {
     }
 
     private String buildUrl(String path) {
-        return "http://localhost:" + port + path;
+        return String.format("http://localhost:%s%s", port, path);
     }
 }

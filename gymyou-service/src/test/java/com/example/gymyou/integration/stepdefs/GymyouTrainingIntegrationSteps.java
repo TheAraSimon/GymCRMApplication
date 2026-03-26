@@ -180,14 +180,14 @@ public class GymyouTrainingIntegrationSteps extends AbstractGymyouIntegrationSte
 
     @When("the client deletes training with id {long}")
     public void theClientDeletesTrainingWithId(Long id) {
-        sendDelete("/api/trainings/" + id);
+        sendDelete(String.format("/api/trainings/%s", id));
     }
 
     @When("the client deletes the existing training")
     public void theClientDeletesTheExistingTraining() {
         Long trainingId = scenarioContext.getTrainingId();
         Assertions.assertNotNull(trainingId, "Training id should be stored in scenario context");
-        sendDelete("/api/trainings/" + trainingId);
+        sendDelete(String.format("/api/trainings/%s", trainingId));
     }
 
     @And("a delete workload event should be published")
@@ -220,7 +220,7 @@ public class GymyouTrainingIntegrationSteps extends AbstractGymyouIntegrationSte
         for (TrainingTypeName typeName : TrainingTypeName.values()) {
             Assertions.assertTrue(
                     body.contains(typeName.name()),
-                    "Response body should contain training type: " + typeName.name()
+                    String.format("Response body should contain training type: %s", typeName.name())
             );
         }
     }
@@ -239,7 +239,7 @@ public class GymyouTrainingIntegrationSteps extends AbstractGymyouIntegrationSte
 
     @When("the client requests training summary for trainer {string}")
     public void theClientRequestsTrainingSummaryForTrainer(String username) {
-        sendGet("/api/trainings/summary/" + username);
+        sendGet(String.format("/api/trainings/summary/%s", username));
     }
 
     @And("the response should contain monthly workload summary for trainer {string}")

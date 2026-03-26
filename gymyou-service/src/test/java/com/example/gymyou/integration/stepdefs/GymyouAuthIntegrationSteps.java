@@ -86,7 +86,7 @@ public class GymyouAuthIntegrationSteps extends AbstractGymyouIntegrationSteps {
         String newPassword = "newPass123";
 
         TrainerEntity trainer = trainerRepository.findByUsername(username)
-                .orElseThrow(() -> new AssertionError("User not found: " + username));
+                .orElseThrow(() -> new AssertionError(String.format("User not found: %s", username)));
 
         Assertions.assertTrue(
                 passwordEncoder.matches(newPassword, trainer.getPassword()),

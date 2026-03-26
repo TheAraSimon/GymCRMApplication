@@ -64,13 +64,13 @@ public class GymyouTraineeIntegrationSteps extends AbstractGymyouIntegrationStep
 
     @Given("a trainee exists with first name {string} and last name {string}")
     public void aTraineeExistsWithFirstNameAndLastName(String firstName, String lastName) {
-        String username = gymyouTestDataHelper.capitalize(firstName) + "." + gymyouTestDataHelper.capitalize(lastName);
+        String username = String.format("%s.%s", gymyouTestDataHelper.capitalize(firstName), gymyouTestDataHelper.capitalize(lastName));
         gymyouTestDataHelper.ensureTraineeExists(username, firstName, lastName, true);
     }
 
     @When("the client requests trainee profile for username {string}")
     public void theClientRequestsTraineeProfileForUsername(String username) {
-        sendGet("/api/trainees/" + username);
+        sendGet(String.format("/api/trainees/%s", username));
     }
 
     @And("the response should contain trainee profile data")
@@ -100,7 +100,7 @@ public class GymyouTraineeIntegrationSteps extends AbstractGymyouIntegrationStep
                 }
                 """;
 
-        sendPut("/api/trainees/" + username, body);
+        sendPut(String.format("/api/trainees/%s", username), body);
     }
 
     @When("the client sends an invalid trainee update request for username {string}")
@@ -115,7 +115,7 @@ public class GymyouTraineeIntegrationSteps extends AbstractGymyouIntegrationStep
                 }
                 """;
 
-        sendPut("/api/trainees/" + username, body);
+        sendPut(String.format("/api/trainees/%s", username), body);
     }
 
     @And("the response should contain updated trainee data for username {string}")
@@ -128,7 +128,7 @@ public class GymyouTraineeIntegrationSteps extends AbstractGymyouIntegrationStep
 
     @When("the client deletes trainee profile for username {string}")
     public void theClientDeletesTraineeProfileForUsername(String username) {
-        sendDelete("/api/trainees/" + username);
+        sendDelete(String.format("/api/trainees/%s", username));
     }
 
     @When("the client sends activation request with active {string} for trainee {string}")
@@ -139,7 +139,7 @@ public class GymyouTraineeIntegrationSteps extends AbstractGymyouIntegrationStep
                 }
                 """.formatted(active);
 
-        sendPatch("/api/trainees/" + username + "/activation", body);
+        sendPatch(String.format("/api/trainees/%s/activation", username), body);
     }
 
     @When("the client sends a valid trainee registration request")
@@ -223,7 +223,7 @@ public class GymyouTraineeIntegrationSteps extends AbstractGymyouIntegrationStep
 
     @When("the client requests not assigned trainers for trainee {string}")
     public void theClientRequestsNotAssignedTrainersForTrainee(String traineeUsername) {
-        sendGet("/api/trainees/" + traineeUsername + "/trainers/not-assigned");
+        sendGet(String.format("/api/trainees/%s/trainers/not-assigned", traineeUsername));
     }
 
     @And("the response should contain not assigned trainers")
@@ -270,7 +270,7 @@ public class GymyouTraineeIntegrationSteps extends AbstractGymyouIntegrationStep
                 .toList();
 
         String usernamesJson = filtered.stream()
-                .map(u -> "\"" + u + "\"")
+                .map(u -> String.format("\"%s\"", u))
                 .collect(Collectors.joining(","));
 
         String body = """
@@ -279,7 +279,7 @@ public class GymyouTraineeIntegrationSteps extends AbstractGymyouIntegrationStep
                 }
                 """.formatted(usernamesJson);
 
-        sendPut("/api/trainees/" + traineeUsername + "/trainers", body);
+        sendPut(String.format("/api/trainees/%s/trainers", traineeUsername), body);
     }
 
     @And("the response should contain assigned trainers")
@@ -289,7 +289,7 @@ public class GymyouTraineeIntegrationSteps extends AbstractGymyouIntegrationStep
 
         for (String username : normalizeSingleColumnTable(dataTable)) {
             if (!username.isBlank()) {
-                Assertions.assertTrue(body.contains(username), "Body should contain trainer " + username);
+                Assertions.assertTrue(body.contains(username), String.format("Body should contain trainer %s", username));
             }
         }
     }
@@ -306,7 +306,7 @@ public class GymyouTraineeIntegrationSteps extends AbstractGymyouIntegrationStep
                 compact.contains("[]") ||
                         compact.contains("\"trainers\":[]") ||
                         compact.contains("\"trainerProfileSummaryResponseSet\":[]"),
-                "Expected empty assigned trainers list but got: " + compact
+                String.format("Expected empty assigned trainers list but got: %s", compact)
         );
     }
 
@@ -323,32 +323,32 @@ public class GymyouTraineeIntegrationSteps extends AbstractGymyouIntegrationStep
 
     @When("the client requests trainings for trainee {string} without filters")
     public void theClientRequestsTrainingsForTraineeWithoutFilters(String traineeUsername) {
-        sendGet("/api/trainees/" + traineeUsername + "/trainings");
+        sendGet(String.format("/api/trainees/%s/trainings", traineeUsername));
     }
 
     @When("the client requests trainings for trainee {string} from {string} to {string}")
     public void theClientRequestsTrainingsForTraineeFromTo(String traineeUsername, String from, String to) {
-        sendGet("/api/trainees/" + traineeUsername + "/trainings?from=" + from + "&to=" + to);
+        sendGet(String.format("/api/trainees/%s/trainings?from=%s&to=%s", traineeUsername, from, to));
     }
 
     @When("the client requests trainings for trainee {string} with trainer name {string}")
     public void theClientRequestsTrainingsForTraineeWithTrainerName(String traineeUsername, String trainerName) {
-        sendGet("/api/trainees/" + traineeUsername + "/trainings?trainerName=" + trainerName);
+        sendGet(String.format("/api/trainees/%s/trainings?trainerName=%s", traineeUsername, trainerName));
     }
 
     @When("the client requests trainings for trainee {string} with training type {string}")
     public void theClientRequestsTrainingsForTraineeWithTrainingType(String traineeUsername, String trainingType) {
-        sendGet("/api/trainees/" + traineeUsername + "/trainings?trainingType=" + trainingType);
+        sendGet(String.format("/api/trainees/%s/trainings?trainingType=%s", traineeUsername, trainingType));
     }
 
     @When("the client requests trainings for trainee {string} with invalid from date")
     public void theClientRequestsTrainingsForTraineeWithInvalidFromDate(String traineeUsername) {
-        sendGet("/api/trainees/" + traineeUsername + "/trainings?from=invalid-date");
+        sendGet(String.format("/api/trainees/%s/trainings?from=invalid-date", traineeUsername));
     }
 
     @When("the client requests trainings for trainee {string} with invalid training type")
     public void theClientRequestsTrainingsForTraineeWithInvalidTrainingType(String traineeUsername) {
-        sendGet("/api/trainees/" + traineeUsername + "/trainings?trainingType=INVALID_TYPE");
+        sendGet(String.format("/api/trainees/%s/trainings?trainingType=INVALID_TYPE", traineeUsername));
     }
 
     @And("the response should contain trainee trainings list")
@@ -396,7 +396,7 @@ public class GymyouTraineeIntegrationSteps extends AbstractGymyouIntegrationStep
     @And("the trainee {string} should be updated in the database")
     public void theTraineeShouldBeUpdatedInTheDatabase(String username) {
         TraineeEntity trainee = traineeRepository.findByUsername(username)
-                .orElseThrow(() -> new AssertionError("Trainee not found: " + username));
+                .orElseThrow(() -> new AssertionError(String.format("Trainee not found: %s", username)));
 
         Assertions.assertEquals("George", trainee.getFirstName());
         Assertions.assertEquals("Simon", trainee.getLastName());
@@ -408,21 +408,21 @@ public class GymyouTraineeIntegrationSteps extends AbstractGymyouIntegrationStep
     public void traineeShouldNotExistInTheDatabase(String username) {
         Assertions.assertTrue(
                 traineeRepository.findByUsername(username).isEmpty(),
-                "Trainee should be deleted: " + username
+                String.format("Trainee should be deleted: %s", username)
         );
     }
 
     @And("trainee {string} should be active in the database")
     public void traineeShouldBeActiveInTheDatabase(String username) {
         TraineeEntity trainee = traineeRepository.findByUsername(username)
-                .orElseThrow(() -> new AssertionError("Trainee not found: " + username));
+                .orElseThrow(() -> new AssertionError(String.format("Trainee not found: %s", username)));
         Assertions.assertTrue(trainee.isActive());
     }
 
     @And("trainee {string} should be inactive in the database")
     public void traineeShouldBeInactiveInTheDatabase(String username) {
         TraineeEntity trainee = traineeRepository.findByUsername(username)
-                .orElseThrow(() -> new AssertionError("Trainee not found: " + username));
+                .orElseThrow(() -> new AssertionError(String.format("Trainee not found: %s", username)));
         Assertions.assertFalse(trainee.isActive());
     }
 
@@ -439,7 +439,7 @@ public class GymyouTraineeIntegrationSteps extends AbstractGymyouIntegrationStep
         scenarioContext.setRegisteredPassword(password);
 
         TraineeEntity trainee = traineeRepository.findByUsername(username)
-                .orElseThrow(() -> new AssertionError("Registered trainee not found: " + username));
+                .orElseThrow(() -> new AssertionError(String.format("Registered trainee not found: %s", username)));
 
         Assertions.assertEquals(username, trainee.getUsername());
         Assertions.assertNotNull(trainee.getPassword());
@@ -449,7 +449,7 @@ public class GymyouTraineeIntegrationSteps extends AbstractGymyouIntegrationStep
     @And("trainee {string} should have assigned trainers in the database")
     public void traineeShouldHaveAssignedTrainersInTheDatabase(String traineeUsername, DataTable dataTable) {
         TraineeEntity trainee = traineeRepository.findWithTrainersByUsername(traineeUsername)
-                .orElseThrow(() -> new AssertionError("Trainee not found: " + traineeUsername));
+                .orElseThrow(() -> new AssertionError(String.format("Trainee not found: %s", traineeUsername)));
 
         List<String> actual = trainee.getTrainers().stream()
                 .map(TrainerEntity::getUsername)
@@ -467,7 +467,7 @@ public class GymyouTraineeIntegrationSteps extends AbstractGymyouIntegrationStep
     @And("trainee {string} should have no assigned trainers in the database")
     public void traineeShouldHaveNoAssignedTrainersInTheDatabase(String traineeUsername) {
         TraineeEntity trainee = traineeRepository.findWithTrainersByUsername(traineeUsername)
-                .orElseThrow(() -> new AssertionError("Trainee not found: " + traineeUsername));
+                .orElseThrow(() -> new AssertionError(String.format("Trainee not found: %s", traineeUsername)));
 
         Assertions.assertTrue(trainee.getTrainers().isEmpty(), "Expected no assigned trainers");
     }
@@ -482,7 +482,7 @@ public class GymyouTraineeIntegrationSteps extends AbstractGymyouIntegrationStep
 
         Assertions.assertTrue(
                 compact.contains("[]"),
-                "Expected empty trainings list but got: " + compact
+                String.format("Expected empty trainings list but got: %s", compact)
         );
     }
 

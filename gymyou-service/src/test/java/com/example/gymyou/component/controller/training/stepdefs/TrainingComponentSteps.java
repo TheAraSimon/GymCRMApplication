@@ -226,7 +226,7 @@ public class TrainingComponentSteps {
     @When("the client deletes the existing training")
     public void theClientDeletesTheExistingTraining() {
         Long trainingId = scenarioContext.getExistingTrainingId();
-        sendDelete("/api/trainings/" + trainingId);
+        sendDelete(String.format("/api/trainings/%s", trainingId));
     }
 
     @When("the client deletes training with id {long}")
@@ -235,7 +235,7 @@ public class TrainingComponentSteps {
                 .when(trainingService)
                 .delete(trainingId);
 
-        sendDelete("/api/trainings/" + trainingId);
+        sendDelete(String.format("/api/trainings/%s", trainingId));
     }
 
     @When("the client requests training types")
@@ -293,7 +293,7 @@ public class TrainingComponentSteps {
         HttpEntity<Void> entity = new HttpEntity<>(scenarioContext.getHeaders());
 
         ResponseEntity<MonthlyWorkloadResponse> response = restTemplate.exchange(
-                buildUrl("/api/trainings/summary/" + username),
+                buildUrl(String.format("/api/trainings/summary/%s", username)),
                 HttpMethod.GET,
                 entity,
                 MonthlyWorkloadResponse.class
@@ -398,6 +398,6 @@ public class TrainingComponentSteps {
     }
 
     private String buildUrl(String path) {
-        return "http://localhost:" + port + path;
+        return String.format("http://localhost:%s%s", port, path);
     }
 }

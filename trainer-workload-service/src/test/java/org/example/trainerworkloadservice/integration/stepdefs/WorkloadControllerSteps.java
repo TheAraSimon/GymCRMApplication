@@ -67,7 +67,7 @@ public class WorkloadControllerSteps {
         HttpEntity<Void> entity = new HttpEntity<>(headers);
 
         ResponseEntity<String> response = restTemplate.exchange(
-                "http://localhost:" + port + "/api/workload/summary/" + username,
+                String.format("http://localhost:%s/api/workload/summary/%s", port, username),
                 HttpMethod.GET,
                 entity,
                 String.class
@@ -81,7 +81,7 @@ public class WorkloadControllerSteps {
         HttpEntity<Void> entity = new HttpEntity<>(new HttpHeaders());
 
         ResponseEntity<String> response = restTemplate.exchange(
-                "http://localhost:" + port + "/api/workload/summary/" + username,
+                String.format("http://localhost:%s/api/workload/summary/%s", port, username),
                 HttpMethod.GET,
                 entity,
                 String.class
@@ -98,7 +98,7 @@ public class WorkloadControllerSteps {
         HttpEntity<Void> entity = new HttpEntity<>(headers);
 
         ResponseEntity<String> response = restTemplate.exchange(
-                "http://localhost:" + port + "/api/workload/summary/" + username,
+                String.format("http://localhost:%s/api/workload/summary/%s", port, username),
                 HttpMethod.GET,
                 entity,
                 String.class

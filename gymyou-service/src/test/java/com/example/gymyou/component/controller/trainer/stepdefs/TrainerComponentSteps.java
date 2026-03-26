@@ -137,7 +137,7 @@ public class TrainerComponentSteps {
 
     @Given("a trainer exists with first name {string} and last name {string}")
     public void aTrainerExistsWithFirstNameAndLastName(String firstName, String lastName) {
-        String username = firstName + "." + lastName;
+        String username = String.format("%s.%s", firstName, lastName);
 
         when(trainerService.getTrainerByUsername(username)).thenReturn(buildTrainer(
                 username,
@@ -155,7 +155,7 @@ public class TrainerComponentSteps {
                     .thenThrow(new TrainerNotFoundException("Trainer not found"));
         }
 
-        sendGet("/api/trainers/" + username);
+        sendGet(String.format("/api/trainers/%s", username));
     }
 
     @When("the client sends a valid trainer update request for username {string}")
@@ -189,7 +189,7 @@ public class TrainerComponentSteps {
             ));
         }
 
-        sendPut("/api/trainers/" + username, body);
+        sendPut(String.format("/api/trainers/%s", username), body);
     }
 
     @When("the client sends an invalid trainer update request for username {string}")
@@ -203,7 +203,7 @@ public class TrainerComponentSteps {
                 }
                 """;
 
-        sendPut("/api/trainers/" + username, body);
+        sendPut(String.format("/api/trainers/%s", username), body);
     }
 
     @And("the response should contain trainer profile data")
@@ -250,7 +250,7 @@ public class TrainerComponentSteps {
             }
         }
 
-        sendPatch("/api/trainers/" + username + "/activation", body);
+        sendPatch(String.format("/api/trainers/%s/activation", username), body);
     }
 
     @When("the client sends a valid trainer registration request")
@@ -293,7 +293,7 @@ public class TrainerComponentSteps {
                 ArgumentMatchers.eq(lastName),
                 ArgumentMatchers.eq(TrainingTypeName.FITNESS)
         )).thenReturn(buildTrainer(
-                firstName + "." + lastName + "1",
+                String.format("%s.%s1", firstName, lastName),
                 firstName,
                 lastName,
                 true,
@@ -436,22 +436,22 @@ public class TrainerComponentSteps {
             )).thenReturn(List.of());
         }
 
-        sendGet("/api/trainers/" + trainerUsername + "/trainings");
+        sendGet(String.format("/api/trainers/%s/trainings", trainerUsername));
     }
 
     @When("the client requests trainings for trainer {string} from {string} to {string}")
     public void theClientRequestsTrainingsForTrainerFromTo(String trainerUsername, String from, String to) {
-        sendGet("/api/trainers/" + trainerUsername + "/trainings?from=" + from + "&to=" + to);
+        sendGet(String.format("/api/trainers/%s/trainings?from=%s&to=%s", trainerUsername, from, to));
     }
 
     @When("the client requests trainings for trainer {string} with trainee name {string}")
     public void theClientRequestsTrainingsForTrainerWithTraineeName(String trainerUsername, String traineeName) {
-        sendGet("/api/trainers/" + trainerUsername + "/trainings?traineeName=" + traineeName);
+        sendGet(String.format("/api/trainers/%s/trainings?traineeName=%s", trainerUsername, traineeName));
     }
 
     @When("the client requests trainings for trainer {string} with invalid from date")
     public void theClientRequestsTrainingsForTrainerWithInvalidFromDate(String trainerUsername) {
-        sendGet("/api/trainers/" + trainerUsername + "/trainings?from=invalid-date");
+        sendGet(String.format("/api/trainers/%s/trainings?from=invalid-date", trainerUsername));
     }
 
     @And("the response should contain trainer trainings list")
@@ -596,6 +596,6 @@ public class TrainerComponentSteps {
     }
 
     private String buildUrl(String path) {
-        return "http://localhost:" + port + path;
+        return String.format("http://localhost:%s%s", port, path);
     }
 }

@@ -36,7 +36,7 @@ public class GlobalExceptionHandler {
         String message = ex.getBindingResult()
                 .getFieldErrors()
                 .stream()
-                .map(fieldError -> fieldError.getField() + ": " + fieldError.getDefaultMessage())
+                .map(fieldError -> String.format("%s: %s", fieldError.getField(), fieldError.getDefaultMessage()))
                 .collect(Collectors.joining("; "));
 
         ApiErrorResponse apiErrorResponseBody = new ApiErrorResponse(
@@ -205,7 +205,7 @@ public class GlobalExceptionHandler {
                 Instant.now(),
                 HttpStatus.INTERNAL_SERVER_ERROR.value(),
                 HttpStatus.INTERNAL_SERVER_ERROR.getReasonPhrase(),
-                "Internal server error: " + ex.getMessage(),
+                String.format("Internal server error: %s", ex.getMessage()),
                 request.getRequestURI()
         );
 

@@ -150,7 +150,7 @@ public class TraineeComponentSteps {
 
     @Given("a trainee exists with first name {string} and last name {string}")
     public void aTraineeExistsWithFirstNameAndLastName(String firstName, String lastName) {
-        String username = firstName + "." + lastName;
+        String username = String.format("%s.%s", firstName, lastName);
 
         when(traineeService.getTraineeByUsername(username)).thenReturn(buildTrainee(
                 username,
@@ -169,7 +169,7 @@ public class TraineeComponentSteps {
                     .thenThrow(new TraineeNotFoundException("Trainee not found"));
         }
 
-        sendGet("/api/trainees/" + username);
+        sendGet(String.format("/api/trainees/%s", username));
     }
 
     @When("the client sends a valid trainee update request for username {string}")
@@ -207,7 +207,7 @@ public class TraineeComponentSteps {
             ));
         }
 
-        sendPut("/api/trainees/" + username, body);
+        sendPut(String.format("/api/trainees/%s", username), body);
     }
 
     @When("the client sends an invalid trainee update request for username {string}")
@@ -222,7 +222,7 @@ public class TraineeComponentSteps {
                 }
                 """;
 
-        sendPut("/api/trainees/" + username, body);
+        sendPut(String.format("/api/trainees/%s", username), body);
     }
 
     @When("the client deletes trainee profile for username {string}")
@@ -235,7 +235,7 @@ public class TraineeComponentSteps {
             doNothing().when(traineeService).deleteByUsername(username);
         }
 
-        sendDelete("/api/trainees/" + username);
+        sendDelete(String.format("/api/trainees/%s", username));
     }
 
     @When("the client sends activation request with active {string} for trainee {string}")
@@ -266,7 +266,7 @@ public class TraineeComponentSteps {
             }
         }
 
-        sendPatch("/api/trainees/" + username + "/activation", body);
+        sendPatch(String.format("/api/trainees/%s/activation", username), body);
     }
 
     @And("the response should contain trainee profile data")
@@ -330,7 +330,7 @@ public class TraineeComponentSteps {
                 ArgumentMatchers.eq(LocalDate.of(2000, 1, 1)),
                 ArgumentMatchers.eq("Yerevan")
         )).thenReturn(buildTrainee(
-                firstName + "." + lastName + "1",
+                String.format("%s.%s1", firstName, lastName),
                 firstName,
                 lastName,
                 true,
@@ -415,7 +415,7 @@ public class TraineeComponentSteps {
 
     @When("the client requests not assigned trainers for trainee {string}")
     public void theClientRequestsNotAssignedTrainersForTrainee(String traineeUsername) {
-        sendGet("/api/trainees/" + traineeUsername + "/trainers/not-assigned");
+        sendGet(String.format("/api/trainees/%s/trainers/not-assigned", traineeUsername));
     }
 
     @When("the client updates trainers for trainee {string} with usernames")
@@ -427,7 +427,7 @@ public class TraineeComponentSteps {
                 .toList();
 
         String usernamesJson = usernames.stream()
-                .map(u -> "\"" + u + "\"")
+                .map(u -> String.format("\"%s\"", u))
                 .collect(Collectors.joining(","));
 
         String body = """
@@ -479,7 +479,7 @@ public class TraineeComponentSteps {
             when(traineeService.getTraineesTrainersList(traineeUsername)).thenReturn(updated);
         }
 
-        sendPut("/api/trainees/" + traineeUsername + "/trainers", body);
+        sendPut(String.format("/api/trainees/%s/trainers", traineeUsername), body);
     }
 
     @And("the response should contain not assigned trainers")
@@ -496,7 +496,7 @@ public class TraineeComponentSteps {
 
         for (String username : normalizeSingleColumnTable(dataTable)) {
             if (!username.isBlank() && !"[empty]".equalsIgnoreCase(username)) {
-                Assertions.assertTrue(body.contains(username), "Body should contain trainer " + username);
+                Assertions.assertTrue(body.contains(username), String.format("Body should contain trainer %s", username));
             }
         }
     }
@@ -511,7 +511,7 @@ public class TraineeComponentSteps {
 
         Assertions.assertTrue(
                 compact.contains("[]"),
-                "Expected empty assigned trainers list but got: " + compact
+                String.format("Expected empty assigned trainers list but got: %s", compact)
         );
     }
 
@@ -617,32 +617,32 @@ public class TraineeComponentSteps {
 
     @When("the client requests trainings for trainee {string} without filters")
     public void theClientRequestsTrainingsForTraineeWithoutFilters(String traineeUsername) {
-        sendGet("/api/trainees/" + traineeUsername + "/trainings");
+        sendGet(String.format("/api/trainees/%s/trainings", traineeUsername));
     }
 
     @When("the client requests trainings for trainee {string} from {string} to {string}")
     public void theClientRequestsTrainingsForTraineeFromTo(String traineeUsername, String from, String to) {
-        sendGet("/api/trainees/" + traineeUsername + "/trainings?from=" + from + "&to=" + to);
+        sendGet(String.format("/api/trainees/%s/trainings?from=%s&to=%s", traineeUsername, from, to));
     }
 
     @When("the client requests trainings for trainee {string} with trainer name {string}")
     public void theClientRequestsTrainingsForTraineeWithTrainerName(String traineeUsername, String trainerName) {
-        sendGet("/api/trainees/" + traineeUsername + "/trainings?trainerName=" + trainerName);
+        sendGet(String.format("/api/trainees/%s/trainings?trainerName=%s", traineeUsername, trainerName));
     }
 
     @When("the client requests trainings for trainee {string} with training type {string}")
     public void theClientRequestsTrainingsForTraineeWithTrainingType(String traineeUsername, String trainingType) {
-        sendGet("/api/trainees/" + traineeUsername + "/trainings?trainingType=" + trainingType);
+        sendGet(String.format("/api/trainees/%s/trainings?trainingType=%s", traineeUsername, trainingType));
     }
 
     @When("the client requests trainings for trainee {string} with invalid from date")
     public void theClientRequestsTrainingsForTraineeWithInvalidFromDate(String traineeUsername) {
-        sendGet("/api/trainees/" + traineeUsername + "/trainings?from=invalid-date");
+        sendGet(String.format("/api/trainees/%s/trainings?from=invalid-date", traineeUsername));
     }
 
     @When("the client requests trainings for trainee {string} with invalid training type")
     public void theClientRequestsTrainingsForTraineeWithInvalidTrainingType(String traineeUsername) {
-        sendGet("/api/trainees/" + traineeUsername + "/trainings?trainingType=INVALID_TYPE");
+        sendGet(String.format("/api/trainees/%s/trainings?trainingType=INVALID_TYPE", traineeUsername));
     }
 
     @And("the response should contain trainee trainings list")
@@ -832,7 +832,7 @@ public class TraineeComponentSteps {
     }
 
     private String buildUrl(String path) {
-        return "http://localhost:" + port + path;
+        return String.format("http://localhost:%s%s", port, path);
     }
 
     private List<String> normalizeSingleColumnTable(DataTable dataTable) {
