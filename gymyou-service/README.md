@@ -192,6 +192,14 @@ docker run --name gymyou-postgres \
 
 ### Start ActiveMQ message broker
 
+```bash
+docker run -d \
+--name activemq \
+-p 61616:61616 \
+-p 8161:8161 \
+apache/activemq-classic:5.18.3
+```
+
 ### Properties
 
 All relevant properties are in:
