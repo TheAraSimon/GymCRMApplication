@@ -1,7 +1,7 @@
 # GymYou
 
 Training management service built with Spring Boot, Spring Security (JWT), Spring Data JPA + Hibernate,
-PostgreSQL / H2, Spring Boot Actuator (Health & Metrics) and unit tests.
+PostgreSQL / H2, Spring Boot Actuator (Health & Metrics), unit tests, integration tests and component tests with Cucumber.
 
 ---
 
@@ -38,7 +38,7 @@ Domain features:
 - PostgreSQL (dev / prod)
 - H2 (local / tests)
 - Spring Boot Actuator + Micrometer + Prometheus
-- JUnit 5 + Mockito
+- JUnit 5 + Mockito + Cucumber
 - Lombok
 - SLF4J + Logback
 - Swagger and OpenAPI
@@ -77,7 +77,9 @@ Domain features:
         - Exception
         - Security
         - Service layer
-    - JUnit 5, Mockito
+    - Integration tests with Cucumber
+    - Component tests with Cucumber
+    - JUnit 5, Mockito, Cucumber
 - **Observability (Actuator + Prometheus)**
     - Spring Boot Actuator is enabled:
         - /actuator/health (with details)
@@ -190,10 +192,28 @@ docker run --name gymyou-postgres \
 
 ### Start ActiveMQ message broker
 
+```bash
+docker run -d \
+--name activemq \
+-p 61616:61616 \
+-p 8161:8161 \
+apache/activemq-classic:5.18.3
+```
+
 ### Properties
 
 All relevant properties are in:
 src/main/resources/application.properties
+
+### Testing
+
+If only unit test should be run, enter the command below:
+
+mvn -pl gymyou-service test
+
+If unit, integration and component test should be run:
+
+mvn -pl gymyou-service test -Pall-tests
 
 ### Init file for dev profile
 

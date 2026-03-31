@@ -31,7 +31,7 @@ public class AuthController {
         log.info("txId={} [AuthController] Login by username: {}",
                 TransactionContext.getTransactionId(), loginRequest.getUsername());
         return ResponseEntity.ok()
-                .header("Authorization", "Bearer " + token)
+                .header("Authorization", String.format("Bearer %s", token))
                 .build();
     }
 

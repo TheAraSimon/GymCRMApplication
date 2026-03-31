@@ -1,7 +1,7 @@
 # Trainer Workload Service
 
-Trainer workload aggregation service built with Spring Boot, Spring Data JPA, MongoDB, Spring Security, 
-ActiveMQ message broker and unit tests.
+Trainer workload aggregation service built with Spring Boot, Spring Data JPA, MongoDB, Spring Security,
+ActiveMQ message broker, unit tests, integration tests and component tests with Cucumber.
 
 ---
 
@@ -33,7 +33,7 @@ Domain features:
 - Spring Data JPA + Hibernate
 - MongoDB
 - Spring Boot Actuator + Micrometer + Prometheus
-- JUnit 5 + Mockito
+- JUnit 5 + Mockito + Cucumber
 - Lombok
 - SLF4J + Logback
 - Swagger / OpenAPI
@@ -86,6 +86,7 @@ Events contain:
     - Returns:
         - Trainer info
         - Year-based grouped monthly summaries
+
 ---
 
 - **Testing**
@@ -97,7 +98,11 @@ Unit tests for:
 - Exception handler
 - Security / API key validation
 
-JUnit 5 + Mockito
+Integration tests with Cucumber
+
+Component tests with Cucumber
+
+JUnit 5 + Mockito + Cucumber
 
 ---
 
@@ -132,6 +137,16 @@ docker run -d \
 
 All relevant properties are in:
 src/main/resources/application.properties
+
+### Testing
+
+If only unit test should be run, enter the command below:
+
+mvn -pl trainer-workload-service test
+
+If unit, integration and component test should be run:
+
+mvn -pl trainer-workload-service test -Pall-tests
 
 ## Run
 

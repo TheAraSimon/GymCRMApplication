@@ -51,7 +51,7 @@ public class UserServiceImpl implements UserService {
         }
 
         int maxSuffix = getMaxSuffix(usernames, baseUsername);
-        return baseUsername + (maxSuffix + 1);
+        return String.format("%s%s", baseUsername, (maxSuffix + 1));
     }
 
     private int getMaxSuffix(List<String> usernames, String baseUsername) {
@@ -131,6 +131,7 @@ public class UserServiceImpl implements UserService {
         if (trimmedString.isEmpty()) {
             throw new IllegalArgumentException("Name part contains only no valid characters");
         }
-        return Character.toUpperCase(trimmedString.charAt(0)) + trimmedString.substring(1).toLowerCase();
+        return String.format("%s%s", Character.toUpperCase(trimmedString.charAt(0)),
+                trimmedString.substring(1).toLowerCase());
     }
 }
