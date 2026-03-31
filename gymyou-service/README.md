@@ -205,6 +205,16 @@ apache/activemq-classic:5.18.3
 All relevant properties are in:
 src/main/resources/application.properties
 
+### Testing
+
+If only unit test should be run, enter the command below:
+
+mvn -pl gymyou-service test
+
+If unit, integration and component test should be run:
+
+mvn -pl gymyou-service test -Pall-tests
+
 ### Init file for dev profile
 
 spring.sql.init.mode=always # enable/disable init data

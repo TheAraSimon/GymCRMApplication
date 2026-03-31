@@ -138,6 +138,16 @@ docker run -d \
 All relevant properties are in:
 src/main/resources/application.properties
 
+### Testing
+
+If only unit test should be run, enter the command below:
+
+mvn -pl trainer-workload-service test
+
+If unit, integration and component test should be run:
+
+mvn -pl trainer-workload-service test -Pall-tests
+
 ## Run
 
 This is a Spring Boot app. You can start it with running TrainerWorkloadServiceApplication class.
